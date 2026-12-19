@@ -1,0 +1,3870 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CODE PÉNAL IMPERIVM — Bureau pénal</title>
+<meta content="Calculateur de peines du Code Pénal Imperivm : contraventions, délits et crimes, cumul des amendes, prison et garde à vue, génération de procès-verbal." name="description"/>
+<style>
+/* ==========================================================================
+   IMPERIVM — Interface pénale
+   Feuille de style unique : palette sombre, composants et responsive.
+   ========================================================================= */
+:root {
+    color-scheme: dark;
+    --bg: #0a0e13;
+    --bg-elevated: #0e141b;
+    --surface: #121a22;
+    --surface-raised: #18232d;
+    --surface-soft: #1c2933;
+    --input: #0c1218;
+    --border: #293640;
+    --border-soft: rgba(164, 181, 190, .13);
+    --border-strong: #40515d;
+    --text: #edf2f2;
+    --text-soft: #c1ccce;
+    --muted: #91a0a5;
+    --muted-2: #6f7e84;
+    --bronze: #b99661;
+    --bronze-bright: #d3b77f;
+    --bronze-soft: rgba(185, 150, 97, .13);
+    --success: #78b49a;
+    --success-soft: rgba(120, 180, 154, .13);
+    --danger: #cf7e86;
+    --danger-soft: rgba(207, 126, 134, .13);
+    --blue: #88aaca;
+    --blue-soft: rgba(136, 170, 202, .13);
+    --cat-contra: #83b69f;
+    --cat-contra-soft: rgba(131, 182, 159, .12);
+    --cat-delit: #8eafd2;
+    --cat-delit-soft: rgba(142, 175, 210, .12);
+    --cat-crime: #d18b91;
+    --cat-crime-soft: rgba(209, 139, 145, .12);
+    --font-ui: "Inter", "Aptos", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --text-xs: 10px;
+    --text-sm: 12px;
+    --text-md: 13px;
+    --text-lg: 16px;
+    --radius-sm: 7px;
+    --radius-md: 11px;
+    --radius-lg: 15px;
+    --radius-xl: 19px;
+    --shadow-panel: 0 22px 56px rgba(0, 0, 0, .34);
+    --header-z: 40;
+    --drawer-z: 70;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--text);
+    background:
+        radial-gradient(900px 420px at 8% -10%, rgba(185, 150, 97, .085), transparent 62%),
+        radial-gradient(760px 420px at 100% 0%, rgba(76, 105, 121, .10), transparent 65%),
+        var(--bg);
+    font: 400 13px/1.5 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .20;
+    background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 8%, transparent 76%);
+}
+::selection { color: #fff; background: rgba(185, 150, 97, .34); }
+button, input, textarea { font: inherit; }
+button { color: inherit; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--bronze-bright); outline-offset: 3px; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #394750; border: 2px solid transparent; border-radius: 20px; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #53636b; }
+* { scrollbar-width: thin; scrollbar-color: #394750 transparent; }
+
+/* En-tête : identité, recherche et filtres restent groupés pendant le scroll. */
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--header-z);
+    padding: 17px clamp(14px, 2.8vw, 36px) 13px;
+    background: rgba(10, 14, 19, .94);
+    border-bottom: 1px solid var(--border-soft);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+.app-header::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 3%;
+    right: 3%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(185,150,97,.55), transparent);
+}
+.header-inner {
+    width: min(100%, 1580px);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(300px, 500px);
+    align-items: center;
+    gap: 20px;
+}
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand-icon {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    color: #17140f;
+    background: linear-gradient(145deg, #ddc69b, #a9824c);
+    border: 1px solid rgba(241, 220, 179, .42);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(185,150,97,.18), inset 0 1px rgba(255,255,255,.32);
+}
+.brand-icon svg { width: 25px; height: 25px; }
+.brand-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px 13px;
+    color: #f3efe6;
+    font: 700 clamp(18px, 2vw, 23px)/1.12 var(--font-display);
+    letter-spacing: .055em;
+}
+.brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 9px;
+    border: 1px solid rgba(185,150,97,.25);
+    border-radius: 999px;
+    background: var(--bronze-soft);
+    color: var(--bronze-bright);
+    font: 700 9px/1 var(--font-ui);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.brand-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px rgba(120,180,154,.10); }
+.brand-sub { margin-top: 6px; color: var(--muted); font-size: 11.5px; letter-spacing: .01em; }
+.search-wrap { position: relative; min-width: 0; }
+.search-input {
+    display: block;
+    width: 100%;
+    height: 45px;
+    padding: 0 94px 0 42px;
+    color: var(--text);
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.24);
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.search-input::placeholder { color: var(--muted-2); }
+.search-input:hover { border-color: var(--border-strong); }
+.search-input:focus { outline: none; border-color: rgba(185,150,97,.78); background: #101820; box-shadow: 0 0 0 3px rgba(185,150,97,.13); }
+.search-icon { position: absolute; left: 14px; top: 50%; display: flex; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+.search-icon svg { width: 16px; height: 16px; }
+.search-hint { position: absolute; right: 43px; top: 50%; transform: translateY(-50%); padding: 3px 6px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted-2); background: var(--surface); font: 9px/1.2 var(--font-mono); pointer-events: none; }
+.clear-search { position: absolute; top: 50%; right: 8px; display: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; color: var(--muted); background: transparent; cursor: pointer; transform: translateY(-50%); }
+.clear-search.visible { display: grid; place-items: center; }
+.clear-search:hover { color: var(--text); background: var(--surface-soft); }
+.filter-bar {
+    width: min(100%, 1580px);
+    margin: 14px auto 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.tab-btn {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text-soft);
+    background: rgba(255,255,255,.025);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.tab-btn:hover { color: var(--text); background: var(--surface-raised); border-color: var(--border-strong); }
+.tab-btn:active { transform: translateY(1px); }
+.tab-btn.active { color: #17140f; background: linear-gradient(135deg, #d6bc8b, #aa8652); border-color: #b99661; box-shadow: 0 5px 14px rgba(185,150,97,.14); }
+.tab-count { min-width: 21px; padding: 2px 6px; border-radius: 999px; color: var(--text-soft); background: rgba(255,255,255,.075); font: 700 10px/1.25 var(--font-mono); text-align: center; font-variant-numeric: tabular-nums; }
+.tab-btn.active .tab-count { color: #f2e7d2; background: rgba(23,20,15,.20); }
+
+/* Colonnes catalogue / dossier. */
+.main-container {
+    position: relative;
+    z-index: auto; /* laisse le tiroir fixed passer au-dessus de son voile */
+    width: min(100%, 1580px);
+    margin: 0 auto;
+    padding: 22px clamp(14px, 2.8vw, 36px) 60px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(390px, .82fr);
+    align-items: start;
+    gap: 20px;
+}
+.catalog-section { display: flex; flex-direction: column; min-width: 0; gap: 13px; }
+.category-block {
+    --cat: var(--cat-contra);
+    min-width: 0;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgba(20,29,37,.97), rgba(15,22,29,.97));
+    box-shadow: 0 10px 28px rgba(0,0,0,.13), inset 0 1px rgba(255,255,255,.02);
+}
+.category-block::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--cat); opacity: .82; }
+.cat-contravention { --cat: var(--cat-contra); }
+.cat-delit { --cat: var(--cat-delit); }
+.cat-crime { --cat: var(--cat-crime); }
+.category-header {
+    position: relative; /* volontairement non-sticky : évite le recouvrement des lignes */
+    z-index: 1;
+    min-height: 49px;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(255,255,255,.018);
+    border-bottom: 1px solid var(--border-soft);
+}
+.category-title { display: inline-flex; align-items: center; gap: 9px; color: var(--text-soft); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.category-icon { width: 17px; height: 17px; color: var(--cat); flex: 0 0 17px; }
+.category-icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.category-meta { padding: 4px 8px; border: 1px solid var(--border-soft); border-radius: 6px; color: var(--muted); background: rgba(255,255,255,.025); font-size: 9px; font-weight: 650; white-space: nowrap; }
+.infraction-list { display: flex; flex-direction: column; }
+.infraction-row {
+    position: relative;
+    min-width: 0;
+    min-height: 61px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 15px;
+    border-bottom: 1px solid rgba(164,181,190,.075);
+    cursor: pointer;
+    user-select: none;
+    transition: background .16s ease, box-shadow .16s ease;
+}
+.infraction-row:last-child { border-bottom: 0; }
+.infraction-row:hover { background: rgba(255,255,255,.028); }
+.infraction-row.selected { background: linear-gradient(90deg, rgba(120,180,154,.115), rgba(120,180,154,.035) 68%, transparent); box-shadow: inset 3px 0 var(--success); }
+.infraction-row.selected:hover { background: linear-gradient(90deg, rgba(120,180,154,.16), rgba(120,180,154,.05) 68%, transparent); }
+.infraction-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    flex: 0 0 18px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid #53616a;
+    border-radius: 5px;
+    background: #0c1319;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.infraction-checkbox:hover { border-color: var(--success); }
+.infraction-checkbox:checked { border-color: var(--success); background: #548a72; box-shadow: 0 0 0 3px rgba(120,180,154,.11); animation: check-pop .18s ease-out; }
+.infraction-checkbox:checked::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #07130d; border-bottom: 2px solid #07130d; transform: rotate(-45deg) translate(1px,-1px); }
+.infraction-body { flex: 1; min-width: 0; }
+.infraction-top { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.infraction-name { min-width: 0; color: var(--text); font-size: 12.5px; font-weight: 720; line-height: 1.35; overflow-wrap: anywhere; }
+.infraction-num { display: inline-block; margin-right: 7px; color: var(--bronze-bright); font: 600 10px/1.4 var(--font-mono); letter-spacing: .01em; white-space: nowrap; }
+.cat-pill { flex: 0 0 auto; padding: 3px 7px; border: 1px solid transparent; border-radius: 5px; font-size: 8px; font-weight: 800; letter-spacing: .09em; line-height: 1.1; text-transform: uppercase; white-space: nowrap; }
+.cat-pill.contravention { color: var(--cat-contra); background: var(--cat-contra-soft); border-color: rgba(131,182,159,.14); }
+.cat-pill.delit { color: var(--cat-delit); background: var(--cat-delit-soft); border-color: rgba(142,175,210,.14); }
+.cat-pill.crime { color: var(--cat-crime); background: var(--cat-crime-soft); border-color: rgba(209,139,145,.14); }
+.infraction-article { margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+.infraction-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin-top: 5px; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid transparent; border-radius: 5px; font: 550 9px/1.25 var(--font-mono); white-space: nowrap; }
+.badge-fine { color: #8fc9aa; background: rgba(120,180,154,.09); border-color: rgba(120,180,154,.13); }
+.badge-prison { color: #d99aa0; background: rgba(207,126,134,.09); border-color: rgba(207,126,134,.14); }
+.badge-gav { color: #d4b77e; background: rgba(185,150,97,.09); border-color: rgba(185,150,97,.14); }
+.badge-neutral { color: var(--muted); background: rgba(164,181,190,.06); border-color: rgba(164,181,190,.10); }
+.infraction-measure { margin-top: 6px; padding: 6px 8px; border-left: 2px solid var(--blue); border-radius: 0 6px 6px 0; color: #b9cddd; background: var(--blue-soft); font-size: 10px; line-height: 1.45; }
+.infraction-measure strong { color: var(--blue); }
+mark.search-mark { padding: 0 1px; border-radius: 2px; color: #fff0c8; background: rgba(185,150,97,.35); box-shadow: 0 0 0 1px rgba(185,150,97,.12); }
+.empty-state { min-height: 180px; padding: 32px 18px; display: grid; place-items: center; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--muted); background: rgba(18,26,34,.72); text-align: center; }
+.empty-state::before { content: "⌕"; display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px; color: var(--bronze); background: var(--surface); font-size: 25px; }
+
+/* Panneau dossier : son entête ne défile pas et les totaux restent épinglés. */
+.dossier-panel {
+    position: sticky;
+    top: 168px;
+    min-width: 0;
+    max-height: calc(100vh - 190px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgba(185,150,97,.20);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(180deg, #141d25, #10171e);
+    box-shadow: var(--shadow-panel), inset 0 1px rgba(255,255,255,.025);
+}
+.dossier-panel::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--bronze), transparent); z-index: 2; }
+.dossier-header { position: relative; z-index: 3; min-height: 58px; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-bottom: 1px solid var(--border-soft); background: rgba(22,31,40,.98); }
+.dossier-title-group { min-width: 0; display: flex; align-items: center; gap: 10px; }
+.pulse-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px rgba(120,180,154,.10); }
+.dossier-title { margin: 0; color: #e6e9e5; font: 700 14px/1.2 var(--font-display); letter-spacing: .025em; }
+.dossier-actions { display: inline-flex; align-items: center; gap: 7px; }
+.chef-counter { padding: 4px 7px; border: 1px solid rgba(120,180,154,.17); border-radius: 6px; color: var(--success); background: var(--success-soft); font: 600 9px/1.2 var(--font-mono); white-space: nowrap; }
+.btn-reset-all { min-height: 29px; padding: 0 8px; border: 1px solid rgba(207,126,134,.22); border-radius: 7px; color: #d99aa0; background: rgba(207,126,134,.075); font-size: 9px; font-weight: 700; cursor: pointer; transition: background .16s ease, border-color .16s ease; }
+.btn-reset-all:hover { border-color: rgba(207,126,134,.42); background: rgba(207,126,134,.14); }
+.dossier-scroll { min-height: 0; padding: 12px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; overscroll-behavior: contain; }
+.totals-grid {
+    position: sticky;
+    top: -1px;
+    z-index: 8;
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 6px;
+    padding: 6px;
+    margin: -2px -2px 0;
+    border: 1px solid rgba(185,150,97,.18);
+    border-radius: 12px;
+    background: rgba(17,25,32,.97);
+    box-shadow: 0 8px 18px rgba(0,0,0,.20);
+    backdrop-filter: blur(12px);
+}
+.total-card { min-width: 0; padding: 9px 8px 8px; border: 1px solid var(--border-soft); border-radius: 9px; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); }
+.total-label { display: block; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; }
+.total-value { display: block; margin-top: 4px; color: var(--text); font: 750 clamp(14px, 1.5vw, 18px)/1.15 var(--font-mono); letter-spacing: -.045em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; transform-origin: left center; }
+.val-fine { color: var(--success); }
+.val-prison { color: var(--danger); }
+.val-gav { color: var(--bronze-bright); }
+.total-value.bump { animation: total-bump .38s cubic-bezier(.2,.8,.2,1); }
+.total-hint { display: block; margin-top: 4px; color: var(--muted-2); font-size: 8px; line-height: 1.25; }
+
+.sub-box, .facts-box, .measures-box, .rules-box { min-width: 0; padding: 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: rgba(10,16,22,.58); }
+.sub-box { display: flex; flex-direction: column; gap: 10px; }
+.sub-box-header, .facts-box-header { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.sub-box-title, .facts-box-title { display: inline-flex; align-items: center; gap: 7px; color: var(--bronze-bright); font-size: 9px; font-weight: 850; letter-spacing: .105em; line-height: 1.3; text-transform: uppercase; }
+.sub-box-title svg, .facts-box-title svg { width: 15px; height: 15px; flex: 0 0 15px; }
+.sub-box-title.blue { color: var(--blue); }
+.sub-box-title.slate { color: var(--text-soft); }
+#uncheckAllBtn { display: none; padding: 4px 7px !important; border: 1px solid rgba(207,126,134,.17) !important; border-radius: 6px !important; color: #d99aa0 !important; background: rgba(207,126,134,.07) !important; font: 700 9px var(--font-ui) !important; cursor: pointer; }
+#uncheckAllBtn:hover { background: rgba(207,126,134,.14) !important; }
+
+/* Champs et formulaire. */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px 10px; }
+.col-span-2 { grid-column: span 2; }
+.field-label { display: block; margin: 0 0 5px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .085em; text-transform: uppercase; }
+.field-input, .field-textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    background: var(--input);
+    font: 400 11px/1.4 var(--font-ui);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.18);
+    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.field-input { height: 36px; }
+.field-input::placeholder, .field-textarea::placeholder { color: #64737a; }
+.field-input:hover, .field-textarea:hover { border-color: var(--border-strong); }
+.field-input:focus, .field-textarea:focus { outline: none; border-color: rgba(185,150,97,.76); background: #101820; box-shadow: 0 0 0 3px rgba(185,150,97,.12); }
+.field-input:invalid:not(:placeholder-shown) { border-color: var(--danger); }
+.field-input[type="date"] { color-scheme: dark; }
+.field-textarea { min-height: 90px; resize: vertical; }
+
+.facts-box { display: flex; flex-direction: column; gap: 9px; border-left: 2px solid rgba(136,170,202,.65); }
+.facts-box-title { color: var(--blue); cursor: pointer; }
+.facts-textarea { min-height: 112px; padding: 10px 11px; resize: vertical; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: #0b1219; font: 400 11px/1.6 var(--font-ui); transition: border-color .16s ease, box-shadow .16s ease; }
+.facts-textarea::placeholder { color: #65757e; }
+.facts-textarea:focus { outline: none; border-color: rgba(136,170,202,.72); box-shadow: 0 0 0 3px rgba(136,170,202,.12); }
+.facts-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted-2); font-size: 9px; }
+.facts-meta span:last-child { color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.measures-box { display: none; border-color: rgba(136,170,202,.20); background: rgba(39,62,82,.18); }
+.measures-box.visible { display: block; animation: fade-in .2s ease-out; }
+.measures-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; color: #b8cad5; font-size: 10px; list-style: none; }
+.measures-list li { position: relative; padding-left: 13px; line-height: 1.45; }
+.measures-list li::before { content: ""; position: absolute; top: 6px; left: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
+
+/* Chefs retenus et états vides. */
+.selected-chefs-list { max-height: 188px; display: flex; flex-direction: column; gap: 6px; overflow: auto; padding-right: 2px; }
+.selected-chef-item { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border: 1px solid var(--border-soft); border-radius: 8px; background: rgba(255,255,255,.025); transition: border-color .16s ease, background .16s ease; }
+.selected-chef-item:hover { border-color: var(--border-strong); background: rgba(255,255,255,.045); }
+.selected-chef-info { min-width: 0; flex: 1; }
+.selected-chef-title { overflow: hidden; color: var(--text); font-size: 10.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.selected-chef-meta { margin-top: 2px; overflow-wrap: anywhere; color: var(--muted); font-size: 9px; line-height: 1.4; }
+.btn-remove-chef { width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 7px; color: var(--danger); background: transparent; font-size: 12px; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.btn-remove-chef:hover { border-color: rgba(207,126,134,.20); background: var(--danger-soft); }
+.empty-chefs { padding: 16px 11px; border: 1px dashed var(--border-strong); border-radius: 8px; color: var(--muted); background: rgba(255,255,255,.015); font-size: 10px; line-height: 1.55; text-align: center; }
+.empty-chefs::before { content: "＋"; display: block; margin-bottom: 5px; color: var(--bronze); font-size: 18px; }
+
+/* Bouton de copie et document. */
+.btn-copy-pv { width: 100%; min-height: 43px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 14px; border: 1px solid #b99661; border-radius: 9px; color: #15130f; background: linear-gradient(135deg, #d7bd8e, #ad8957); box-shadow: 0 7px 18px rgba(185,150,97,.14), inset 0 1px rgba(255,255,255,.24); font-size: 11px; font-weight: 850; letter-spacing: .025em; cursor: pointer; transition: filter .16s ease, transform .16s ease, box-shadow .16s ease; }
+.btn-copy-pv:hover { filter: brightness(1.07); transform: translateY(-1px); box-shadow: 0 10px 22px rgba(185,150,97,.2); }
+.btn-copy-pv:active { transform: translateY(0); }
+.btn-copy-pv.copied { color: #0c1a13; border-color: #79b89a; background: linear-gradient(135deg, #a0d1b6, #70ad8d); box-shadow: 0 7px 18px rgba(120,180,154,.16); }
+.pv-preview-details { overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: #0b1117; }
+.pv-preview-summary { min-height: 42px; display: flex; align-items: center; gap: 8px; padding: 7px 9px; color: var(--text-soft); background: #151e26; font-size: 9px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; cursor: pointer; list-style: none; }
+.pv-preview-summary::-webkit-details-marker { display: none; }
+.pv-preview-summary::after { content: "⌄"; order: 2; margin-left: 3px; color: var(--muted); font-size: 13px; }
+.pv-preview-details[open] .pv-preview-summary::after { content: "⌃"; }
+.pv-view-tabs { order: 1; display: inline-flex; gap: 3px; margin-left: auto; }
+.pv-view-btn { min-height: 25px; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); background: var(--input); font-size: 8px; font-weight: 750; cursor: pointer; }
+.pv-view-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.pv-view-btn.active { color: #17140f; border-color: var(--bronze); background: var(--bronze-bright); }
+.pv-preview-content { max-height: 300px; margin: 0; padding: 13px 14px; overflow: auto; border-top: 1px solid var(--border); color: #c2ccd0; background: #0b1117; font: 10px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.pv-preview-content.rendered { max-height: 360px; padding: 21px 22px; color: #343a40; background: #f3f0e8; font: 12px/1.72 var(--font-display); box-shadow: inset 0 0 0 1px rgba(90,78,56,.08); }
+.rules-box { padding: 11px 12px; color: var(--muted); background: rgba(185,150,97,.045); font-size: 9.5px; line-height: 1.55; }
+.rules-box strong { display: inline-block; margin-bottom: 6px; color: var(--bronze-bright) !important; font-size: 9px; letter-spacing: .11em; }
+.rules-box ul { margin: 0; padding-left: 17px; }
+.rules-box li + li { margin-top: 3px; }
+
+/* Récapitulatif mobile et tiroir du dossier. */
+.mobile-dossier-bar { display: none; }
+.dossier-backdrop { display: none; }
+.toast { position: fixed; right: 20px; bottom: 20px; z-index: 120; max-width: min(420px, calc(100vw - 32px)); padding: 12px 15px; border: 1px solid rgba(120,180,154,.25); border-radius: 10px; color: #e7f2eb; background: #182720; box-shadow: 0 14px 35px rgba(0,0,0,.36); font-size: 11px; font-weight: 650; opacity: 0; pointer-events: none; transform: translateY(9px); transition: opacity .2s ease, transform .2s ease; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.error { color: #f4dadd; border-color: rgba(207,126,134,.28); background: #2a1b20; }
+
+@keyframes check-pop { 0% { transform: scale(.82); } 75% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes total-bump { 0% { transform: scale(1); } 35% { transform: scale(1.055); filter: brightness(1.25); } 100% { transform: scale(1); } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Tablette : le catalogue garde la priorité, dossier accessible en tiroir. */
+@media (max-width: 1100px) {
+    .header-inner { grid-template-columns: minmax(0,1fr) minmax(270px,420px); }
+    .main-container { grid-template-columns: minmax(0,1fr); padding-bottom: 92px; }
+    .dossier-panel { position: fixed; z-index: var(--drawer-z); top: auto; right: 12px; bottom: 78px; left: 12px; width: auto; max-height: min(82dvh, 760px); border-radius: 18px; transform: translateY(calc(100% + 110px)); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility .28s; }
+    .dossier-panel.open { visibility: visible; transform: translateY(0); }
+    .dossier-panel .dossier-scroll { max-height: calc(min(82dvh, 760px) - 60px); }
+    .dossier-backdrop { position: fixed; inset: 0; z-index: calc(var(--drawer-z) - 1); display: block; border: 0; background: rgba(1,5,8,.68); opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+    .dossier-backdrop.visible { opacity: 1; pointer-events: auto; }
+    .mobile-dossier-bar { position: fixed; z-index: calc(var(--drawer-z) - 2); right: 12px; bottom: 11px; left: 12px; min-height: 55px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 7px 8px 7px 13px; border: 1px solid rgba(185,150,97,.25); border-radius: 13px; background: rgba(17,25,32,.96); box-shadow: 0 12px 34px rgba(0,0,0,.38); backdrop-filter: blur(16px); }
+    .mobile-totals { min-width: 0; display: flex; align-items: center; gap: clamp(9px, 2.2vw, 22px); color: var(--muted); font: 9px/1.35 var(--font-mono); white-space: nowrap; }
+    .mobile-totals span { display: inline-flex; flex-direction: column; gap: 2px; }
+    .mobile-totals strong { color: var(--text); font-size: 11px; font-weight: 750; }
+    .mobile-totals span:first-child strong { color: var(--success); }
+    .mobile-totals .m-prison strong { color: var(--danger); }
+    .mobile-totals .m-gav strong { color: var(--bronze-bright); }
+    .mobile-open-btn { min-height: 38px; padding: 0 14px; border: 1px solid #b99661; border-radius: 8px; color: #15130f; background: linear-gradient(135deg,#d7bd8e,#ad8957); font-size: 10px; font-weight: 850; cursor: pointer; }
+    .toast { bottom: 82px; }
+}
+
+@media (max-width: 700px) {
+    .app-header { padding: 11px 12px 9px; }
+    .header-inner { grid-template-columns: minmax(0,1fr); gap: 10px; }
+    .brand { gap: 10px; }
+    .brand-icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 11px; }
+    .brand-icon svg { width: 21px; height: 21px; }
+    .brand-title { gap: 5px; font-size: 17px; }
+    .brand-badge { padding: 4px 7px; font-size: 8px; }
+    .brand-sub { margin-top: 3px; font-size: 10px; line-height: 1.35; }
+    .search-input { height: 41px; font-size: 11px; }
+    .filter-bar { flex-wrap: nowrap; gap: 6px; margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .tab-btn { min-height: 33px; flex: 0 0 auto; padding: 0 10px; font-size: 9px; }
+    .main-container { padding: 13px 10px 96px; gap: 12px; }
+    .catalog-section { gap: 10px; }
+    .category-block { border-radius: 12px; }
+    .category-header { min-height: 42px; padding: 9px 12px; }
+    .category-title { font-size: 9px; }
+    .category-meta { font-size: 8px; }
+    .infraction-row { min-height: 58px; gap: 9px; padding: 8px 10px; }
+    .infraction-checkbox { width: 17px; height: 17px; flex-basis: 17px; }
+    .infraction-name { font-size: 11px; }
+    .infraction-num { margin-right: 5px; font-size: 9px; }
+    .cat-pill { padding: 2px 5px; font-size: 7px; }
+    .infraction-article { font-size: 9px; }
+    .badge { padding: 2px 5px; font-size: 8px; }
+    .dossier-header { min-height: 52px; padding: 10px 12px; }
+    .dossier-title { font-size: 13px; }
+    .dossier-scroll { padding: 10px; gap: 9px; }
+    .totals-grid { gap: 4px; padding: 5px; }
+    .total-card { padding: 7px 6px; }
+    .total-label { font-size: 7px; }
+    .total-value { font-size: 14px; }
+    .total-hint { display: none; }
+    .sub-box, .facts-box, .measures-box, .rules-box { padding: 10px; }
+    .field-input { height: 35px; }
+    .facts-textarea { min-height: 94px; }
+    .mobile-dossier-bar { right: 8px; bottom: 8px; left: 8px; min-height: 52px; padding-left: 10px; }
+    .mobile-totals { gap: 8px; font-size: 8px; }
+    .mobile-totals strong { font-size: 10px; }
+    .mobile-open-btn { min-height: 36px; padding: 0 11px; }
+}
+
+@media (max-width: 390px) {
+    .brand-title { font-size: 15px; }
+    .brand-badge { display: none; }
+    .mobile-totals { gap: 4px; }
+    .infraction-top { align-items: flex-start; }
+    .cat-pill { margin-top: 1px; }
+    .form-grid { grid-template-columns: minmax(0,1fr); }
+    .col-span-2 { grid-column: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+
+/* ==========================================================================
+   IMPERIVM MOTION SYSTEM — animations courtes, premium et non intrusives.
+   Toutes les animations sont neutralisées par prefers-reduced-motion.
+   ========================================================================== */
+@keyframes imperivm-header-in {
+    from { opacity: 0; transform: translateY(-13px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes imperivm-content-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes imperivm-emblem-float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(-1.5deg); }
+}
+@keyframes imperivm-emblem-ring {
+    0%, 100% { opacity: .25; transform: scale(.94); }
+    50% { opacity: .72; transform: scale(1.08); }
+}
+@keyframes imperivm-section-in {
+    from { opacity: 0; transform: translateY(14px) scale(.992); filter: blur(2px); }
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes imperivm-row-in {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+@keyframes imperivm-pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(120,180,154,.10), 0 0 0 0 rgba(120,180,154,0); }
+    50% { box-shadow: 0 0 0 4px rgba(120,180,154,.10), 0 0 0 7px rgba(120,180,154,.07); }
+}
+@keyframes imperivm-card-flash {
+    0% { transform: translateY(0); box-shadow: 0 0 0 rgba(185,150,97,0); }
+    38% { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(185,150,97,.16); }
+    100% { transform: translateY(0); box-shadow: 0 0 0 rgba(185,150,97,0); }
+}
+@keyframes imperivm-tab-sheen {
+    0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+    25% { opacity: .34; }
+    100% { transform: translateX(180%) skewX(-18deg); opacity: 0; }
+}
+@keyframes imperivm-chef-in {
+    from { opacity: 0; transform: translateX(9px) scale(.985); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes imperivm-toast-in {
+    0% { opacity: 0; transform: translate3d(0, 15px, 0) scale(.97); }
+    70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.01); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes imperivm-paper-in {
+    from { opacity: 0; transform: translateY(8px) rotateX(1deg); }
+    to { opacity: 1; transform: translateY(0) rotateX(0); }
+}
+@keyframes imperivm-copy-check {
+    0% { transform: scale(.72) rotate(-12deg); }
+    65% { transform: scale(1.18) rotate(4deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+@keyframes imperivm-border-glow {
+    0%, 100% { border-color: rgba(185,150,97,.20); }
+    50% { border-color: rgba(211,183,127,.56); }
+}
+.app-header { animation: imperivm-header-in .62s cubic-bezier(.2,.8,.2,1) both; }
+.main-container { animation: imperivm-content-in .72s .08s cubic-bezier(.2,.8,.2,1) both; }
+.brand-icon {
+    position: relative;
+    isolation: isolate;
+    animation: imperivm-emblem-float 6.2s ease-in-out infinite;
+    transition: filter .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.brand-icon::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    z-index: -1;
+    border: 1px solid rgba(211,183,127,.45);
+    border-radius: 17px;
+    animation: imperivm-emblem-ring 4.2s ease-in-out infinite;
+    pointer-events: none;
+}
+.brand-icon:hover { filter: brightness(1.08); box-shadow: 0 10px 32px rgba(185,150,97,.30); }
+.pulse-dot { animation: imperivm-pulse 2.8s ease-in-out infinite; }
+.category-block {
+    animation: imperivm-section-in .52s cubic-bezier(.2,.8,.2,1) both;
+    animation-delay: var(--reveal-delay, 0ms);
+    transform-origin: 50% 0;
+}
+.infraction-row {
+    animation: imperivm-row-in .34s cubic-bezier(.2,.8,.2,1) both;
+    animation-delay: var(--row-delay, 0ms);
+    will-change: transform, opacity;
+}
+.infraction-row:hover { transform: translateX(2px); }
+.tab-btn { position: relative; overflow: hidden; transition: transform .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.tab-btn.active::after {
+    content: "";
+    position: absolute;
+    top: -30%;
+    bottom: -30%;
+    left: 0;
+    width: 34%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
+    animation: imperivm-tab-sheen 1.15s .16s ease-out both;
+    pointer-events: none;
+}
+.total-card { position: relative; overflow: hidden; transition: border-color .22s ease, transform .22s ease; }
+.total-card.total-refresh { animation: imperivm-card-flash .5s ease both; }
+.selected-chef-item { animation: imperivm-chef-in .28s cubic-bezier(.2,.8,.2,1) both; }
+.btn-copy-pv.copied svg { animation: imperivm-copy-check .42s cubic-bezier(.2,.8,.2,1) both; }
+.btn-copy-pv { position: relative; overflow: hidden; }
+.btn-copy-pv:not(.copied):hover { box-shadow: 0 0 0 3px rgba(185,150,97,.08), 0 10px 24px rgba(185,150,97,.20); }
+.toast.show { animation: imperivm-toast-in .34s cubic-bezier(.2,.8,.2,1) both; }
+.dossier-panel { animation: imperivm-border-glow 7s ease-in-out infinite; }
+.sub-box, .facts-box, .rules-box, .measures-box {
+    transition: border-color .22s ease, background .22s ease, transform .22s ease;
+}
+.sub-box:focus-within, .facts-box:focus-within {
+    border-color: rgba(185,150,97,.48);
+    background: rgba(16,24,31,.84);
+}
+.pv-preview-details[open] .pv-paper { animation: imperivm-paper-in .38s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Document officiel : la prévisualisation est structurée, le texte copié reste brut. */
+.pv-preview-content.rendered {
+    max-height: 430px;
+    padding: 14px;
+    color: #303943;
+    background:
+        radial-gradient(circle at 12% 8%, rgba(185,150,97,.08), transparent 34%),
+        #dedbd3;
+    font: 12px/1.65 var(--font-display);
+    white-space: normal;
+    box-shadow: inset 0 0 0 1px rgba(90,78,56,.08);
+}
+.pv-paper {
+    position: relative;
+    max-width: 760px;
+    min-height: 280px;
+    margin: 0 auto;
+    padding: clamp(17px, 3vw, 27px);
+    overflow: hidden;
+    color: #29333a;
+    background: linear-gradient(180deg, #fffefa, #f8f6f0);
+    border: 1px solid rgba(75,68,55,.15);
+    border-radius: 5px;
+    box-shadow: 0 7px 22px rgba(26,31,34,.13), inset 0 0 0 5px rgba(180,157,117,.055);
+}
+.pv-paper::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #927044, #d0b77f, #927044);
+}
+.pv-doc-kicker {
+    margin: 0 0 4px;
+    color: #927044;
+    font: 800 8px/1.4 var(--font-ui);
+    letter-spacing: .19em;
+    text-align: center;
+    text-transform: uppercase;
+}
+.pv-doc-title {
+    margin: 0;
+    color: #18232b;
+    font: 700 clamp(17px, 2.3vw, 21px)/1.2 var(--font-display);
+    letter-spacing: .025em;
+    text-align: center;
+}
+.pv-doc-meta {
+    margin: 7px 0 14px;
+    color: #68737a;
+    font: 500 9px/1.5 var(--font-ui);
+    text-align: center;
+}
+.pv-doc-rule {
+    height: 1px;
+    margin: 12px 0;
+    background: linear-gradient(90deg, transparent, rgba(146,112,68,.44), transparent);
+}
+.pv-doc-section {
+    margin: 13px 0 6px;
+    color: #7d613d;
+    font: 800 9px/1.4 var(--font-ui);
+    letter-spacing: .105em;
+    text-transform: uppercase;
+}
+.pv-doc-field {
+    margin: 3px 0;
+    color: #34414a;
+    font: 500 10px/1.55 var(--font-ui);
+    overflow-wrap: anywhere;
+}
+.pv-doc-field strong { color: #1d2c35; font-weight: 750; }
+.pv-doc-facts {
+    margin: 4px 0 8px;
+    padding: 9px 11px;
+    border-left: 2px solid #b39261;
+    color: #34414a;
+    background: #f1eee6;
+    font: 500 10px/1.65 var(--font-ui);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.pv-doc-offence {
+    margin: 9px 0 5px;
+    padding: 8px 10px;
+    border: 1px solid rgba(146,112,68,.19);
+    border-radius: 5px;
+    color: #26343c;
+    background: #f8f5ed;
+    font: 750 10px/1.45 var(--font-ui);
+    overflow-wrap: anywhere;
+}
+.pv-doc-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 5px 0;
+    padding: 7px 9px;
+    border: 1px solid rgba(146,112,68,.17);
+    border-radius: 5px;
+    color: #26343c;
+    background: #f4f0e6;
+    font: 750 10px/1.4 var(--font-ui);
+}
+.pv-doc-total strong { color: #7b5d35; font-family: var(--font-mono); text-align: right; }
+.pv-doc-note {
+    margin: 4px 0;
+    color: #53616a;
+    font: 500 9px/1.6 var(--font-ui);
+    overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+    .pv-preview-content.rendered { padding: 8px; }
+    .pv-paper { padding: 18px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .app-header, .main-container, .brand-icon, .brand-icon::after, .pulse-dot,
+    .category-block, .infraction-row, .tab-btn.active::after, .total-card.total-refresh,
+    .selected-chef-item, .toast.show, .dossier-panel, .pv-paper, .btn-copy-pv.copied svg {
+        animation: none !important;
+    }
+    .infraction-row:hover { transform: none; }
+}
+
+/* ==========================================================================
+   IMPERIVM — THÈME « ARCHIVES IMPÉRIALES »
+   Variante claire ivoire / bleu nuit / cuivre. La logique métier est intacte.
+   ========================================================================== */
+:root {
+    color-scheme: light;
+    --bg: #e9edf2;
+    --bg-elevated: #f3f6f9;
+    --surface: #ffffff;
+    --surface-raised: #f6f8fb;
+    --surface-soft: #edf2f7;
+    --input: #ffffff;
+    --border: #cbd5df;
+    --border-soft: rgba(37, 58, 80, .12);
+    --border-strong: #aab8c7;
+    --text: #17283b;
+    --text-soft: #344b63;
+    --muted: #64778b;
+    --muted-2: #8795a4;
+    --bronze: #a96d43;
+    --bronze-bright: #bd8054;
+    --bronze-soft: rgba(169, 109, 67, .10);
+    --success: #287b68;
+    --success-soft: rgba(40, 123, 104, .10);
+    --danger: #b94f59;
+    --danger-soft: rgba(185, 79, 89, .09);
+    --blue: #527da8;
+    --blue-soft: rgba(82, 125, 168, .10);
+    --cat-contra: #347d68;
+    --cat-contra-soft: rgba(52, 125, 104, .10);
+    --cat-delit: #4d78a6;
+    --cat-delit-soft: rgba(77, 120, 166, .10);
+    --cat-crime: #b54d59;
+    --cat-crime-soft: rgba(181, 77, 89, .09);
+    --shadow-panel: 0 22px 56px rgba(27, 46, 67, .13);
+}
+
+html { background: var(--bg); }
+body {
+    color: var(--text);
+    background:
+        radial-gradient(920px 440px at 7% -10%, rgba(169,109,67,.105), transparent 64%),
+        radial-gradient(880px 470px at 100% 0%, rgba(82,125,168,.10), transparent 65%),
+        linear-gradient(180deg, #f3f5f7 0%, #e8edf2 58%, #e5eaf0 100%);
+}
+body::before {
+    opacity: .20;
+    background-image:
+        linear-gradient(rgba(35,57,79,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(35,57,79,.035) 1px, transparent 1px);
+}
+::selection { color: #fff; background: rgba(169,109,67,.48); }
+:focus-visible { outline-color: #a96d43; }
+::-webkit-scrollbar-thumb { background: #bac6d1; }
+::-webkit-scrollbar-thumb:hover { background-color: #95a5b5; }
+* { scrollbar-color: #bac6d1 transparent; }
+
+.app-header {
+    background: rgba(246,248,250,.92);
+    border-bottom-color: rgba(37,58,80,.12);
+    box-shadow: 0 5px 22px rgba(31,50,70,.055);
+}
+.app-header::after { background: linear-gradient(90deg, transparent, rgba(169,109,67,.58), transparent); }
+.brand-icon {
+    color: #fffaf5;
+    background: linear-gradient(145deg, #c58a60, #955a36);
+    border-color: rgba(255,255,255,.55);
+    box-shadow: 0 8px 22px rgba(148,88,52,.20), inset 0 1px rgba(255,255,255,.35);
+}
+.brand-title { color: #182b40; }
+.brand-badge { border-color: rgba(169,109,67,.22); color: #925b38; background: rgba(169,109,67,.09); }
+.brand-badge::before { background: var(--success); box-shadow: 0 0 0 3px rgba(40,123,104,.11); }
+.brand-sub { color: #66788a; }
+.search-input {
+    color: var(--text);
+    background: rgba(255,255,255,.94);
+    border-color: #c8d3dd;
+    box-shadow: 0 2px 6px rgba(31,50,70,.035), inset 0 1px 2px rgba(31,50,70,.025);
+}
+.search-input::placeholder { color: #8997a5; }
+.search-input:hover { border-color: #aebdcb; }
+.search-input:focus { border-color: rgba(169,109,67,.75); background: #fff; box-shadow: 0 0 0 3px rgba(169,109,67,.12); }
+.search-hint { color: #718295; background: #f4f6f8; border-color: #d3dce4; }
+.clear-search { color: #65798d; }
+.clear-search:hover { color: #233c55; background: #eaf0f5; }
+
+.tab-btn {
+    color: #435970;
+    background: rgba(255,255,255,.72);
+    border-color: #cbd5df;
+    box-shadow: 0 2px 5px rgba(31,50,70,.025);
+}
+.tab-btn:hover { color: #1d344c; background: #fff; border-color: #aebdcb; }
+.tab-btn.active {
+    color: #fffaf5;
+    background: linear-gradient(135deg, #b97d53, #965c39);
+    border-color: #9c603b;
+    box-shadow: 0 5px 14px rgba(148,88,52,.17);
+}
+.tab-count { color: #435970; background: rgba(35,57,79,.07); }
+.tab-btn.active .tab-count { color: #fff; background: rgba(49,25,11,.20); }
+
+.category-block {
+    background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(250,252,254,.98));
+    border-color: rgba(43,65,88,.13);
+    box-shadow: 0 10px 28px rgba(30,49,68,.055), inset 0 1px rgba(255,255,255,.95);
+}
+.category-header { background: linear-gradient(90deg, #f3f6f9, #fbfcfd); border-bottom-color: rgba(43,65,88,.10); }
+.category-title { color: #304860; }
+.category-meta { color: #6d7f91; background: rgba(43,65,88,.035); border-color: rgba(43,65,88,.10); }
+.infraction-row { border-bottom-color: rgba(43,65,88,.085); }
+.infraction-row:hover { background: rgba(70,105,140,.055); }
+.infraction-row.selected {
+    background: linear-gradient(90deg, rgba(40,123,104,.13), rgba(40,123,104,.035) 70%, transparent);
+    box-shadow: inset 3px 0 var(--success);
+}
+.infraction-row.selected:hover { background: linear-gradient(90deg, rgba(40,123,104,.17), rgba(40,123,104,.055) 70%, transparent); }
+.infraction-checkbox { border-color: #9aaaba; background: #fff; }
+.infraction-checkbox:hover { border-color: var(--success); }
+.infraction-checkbox:checked { border-color: var(--success); background: #3a927c; box-shadow: 0 0 0 3px rgba(40,123,104,.12); }
+.infraction-checkbox:checked::after { border-color: #fff; }
+.infraction-name { color: #1e3348; }
+.infraction-num { color: #9a643f; }
+.cat-pill.contravention { color: #276c5b; background: #e8f3ee; border-color: #d4e8df; }
+.cat-pill.delit { color: #426d99; background: #eaf0f7; border-color: #d8e3ef; }
+.cat-pill.crime { color: #a94350; background: #f8ebed; border-color: #efd8dc; }
+.infraction-article { color: #77889a; }
+.badge-fine { color: #276c5b; background: #e8f3ee; border-color: #d6e9e1; }
+.badge-prison { color: #a94350; background: #f8ebed; border-color: #efd8dc; }
+.badge-gav { color: #956039; background: #f7eee7; border-color: #eddfd3; }
+.badge-neutral { color: #687b8f; background: #f0f3f6; border-color: #e0e6ec; }
+.infraction-measure { color: #466987; background: #edf3f8; }
+mark.search-mark { color: #57351e; background: #f5dfc8; box-shadow: 0 0 0 1px rgba(169,109,67,.17); }
+.empty-state { color: #697d91; background: rgba(255,255,255,.75); border-color: #b7c4d0; }
+.empty-state::before { color: var(--bronze); background: #fff; border-color: #d4dde5; }
+
+.dossier-panel {
+    border-color: rgba(169,109,67,.22);
+    background: linear-gradient(180deg, #fbfcfd, #f1f5f8);
+    box-shadow: 0 18px 48px rgba(27,46,67,.13), inset 0 1px rgba(255,255,255,.9);
+}
+.dossier-panel::before { background: linear-gradient(90deg, transparent, #b87d53, transparent); }
+.dossier-header { background: rgba(245,248,250,.98); border-bottom-color: rgba(43,65,88,.12); }
+.dossier-title { color: #20374e; }
+.pulse-dot { background: var(--success); box-shadow: 0 0 0 4px rgba(40,123,104,.12); }
+.chef-counter { color: #276c5b; background: #e8f3ee; border-color: #d6e9e1; }
+.btn-reset-all, #uncheckAllBtn { color: #a94350; background: #f8ebed; border-color: #efd8dc; }
+.btn-reset-all:hover, #uncheckAllBtn:hover { background: #f4dfe3; border-color: #e5c4ca; }
+.totals-grid { background: rgba(255,255,255,.97); border-color: rgba(169,109,67,.22); box-shadow: 0 8px 18px rgba(31,50,70,.09); }
+.total-card { background: linear-gradient(180deg, #fff, #f7f9fb); border-color: rgba(43,65,88,.11); }
+.total-label { color: #718397; }
+.total-value { color: #1c344b; }
+.val-fine { color: #267865; }
+.val-prison { color: #b34d58; }
+.val-gav { color: #a36a40; }
+.total-hint { color: #8a98a6; }
+.sub-box, .facts-box, .measures-box, .rules-box { background: rgba(255,255,255,.82); border-color: rgba(43,65,88,.12); box-shadow: 0 2px 8px rgba(31,50,70,.025); }
+.sub-box-title, .facts-box-title { color: #98613e; }
+.sub-box-title.blue, .facts-box-title { color: #527da8; }
+.sub-box-title.slate { color: #435a70; }
+.field-label { color: #60758a; }
+.field-input, .field-textarea {
+    color: #1b334a;
+    background: #fff;
+    border-color: #cbd6e0;
+    box-shadow: inset 0 1px 2px rgba(31,50,70,.025);
+}
+.field-input::placeholder, .field-textarea::placeholder { color: #96a2ae; }
+.field-input:focus, .field-textarea:focus { border-color: rgba(169,109,67,.78); background: #fff; box-shadow: 0 0 0 3px rgba(169,109,67,.12); }
+.field-input[type="date"] { color-scheme: light; }
+.facts-box { border-left-color: rgba(82,125,168,.62); }
+.facts-textarea { color: #1b334a; background: #fff; border-color: #cbd6e0; }
+.facts-textarea::placeholder { color: #96a2ae; }
+.facts-textarea:focus { border-color: rgba(82,125,168,.72); box-shadow: 0 0 0 3px rgba(82,125,168,.12); }
+.facts-meta { color: #8291a0; }
+.facts-meta span:last-child { color: #63778b; }
+.measures-box { border-color: rgba(82,125,168,.18); background: #eef4f9; }
+.measures-list { color: #4e6881; }
+.selected-chef-item { background: #fff; border-color: rgba(43,65,88,.11); }
+.selected-chef-item:hover { background: #f8fafc; border-color: #b6c4d1; }
+.selected-chef-title { color: #233a51; }
+.selected-chef-meta { color: #718397; }
+.btn-remove-chef:hover { background: #f8ebed; border-color: #efd8dc; }
+.empty-chefs { color: #78899a; background: #fbfcfd; border-color: #c3ced8; }
+.empty-chefs::before { color: var(--bronze); }
+.btn-copy-pv, .mobile-open-btn {
+    color: #fffaf5;
+    border-color: #985d3a;
+    background: linear-gradient(135deg, #bb8056, #985d3a);
+    box-shadow: 0 7px 18px rgba(148,88,52,.16), inset 0 1px rgba(255,255,255,.22);
+}
+.btn-copy-pv:hover { box-shadow: 0 10px 22px rgba(148,88,52,.21); }
+.btn-copy-pv.copied { color: #fff; border-color: #267865; background: linear-gradient(135deg, #3e927e, #267865); box-shadow: 0 7px 18px rgba(40,123,104,.16); }
+.pv-preview-details { background: #fff; border-color: #cbd5df; }
+.pv-preview-summary { color: #354d64; background: #f0f4f7; }
+.pv-view-btn { color: #60758a; background: #fff; border-color: #d3dce4; }
+.pv-view-btn:hover { color: #20374e; border-color: #aebdcb; }
+.pv-view-btn.active { color: #fffaf5; border-color: #a96d43; background: #b97d53; }
+.pv-preview-content { color: #3b5064; background: #f7f9fb; border-top-color: #d9e1e8; }
+.rules-box { color: #63788d; background: rgba(169,109,67,.055); }
+.rules-box strong { color: #965e3b !important; }
+.toast { color: #f5fbf8; border-color: rgba(40,123,104,.25); background: #276c5b; box-shadow: 0 14px 35px rgba(31,50,70,.20); }
+.toast.error { color: #fff5f5; border-color: rgba(185,79,89,.30); background: #973d48; }
+
+/* Barre mobile, tiroir et voile dans le même langage clair. */
+.dossier-backdrop { background: rgba(18,34,51,.42); }
+.mobile-dossier-bar {
+    border-color: rgba(169,109,67,.25);
+    background: rgba(250,252,253,.96);
+    box-shadow: 0 12px 34px rgba(31,50,70,.18);
+}
+.mobile-totals { color: #63788d; }
+.mobile-totals strong { color: #20374e; }
+.mobile-totals span:first-child strong { color: #267865; }
+.mobile-totals .m-prison strong { color: #b34d58; }
+.mobile-totals .m-gav strong { color: #a36a40; }
+
+/* Harmonisation des animations avec la nouvelle identité cuivre. */
+.brand-icon::after { border-color: rgba(169,109,67,.40); }
+.brand-icon:hover { box-shadow: 0 10px 32px rgba(148,88,52,.24); }
+.pulse-dot { animation-name: imperivm-pulse; }
+@keyframes imperivm-pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(40,123,104,.10), 0 0 0 0 rgba(40,123,104,0); }
+    50% { box-shadow: 0 0 0 4px rgba(40,123,104,.10), 0 0 0 7px rgba(40,123,104,.07); }
+}
+@keyframes imperivm-border-glow {
+    0%, 100% { border-color: rgba(169,109,67,.18); }
+    50% { border-color: rgba(189,128,84,.42); }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+
+/* =====================================================================
+   IMPERIVM — THÈME NUIT ÉLECTRIQUE
+   Noir profond / bleu électrique / rouge signalétique.
+   Le PV conserve son aspect papier pour rester lisible et imprimable.
+   ===================================================================== */
+:root {
+    color-scheme: dark;
+    --bg: #060910;
+    --bg-elevated: #0a101b;
+    --surface: #0d1522;
+    --surface-raised: #121e2e;
+    --surface-soft: #17263a;
+    --input: #080e18;
+    --border: #22334a;
+    --border-soft: rgba(130, 165, 205, .13);
+    --border-strong: #36506e;
+    --text: #edf4ff;
+    --text-soft: #c4d2e4;
+    --muted: #91a4bc;
+    --muted-2: #687d97;
+    --bronze: #398bff;
+    --bronze-bright: #69a8ff;
+    --bronze-soft: rgba(57, 139, 255, .13);
+    --success: #42c7b5;
+    --success-soft: rgba(66, 199, 181, .13);
+    --danger: #ff5364;
+    --danger-soft: rgba(255, 83, 100, .14);
+    --blue: #4b9cff;
+    --blue-soft: rgba(75, 156, 255, .14);
+    --cat-contra: #55b8ff;
+    --cat-contra-soft: rgba(85, 184, 255, .13);
+    --cat-delit: #e8ad55;
+    --cat-delit-soft: rgba(232, 173, 85, .13);
+    --cat-crime: #ff596b;
+    --cat-crime-soft: rgba(255, 89, 107, .14);
+    --shadow-panel: 0 24px 70px rgba(0,0,0,.42);
+}
+html { background: var(--bg) !important; }
+body {
+    color: var(--text) !important;
+    background:
+        radial-gradient(900px 470px at 5% -12%, rgba(35,112,230,.22), transparent 62%),
+        radial-gradient(760px 440px at 100% 0%, rgba(220,43,66,.12), transparent 65%),
+        linear-gradient(180deg, #080d17 0%, #060910 55%, #080d16 100%) !important;
+}
+body::before {
+    opacity: .25 !important;
+    background-image:
+        linear-gradient(rgba(103,153,220,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(103,153,220,.045) 1px, transparent 1px) !important;
+}
+::selection { color: #fff !important; background: rgba(48,132,255,.55) !important; }
+:focus-visible { outline: 2px solid #65a9ff !important; outline-offset: 3px; }
+::-webkit-scrollbar-thumb { background: #294361 !important; }
+::-webkit-scrollbar-thumb:hover { background: #3c6390 !important; }
+* { scrollbar-color: #294361 transparent !important; }
+
+/* Barre supérieure et identité */
+.app-header {
+    background: rgba(8,13,23,.94) !important;
+    border-bottom-color: rgba(92,145,211,.20) !important;
+    box-shadow: 0 12px 36px rgba(0,0,0,.32) !important;
+    backdrop-filter: blur(18px);
+}
+.app-header::after { background: linear-gradient(90deg, transparent, rgba(61,145,255,.85), rgba(255,74,96,.55), transparent) !important; }
+.brand-icon {
+    color: #f4f8ff !important;
+    background: linear-gradient(145deg, #2879e8, #12428e) !important;
+    border-color: rgba(120,180,255,.4) !important;
+    box-shadow: 0 9px 28px rgba(26,104,224,.28), inset 0 1px rgba(255,255,255,.22) !important;
+}
+.brand-icon::after { border-color: rgba(70,153,255,.5) !important; }
+.brand-icon:hover { box-shadow: 0 12px 34px rgba(39,125,244,.38) !important; }
+.brand-title { color: #f0f6ff !important; }
+.brand-badge { color: #9dc8ff !important; background: rgba(48,132,255,.11) !important; border-color: rgba(81,153,255,.27) !important; }
+.brand-badge::before { background: var(--success) !important; box-shadow: 0 0 0 3px rgba(66,199,181,.12) !important; }
+.brand-sub { color: #8ea2bb !important; }
+
+/* Recherche */
+.search-input {
+    color: var(--text) !important;
+    background: rgba(13,22,36,.94) !important;
+    border-color: #2a405d !important;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.28), 0 4px 14px rgba(0,0,0,.13) !important;
+}
+.search-input::placeholder { color: #758ba6 !important; }
+.search-input:hover { border-color: #42658f !important; }
+.search-input:focus { border-color: #438fff !important; background: #0e1929 !important; box-shadow: 0 0 0 3px rgba(57,139,255,.17) !important; }
+.search-hint { color: #9db1c8 !important; background: #111d2d !important; border-color: #293e59 !important; }
+.clear-search { color: #92a8c1 !important; }
+.clear-search:hover { color: #fff !important; background: #1b2e47 !important; }
+
+/* Filtres */
+.tab-btn {
+    color: #b7c8dc !important;
+    background: rgba(15,25,40,.84) !important;
+    border-color: #263a53 !important;
+    box-shadow: 0 3px 12px rgba(0,0,0,.16) !important;
+}
+.tab-btn:hover { color: #fff !important; background: #17263a !important; border-color: #42658f !important; }
+.tab-btn.active {
+    color: #fff !important;
+    background: linear-gradient(135deg, #2879e8, #15488f) !important;
+    border-color: #428fff !important;
+    box-shadow: 0 6px 20px rgba(31,111,225,.28), inset 0 1px rgba(255,255,255,.16) !important;
+}
+.tab-count { color: #b8cbe1 !important; background: rgba(123,164,215,.12) !important; }
+.tab-btn.active .tab-count { color: #fff !important; background: rgba(4,22,48,.28) !important; }
+
+/* Catalogue des infractions */
+.category-block {
+    background: linear-gradient(180deg, rgba(15,25,40,.98), rgba(10,18,30,.98)) !important;
+    border-color: rgba(89,133,184,.20) !important;
+    box-shadow: 0 14px 36px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.025) !important;
+}
+.category-header { background: linear-gradient(90deg, #111e30, #0d1726) !important; border-bottom-color: rgba(103,150,204,.16) !important; }
+.category-title { color: #dceaff !important; }
+.category-meta { color: #9aafc8 !important; background: rgba(101,145,196,.09) !important; border-color: rgba(101,145,196,.17) !important; }
+.infraction-row { border-bottom-color: rgba(111,151,198,.12) !important; }
+.infraction-row:hover { background: rgba(48,119,205,.10) !important; }
+.infraction-row.selected {
+    background: linear-gradient(90deg, rgba(43,133,255,.20), rgba(43,133,255,.055) 72%, transparent) !important;
+    box-shadow: inset 3px 0 #398bff !important;
+}
+.infraction-row.selected:hover { background: linear-gradient(90deg, rgba(43,133,255,.25), rgba(43,133,255,.075) 72%, transparent) !important; }
+.infraction-checkbox { border-color: #527092 !important; background: #0a1422 !important; }
+.infraction-checkbox:hover { border-color: #50a0ff !important; }
+.infraction-checkbox:checked { border-color: #398bff !important; background: #2879e8 !important; box-shadow: 0 0 0 3px rgba(57,139,255,.17) !important; }
+.infraction-checkbox:checked::after { border-color: #fff !important; }
+.infraction-name { color: #edf4ff !important; }
+.infraction-num { color: #75b2ff !important; }
+.cat-pill.contravention { color: #75caff !important; background: rgba(43,153,225,.13) !important; border-color: rgba(76,174,238,.22) !important; }
+.cat-pill.delit { color: #f0c276 !important; background: rgba(205,145,57,.13) !important; border-color: rgba(225,170,82,.22) !important; }
+.cat-pill.crime { color: #ff8290 !important; background: rgba(226,57,79,.14) !important; border-color: rgba(255,91,111,.25) !important; }
+.infraction-article { color: #849ab4 !important; }
+.badge-fine { color: #76cfc2 !important; background: rgba(48,174,151,.12) !important; border-color: rgba(66,199,181,.20) !important; }
+.badge-prison { color: #ff8792 !important; background: rgba(227,58,79,.13) !important; border-color: rgba(255,83,100,.22) !important; }
+.badge-gav { color: #8dbaff !important; background: rgba(57,139,255,.13) !important; border-color: rgba(81,153,255,.22) !important; }
+.badge-neutral { color: #a4b5c9 !important; background: rgba(116,142,171,.12) !important; border-color: rgba(116,142,171,.18) !important; }
+.infraction-measure { color: #9bc7fb !important; background: rgba(57,139,255,.11) !important; }
+mark.search-mark { color: #fff !important; background: rgba(223,57,77,.55) !important; box-shadow: 0 0 0 1px rgba(255,83,100,.26) !important; }
+.empty-state { color: #9aadc4 !important; background: rgba(13,23,37,.78) !important; border-color: #2c4562 !important; }
+.empty-state::before { color: #78b5ff !important; background: #111f32 !important; border-color: #304b6a !important; }
+
+/* Dossier latéral et totaux */
+.dossier-panel {
+    border-color: rgba(65,139,235,.30) !important;
+    background: linear-gradient(180deg, #101b2b, #0b1421) !important;
+    box-shadow: 0 20px 58px rgba(0,0,0,.36), inset 0 1px rgba(255,255,255,.035) !important;
+}
+.dossier-panel::before { background: linear-gradient(90deg, transparent, #398bff, #f04e63, transparent) !important; }
+.dossier-header { background: rgba(14,24,39,.98) !important; border-bottom-color: rgba(105,151,204,.18) !important; }
+.dossier-title { color: #e8f1ff !important; }
+.pulse-dot { background: var(--success) !important; box-shadow: 0 0 0 4px rgba(66,199,181,.13) !important; }
+.chef-counter { color: #79d4c7 !important; background: rgba(48,174,151,.12) !important; border-color: rgba(66,199,181,.21) !important; }
+.btn-reset-all, #uncheckAllBtn { color: #ff8491 !important; background: rgba(226,57,79,.12) !important; border-color: rgba(255,91,111,.22) !important; }
+.btn-reset-all:hover, #uncheckAllBtn:hover { background: rgba(226,57,79,.22) !important; border-color: rgba(255,91,111,.4) !important; }
+.totals-grid { background: rgba(10,18,30,.98) !important; border-color: rgba(65,139,235,.27) !important; box-shadow: 0 10px 24px rgba(0,0,0,.28) !important; }
+.total-card { background: linear-gradient(180deg, #142238, #101b2b) !important; border-color: rgba(106,151,204,.16) !important; }
+.total-label { color: #8ca3bf !important; }
+.total-value { color: #eff6ff !important; }
+.val-fine { color: #69cfc0 !important; }
+.val-prison { color: #ff687b !important; }
+.val-gav { color: #71adff !important; }
+.total-hint { color: #748aa5 !important; }
+
+/* Formulaire et zones de saisie */
+.sub-box, .facts-box, .measures-box, .rules-box {
+    background: rgba(13,23,37,.82) !important;
+    border-color: rgba(103,150,204,.17) !important;
+    box-shadow: 0 3px 12px rgba(0,0,0,.13) !important;
+}
+.sub-box-title, .facts-box-title { color: #7db7ff !important; }
+.sub-box-title.blue, .facts-box-title { color: #77b5ff !important; }
+.sub-box-title.slate { color: #a9bad0 !important; }
+.field-label { color: #9db0c8 !important; }
+.field-input, .field-textarea, .facts-textarea {
+    color: #edf4ff !important;
+    background: #080f1b !important;
+    border-color: #2b4360 !important;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.3) !important;
+}
+.field-input::placeholder, .field-textarea::placeholder, .facts-textarea::placeholder { color: #687f9b !important; }
+.field-input:focus, .field-textarea:focus { border-color: #438fff !important; background: #0b1626 !important; box-shadow: 0 0 0 3px rgba(57,139,255,.17) !important; }
+.field-input[type="date"] { color-scheme: dark !important; }
+.facts-box { border-left-color: rgba(57,139,255,.7) !important; }
+.facts-textarea:focus { border-color: #438fff !important; box-shadow: 0 0 0 3px rgba(57,139,255,.16) !important; }
+.facts-meta { color: #7188a4 !important; }
+.facts-meta span:last-child { color: #a0b4cb !important; }
+.measures-box { border-color: rgba(57,139,255,.22) !important; background: rgba(25,57,92,.28) !important; }
+.measures-list { color: #a9c7e9 !important; }
+.selected-chef-item { background: #111e30 !important; border-color: rgba(103,150,204,.18) !important; }
+.selected-chef-item:hover { background: #172840 !important; border-color: #42658f !important; }
+.selected-chef-title { color: #e1edfc !important; }
+.selected-chef-meta { color: #8ba1bb !important; }
+.btn-remove-chef:hover { background: rgba(226,57,79,.16) !important; border-color: rgba(255,91,111,.30) !important; }
+.empty-chefs { color: #8ba0b9 !important; background: rgba(11,20,33,.88) !important; border-color: #2b4360 !important; }
+.empty-chefs::before { color: #75b5ff !important; }
+
+/* Actions principales */
+.btn-copy-pv, .mobile-open-btn {
+    color: #fff !important;
+    border-color: #347fe0 !important;
+    background: linear-gradient(135deg, #3188ff, #1551a6) !important;
+    box-shadow: 0 8px 22px rgba(32,112,225,.25), inset 0 1px rgba(255,255,255,.20) !important;
+}
+.btn-copy-pv:hover, .mobile-open-btn:hover { box-shadow: 0 11px 28px rgba(32,112,225,.36) !important; filter: brightness(1.07); }
+.btn-copy-pv.copied { color: #fff !important; border-color: #248e81 !important; background: linear-gradient(135deg, #36b9a7, #197b70) !important; box-shadow: 0 8px 20px rgba(35,160,143,.22) !important; }
+
+/* Aperçu PV : interface sombre, feuille officielle claire */
+.pv-preview-details { background: #0d1828 !important; border-color: #2c4562 !important; }
+.pv-preview-summary { color: #c7d9ee !important; background: #14243a !important; }
+.pv-view-btn { color: #9db2cb !important; background: #0d1929 !important; border-color: #304966 !important; }
+.pv-view-btn:hover { color: #fff !important; border-color: #528bd0 !important; }
+.pv-view-btn.active { color: #fff !important; border-color: #398bff !important; background: #246fd0 !important; }
+.pv-preview-content { color: #c8d7e8 !important; background: #0a1422 !important; border-top-color: #2b4360 !important; }
+.pv-preview-content.rendered { color: #303943 !important; background: #d9e1eb !important; }
+.pv-paper { color: #29333a !important; background: linear-gradient(180deg,#fffefa,#f5f7fb) !important; }
+.pv-paper::before { background: linear-gradient(90deg,#1d4f91,#4f9cff,#1d4f91) !important; }
+.pv-doc-kicker, .pv-doc-section { color: #245b9d !important; }
+.pv-doc-title { color: #162c48 !important; }
+.pv-doc-rule { background: linear-gradient(90deg,transparent,rgba(41,99,163,.45),transparent) !important; }
+.pv-doc-offence { border-color: rgba(41,99,163,.2) !important; }
+.pv-doc-total { border-color: rgba(41,99,163,.2) !important; background: #eef3fa !important; }
+.pv-doc-total strong { color: #245b9d !important; }
+.rules-box { color: #8fa6c0 !important; background: rgba(57,139,255,.07) !important; }
+.rules-box strong { color: #8fc0ff !important; }
+.toast { color: #f1fffc !important; border-color: rgba(66,199,181,.3) !important; background: #176f66 !important; box-shadow: 0 14px 35px rgba(0,0,0,.36) !important; }
+.toast.error { color: #fff5f6 !important; border-color: rgba(255,83,100,.35) !important; background: #a92d41 !important; }
+
+/* Barre mobile et tiroir */
+.dossier-backdrop { background: rgba(1,5,12,.76) !important; backdrop-filter: blur(4px); }
+.mobile-dossier-bar { border-color: rgba(57,139,255,.30) !important; background: rgba(9,16,27,.97) !important; box-shadow: 0 14px 38px rgba(0,0,0,.48) !important; }
+.mobile-totals { color: #8ea5c0 !important; }
+.mobile-totals strong { color: #eaf3ff !important; }
+.mobile-totals span:first-child strong { color: #69cfc0 !important; }
+.mobile-totals .m-prison strong { color: #ff687b !important; }
+.mobile-totals .m-gav strong { color: #71adff !important; }
+
+/* Micro-interactions et halos recolorés en bleu / rouge */
+@keyframes imperivm-pulse {
+    0%,100% { box-shadow: 0 0 0 4px rgba(66,199,181,.10), 0 0 0 0 rgba(66,199,181,0); }
+    50% { box-shadow: 0 0 0 4px rgba(66,199,181,.10), 0 0 0 7px rgba(66,199,181,.07); }
+}
+@keyframes imperivm-border-glow {
+    0%,100% { border-color: rgba(57,139,255,.18); }
+    50% { border-color: rgba(255,83,100,.34); }
+}
+@keyframes imperivm-card-flash {
+    0% { transform: translateY(0); box-shadow: 0 0 0 rgba(57,139,255,0); }
+    38% { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(57,139,255,.20); }
+    100% { transform: translateY(0); box-shadow: 0 0 0 rgba(57,139,255,0); }
+}
+.brand-icon::after { border-color: rgba(73,154,255,.42) !important; }
+.pv-doc-meta { color: #687b91 !important; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+
+/* ==========================================================================
+   IMPERIVM — NOIR TOTAL
+   Palette monochrome : noir profond, graphite et argent.
+   Aucun accent bleu, rouge, vert ou bronze dans l'interface.
+   ========================================================================== */
+:root {
+    color-scheme: dark;
+    --bg: #000000;
+    --bg-elevated: #030303;
+    --surface: #070707;
+    --surface-raised: #0c0c0c;
+    --surface-soft: #111111;
+    --input: #030303;
+    --border: #242424;
+    --border-soft: rgba(235,235,235,.10);
+    --border-strong: #3a3a3a;
+    --text: #f3f3f3;
+    --text-soft: #c9c9c9;
+    --muted: #929292;
+    --muted-2: #686868;
+    --bronze: #bdbdbd;
+    --bronze-bright: #eeeeee;
+    --bronze-soft: rgba(230,230,230,.08);
+    --success: #d7d7d7;
+    --success-soft: rgba(220,220,220,.08);
+    --danger: #bcbcbc;
+    --danger-soft: rgba(190,190,190,.08);
+    --blue: #a7a7a7;
+    --blue-soft: rgba(190,190,190,.07);
+    --cat-contra: #d0d0d0;
+    --cat-contra-soft: rgba(210,210,210,.07);
+    --cat-delit: #a9a9a9;
+    --cat-delit-soft: rgba(169,169,169,.07);
+    --cat-crime: #eeeeee;
+    --cat-crime-soft: rgba(238,238,238,.09);
+    --shadow-panel: 0 22px 56px rgba(0,0,0,.72);
+}
+
+/* Fond noir absolu, sans halos colorés. */
+html, body { background: #000 !important; }
+body {
+    color: var(--text) !important;
+    background: #000 !important;
+}
+body::before {
+    opacity: .055 !important;
+    background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) !important;
+}
+::selection { color: #000 !important; background: #d8d8d8 !important; }
+::-webkit-scrollbar-thumb { background: #353535 !important; }
+::-webkit-scrollbar-thumb:hover { background: #555 !important; }
+* { scrollbar-color: #353535 #050505 !important; }
+
+/* En-tête et identité. */
+.app-header, .header-inner {
+    background: rgba(0,0,0,.97) !important;
+    border-color: #242424 !important;
+}
+.app-header::after, .header-divider {
+    background: linear-gradient(90deg, transparent, rgba(235,235,235,.32), transparent) !important;
+}
+.brand-icon {
+    color: #f4f4f4 !important;
+    background: linear-gradient(145deg,#191919,#050505) !important;
+    border: 1px solid #555 !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.65), inset 0 1px rgba(255,255,255,.08) !important;
+}
+.brand-icon::after { border-color: rgba(220,220,220,.24) !important; }
+.brand-title, .brand-title strong, .dossier-title, .section-title { color: #f2f2f2 !important; }
+.brand-badge {
+    color: #c8c8c8 !important;
+    border-color: #303030 !important;
+    background: #090909 !important;
+}
+.brand-badge::before {
+    background: #d2d2d2 !important;
+    box-shadow: 0 0 0 3px rgba(220,220,220,.08) !important;
+}
+
+/* Recherche, onglets et filtres. */
+.search-wrap, .search-box, .search-input-wrap {
+    border-color: #292929 !important;
+    background: #050505 !important;
+}
+.search-input, .field-input, .field-textarea, .facts-textarea {
+    color: #f1f1f1 !important;
+    border-color: #303030 !important;
+    background: #020202 !important;
+}
+.search-input:focus, .field-input:focus, .field-textarea:focus,
+.facts-textarea:focus {
+    border-color: #bcbcbc !important;
+    background: #080808 !important;
+    box-shadow: 0 0 0 3px rgba(235,235,235,.09) !important;
+}
+.search-input::placeholder, .field-input::placeholder,
+.field-textarea::placeholder, .facts-textarea::placeholder { color: #666 !important; }
+.tab-btn {
+    color: #a8a8a8 !important;
+    border-color: #292929 !important;
+    background: #080808 !important;
+}
+.tab-btn:hover { color: #fff !important; border-color: #555 !important; background: #111 !important; }
+.tab-btn.active {
+    color: #fff !important;
+    border-color: #777 !important;
+    background: linear-gradient(180deg,#202020,#101010) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.06), 0 4px 16px rgba(0,0,0,.5) !important;
+}
+.tab-count, .tab-btn.active .tab-count {
+    color: #d0d0d0 !important;
+    background: #202020 !important;
+}
+
+/* Catalogue : surfaces noires et séparation discrète. */
+.catalog-panel, .catalog-column, .catalog-shell, .category-block,
+.infraction-list, .category-list {
+    border-color: #222 !important;
+    background: #030303 !important;
+}
+.category-header, .category-heading {
+    color: #ededed !important;
+    border-color: #252525 !important;
+    background: linear-gradient(180deg,#101010,#070707) !important;
+}
+.category-meta, .category-count {
+    color: #aaa !important;
+    border-color: #303030 !important;
+    background: #0c0c0c !important;
+}
+.infraction-row {
+    color: #e8e8e8 !important;
+    border-color: rgba(255,255,255,.065) !important;
+    background: #030303 !important;
+}
+.infraction-row:hover { background: #111 !important; }
+.infraction-row.selected,
+.infraction-row.selected:hover {
+    background: linear-gradient(90deg,rgba(235,235,235,.12),rgba(235,235,235,.025) 72%,transparent) !important;
+    box-shadow: inset 3px 0 #e0e0e0 !important;
+}
+.infraction-title, .infraction-name { color: #f1f1f1 !important; }
+.infraction-meta, .infraction-article, .infraction-number { color: #969696 !important; }
+.infraction-checkbox {
+    border-color: #666 !important;
+    background: #050505 !important;
+}
+.infraction-checkbox:checked {
+    border-color: #eee !important;
+    background: #dedede !important;
+    box-shadow: 0 0 0 3px rgba(230,230,230,.08) !important;
+}
+.infraction-checkbox:checked::after { border-color: #050505 !important; }
+
+/* Gravités conservées comme niveaux, mais uniquement en nuances de gris. */
+.cat-pill, .badge-fine, .badge-prison, .badge-gav, .badge-neutral {
+    color: #d0d0d0 !important;
+    border-color: rgba(220,220,220,.15) !important;
+    background: rgba(220,220,220,.055) !important;
+}
+.cat-pill.contravention { color: #aaa !important; border-color: #333 !important; background: #101010 !important; }
+.cat-pill.delit { color: #d0d0d0 !important; border-color: #444 !important; background: #171717 !important; }
+.cat-pill.crime { color: #f4f4f4 !important; border-color: #666 !important; background: #202020 !important; }
+.badge-fine, .badge-prison, .badge-gav { color: #d2d2d2 !important; background: #101010 !important; }
+.infraction-measure, mark.search-mark {
+    color: #ededed !important;
+    border-color: #777 !important;
+    background: rgba(210,210,210,.10) !important;
+}
+.empty-state {
+    color: #999 !important;
+    border-color: #3a3a3a !important;
+    background: #060606 !important;
+}
+
+/* Dossier, récapitulatif et champs. */
+.dossier-panel, .dossier-shell {
+    color: #eee !important;
+    border-color: #303030 !important;
+    background: linear-gradient(180deg,#090909,#020202) !important;
+    box-shadow: 0 22px 56px rgba(0,0,0,.75), inset 0 1px rgba(255,255,255,.025) !important;
+}
+.dossier-header, .dossier-sticky-header {
+    color: #eee !important;
+    border-color: #292929 !important;
+    background: rgba(5,5,5,.98) !important;
+}
+.pulse-dot { background: #d0d0d0 !important; box-shadow: 0 0 0 4px rgba(220,220,220,.07) !important; }
+.chef-counter, .total-card, .totals-bar, .totals-sticky {
+    color: #eee !important;
+    border-color: #303030 !important;
+    background: linear-gradient(180deg,#111,#070707) !important;
+}
+.total-label, .field-label, .form-label { color: #999 !important; }
+.total-value, .total-card strong { color: #f2f2f2 !important; }
+.sub-box, .facts-box, .measures-box, .rules-box {
+    color: #c7c7c7 !important;
+    border-color: #292929 !important;
+    background: #060606 !important;
+}
+.facts-box { border-left-color: #777 !important; }
+.selected-chef-item {
+    color: #eee !important;
+    border-color: #292929 !important;
+    background: #0b0b0b !important;
+}
+.selected-chef-item:hover { border-color: #555 !important; background: #131313 !important; }
+.empty-chefs {
+    color: #999 !important;
+    border-color: #383838 !important;
+    background: #050505 !important;
+}
+#uncheckAllBtn, .btn-reset-all, .btn-remove-chef {
+    color: #ccc !important;
+    border-color: #383838 !important;
+    background: #0b0b0b !important;
+}
+#uncheckAllBtn:hover, .btn-reset-all:hover, .btn-remove-chef:hover {
+    color: #fff !important;
+    border-color: #777 !important;
+    background: #191919 !important;
+}
+
+/* Actions : noir sur noir, contours argent et typographie blanche. */
+.btn-copy-pv, .mobile-open-btn, .primary-btn, .btn-primary {
+    color: #f5f5f5 !important;
+    border: 1px solid #777 !important;
+    background: linear-gradient(180deg,#242424,#0b0b0b) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.08), 0 7px 18px rgba(0,0,0,.55) !important;
+}
+.btn-copy-pv:hover, .mobile-open-btn:hover, .primary-btn:hover, .btn-primary:hover {
+    color: #fff !important;
+    border-color: #bbb !important;
+    background: linear-gradient(180deg,#303030,#111) !important;
+}
+.btn-copy-pv.copied {
+    color: #fff !important;
+    border-color: #aaa !important;
+    background: linear-gradient(180deg,#333,#171717) !important;
+}
+.pv-view-btn { color: #aaa !important; border-color: #333 !important; background: #080808 !important; }
+.pv-view-btn.active { color: #fff !important; border-color: #888 !important; background: #252525 !important; }
+
+/* PV également décliné en noir pour un thème réellement monochrome. */
+.pv-preview-details, .pv-preview-content {
+    color: #ddd !important;
+    border-color: #2b2b2b !important;
+    background: #020202 !important;
+}
+.pv-preview-summary { color: #eee !important; background: #101010 !important; }
+.pv-preview-content.rendered {
+    color: #dedede !important;
+    background: #080808 !important;
+}
+.pv-paper {
+    color: #e8e8e8 !important;
+    border-color: #444 !important;
+    background: linear-gradient(180deg,#111,#070707) !important;
+    box-shadow: 0 7px 22px rgba(0,0,0,.65), inset 0 0 0 5px rgba(255,255,255,.018) !important;
+}
+.pv-paper::before { background: linear-gradient(90deg,#555,#ddd,#555) !important; }
+.pv-doc-kicker, .pv-doc-section { color: #bcbcbc !important; }
+.pv-doc-title, .pv-doc-field, .pv-doc-field strong,
+.pv-doc-offence, .pv-doc-total, .pv-doc-note, .pv-doc-facts { color: #e8e8e8 !important; }
+.pv-doc-meta { color: #999 !important; }
+.pv-doc-rule { background: linear-gradient(90deg,transparent,#555,transparent) !important; }
+.pv-doc-facts, .pv-doc-offence, .pv-doc-total { border-color: #333 !important; background: #151515 !important; }
+.pv-doc-total strong { color: #fff !important; }
+
+/* Toast, tiroir mobile et navigation. */
+.toast {
+    color: #f1f1f1 !important;
+    border-color: #555 !important;
+    background: #101010 !important;
+    box-shadow: 0 14px 35px rgba(0,0,0,.7) !important;
+}
+.toast.error { color: #eee !important; border-color: #666 !important; background: #171717 !important; }
+.mobile-dossier-bar {
+    color: #eee !important;
+    border-color: #333 !important;
+    background: rgba(5,5,5,.97) !important;
+    box-shadow: 0 12px 34px rgba(0,0,0,.75) !important;
+}
+.dossier-backdrop { background: rgba(0,0,0,.84) !important; }
+:focus-visible { outline: 2px solid #e5e5e5 !important; outline-offset: 3px !important; }
+
+/* Animations monochromes : halo argent, sans flash de couleur. */
+@keyframes imperivm-pulse {
+    0%,100% { box-shadow: 0 0 0 4px rgba(225,225,225,.07), 0 0 0 0 rgba(225,225,225,0); }
+    50% { box-shadow: 0 0 0 4px rgba(225,225,225,.07), 0 0 0 7px rgba(225,225,225,.045); }
+}
+@keyframes imperivm-card-flash {
+    0% { transform: translateY(0); box-shadow: 0 0 0 rgba(255,255,255,0); }
+    38% { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(255,255,255,.08); }
+    100% { transform: translateY(0); box-shadow: 0 0 0 rgba(255,255,255,0); }
+}
+@keyframes imperivm-border-glow {
+    0%,100% { border-color: rgba(220,220,220,.12); }
+    50% { border-color: rgba(220,220,220,.32); }
+}
+@keyframes imperivm-tab-sheen {
+    0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+    25% { opacity: .16; }
+    100% { transform: translateX(180%) skewX(-18deg); opacity: 0; }
+}
+
+
+/* ==========================================================================
+   IMPERIVM — NOIR / BLEU ÉLECTRIQUE / ROUGE
+   Noir profond pour les surfaces, bleu pour l'interface, rouge pour l'alerte.
+   ========================================================================== */
+:root {
+    color-scheme: dark;
+    --bg: #020306;
+    --bg-elevated: #050812;
+    --surface: #080d18;
+    --surface-raised: #0c1422;
+    --surface-soft: #111b2c;
+    --input: #030711;
+    --border: #1b2a43;
+    --border-soft: rgba(56,139,255,.16);
+    --border-strong: #28518a;
+    --text: #f2f6ff;
+    --text-soft: #c2cee0;
+    --muted: #8292aa;
+    --muted-2: #5b6d87;
+    --bronze: #4a96ff;
+    --bronze-bright: #83b9ff;
+    --bronze-soft: rgba(45,130,255,.12);
+    --success: #66aaff;
+    --success-soft: rgba(45,130,255,.12);
+    --danger: #ff4058;
+    --danger-soft: rgba(255,45,75,.12);
+    --blue: #378cff;
+    --blue-soft: rgba(45,130,255,.12);
+    --cat-contra: #4da0ff;
+    --cat-contra-soft: rgba(45,130,255,.12);
+    --cat-delit: #83b9ff;
+    --cat-delit-soft: rgba(45,130,255,.17);
+    --cat-crime: #ff4058;
+    --cat-crime-soft: rgba(255,45,75,.13);
+    --shadow-panel: 0 22px 56px rgba(0,0,0,.72);
+}
+
+/* Base : le noir reste dominant, même derrière les panneaux. */
+html, body { color-scheme: dark; background: #020306 !important; }
+body {
+    color: var(--text) !important;
+    background:
+        radial-gradient(ellipse at 50% -20%, rgba(20,76,151,.14), transparent 52%),
+        #020306 !important;
+}
+body::before {
+    opacity: .07 !important;
+    background-image:
+        linear-gradient(rgba(60,125,205,.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(60,125,205,.055) 1px, transparent 1px) !important;
+}
+::selection { color: #fff !important; background: #1768ce !important; }
+::-webkit-scrollbar-thumb { background: #263d5e !important; }
+::-webkit-scrollbar-thumb:hover { background: #397bc9 !important; }
+* { scrollbar-color: #263d5e #03060c !important; }
+
+/* En-tête : noir, liseré bleu et emblème éclairé. */
+.app-header, .header-inner {
+    color: var(--text) !important;
+    background: rgba(2,4,9,.97) !important;
+    border-color: #162944 !important;
+}
+.app-header::after, .header-divider {
+    background: linear-gradient(90deg,transparent,rgba(45,130,255,.65),rgba(255,55,80,.34),transparent) !important;
+}
+.brand-icon {
+    color: #eaf3ff !important;
+    background: linear-gradient(145deg,#102b50,#050a13) !important;
+    border: 1px solid #286bc0 !important;
+    box-shadow: 0 8px 26px rgba(0,72,170,.28), inset 0 1px rgba(255,255,255,.10) !important;
+}
+.brand-icon::after { border-color: rgba(55,145,255,.42) !important; }
+.brand-icon:hover { box-shadow: 0 10px 32px rgba(0,103,255,.32) !important; }
+.brand-title, .brand-title strong, .dossier-title, .section-title { color: #f3f7ff !important; }
+.brand-badge {
+    color: #9dc8ff !important;
+    border-color: #23436d !important;
+    background: #081426 !important;
+}
+.brand-badge::before {
+    background: #388cff !important;
+    box-shadow: 0 0 0 3px rgba(56,140,255,.12) !important;
+}
+
+/* Recherche et navigation. */
+.search-wrap, .search-box, .search-input-wrap {
+    border-color: #203653 !important;
+    background: #050a13 !important;
+}
+.search-input, .field-input, .field-textarea, .facts-textarea {
+    color: #f1f6ff !important;
+    border-color: #233b5c !important;
+    background: #030711 !important;
+}
+.search-input:focus, .field-input:focus, .field-textarea:focus,
+.facts-textarea:focus {
+    border-color: #388cff !important;
+    background: #061225 !important;
+    box-shadow: 0 0 0 3px rgba(56,140,255,.16), 0 0 18px rgba(25,112,235,.10) !important;
+}
+.search-input::placeholder, .field-input::placeholder,
+.field-textarea::placeholder, .facts-textarea::placeholder { color: #667b99 !important; }
+.tab-btn {
+    color: #91a5c1 !important;
+    border-color: #1c304c !important;
+    background: #070d18 !important;
+}
+.tab-btn:hover {
+    color: #eaf3ff !important;
+    border-color: #3479c9 !important;
+    background: #0b1a2e !important;
+}
+.tab-btn.active {
+    color: #fff !important;
+    border-color: #347ed5 !important;
+    background: linear-gradient(180deg,#123563,#08172b) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.08), 0 4px 18px rgba(0,82,190,.18) !important;
+}
+.tab-count, .tab-btn.active .tab-count {
+    color: #b7d6ff !important;
+    background: rgba(43,130,255,.16) !important;
+}
+
+/* Catalogue : noir et graphite, sélection bleue nette. */
+.catalog-panel, .catalog-column, .catalog-shell, .category-block,
+.infraction-list, .category-list {
+    border-color: #17273e !important;
+    background: #03060c !important;
+}
+.category-header, .category-heading {
+    color: #e9f2ff !important;
+    border-color: #1c304b !important;
+    background: linear-gradient(180deg,#0d1728,#070c15) !important;
+}
+.category-meta, .category-count {
+    color: #9eb4d1 !important;
+    border-color: #25446a !important;
+    background: #0a1627 !important;
+}
+.infraction-row {
+    color: #e4ecf8 !important;
+    border-color: rgba(106,151,210,.10) !important;
+    background: #03060c !important;
+}
+.infraction-row:hover { background: #0a1422 !important; }
+.infraction-row.selected, .infraction-row.selected:hover {
+    background: linear-gradient(90deg,rgba(34,116,226,.20),rgba(34,116,226,.055) 72%,transparent) !important;
+    box-shadow: inset 3px 0 #388cff !important;
+}
+.infraction-title, .infraction-name { color: #f0f5ff !important; }
+.infraction-meta, .infraction-article, .infraction-number { color: #8298b6 !important; }
+.infraction-checkbox {
+    border-color: #42658f !important;
+    background: #050b15 !important;
+}
+.infraction-checkbox:checked {
+    border-color: #64a7ff !important;
+    background: #2478e8 !important;
+    box-shadow: 0 0 0 3px rgba(56,140,255,.13) !important;
+}
+.infraction-checkbox:checked::after { border-color: #fff !important; }
+
+/* Gravité : bleu pour les contraventions/délits, rouge pour les crimes. */
+.cat-pill, .badge-fine, .badge-prison, .badge-gav, .badge-neutral {
+    color: #b9d8ff !important;
+    border-color: rgba(56,140,255,.25) !important;
+    background: rgba(35,115,220,.10) !important;
+}
+.cat-pill.contravention, .cat-contravention .cat-pill {
+    color: #8fc2ff !important;
+    border-color: rgba(56,140,255,.30) !important;
+    background: rgba(35,115,220,.12) !important;
+}
+.cat-pill.delit, .cat-delit .cat-pill {
+    color: #c2ddff !important;
+    border-color: rgba(108,171,255,.38) !important;
+    background: rgba(70,140,240,.17) !important;
+}
+.cat-pill.crime, .cat-crime .cat-pill {
+    color: #ff9aa8 !important;
+    border-color: rgba(255,55,80,.42) !important;
+    background: rgba(220,32,58,.15) !important;
+}
+.cat-crime .category-header, .category-block.cat-crime .category-header {
+    border-color: rgba(255,55,80,.26) !important;
+}
+.badge-fine, .badge-prison, .badge-gav {
+    color: #a9ceff !important;
+    border-color: #244b7e !important;
+    background: #091a2e !important;
+}
+.infraction-measure, mark.search-mark {
+    color: #d3e6ff !important;
+    border-color: #286fc0 !important;
+    background: rgba(41,127,238,.18) !important;
+}
+.empty-state {
+    color: #91a5c1 !important;
+    border-color: #294464 !important;
+    background: #060d18 !important;
+}
+
+/* Dossier et totaux : reflets bleus discrets, rouge réservé aux alertes. */
+.dossier-panel, .dossier-shell {
+    color: #eaf1fc !important;
+    border-color: #203b5e !important;
+    background: linear-gradient(180deg,#080f1c,#03060c) !important;
+    box-shadow: 0 22px 56px rgba(0,0,0,.76), inset 0 1px rgba(85,150,240,.07) !important;
+}
+.dossier-header, .dossier-sticky-header {
+    color: #f1f6ff !important;
+    border-color: #1d3554 !important;
+    background: rgba(4,8,15,.98) !important;
+}
+.pulse-dot {
+    background: #388cff !important;
+    box-shadow: 0 0 0 4px rgba(56,140,255,.12) !important;
+}
+.chef-counter, .total-card, .totals-bar, .totals-sticky {
+    color: #edf4ff !important;
+    border-color: #24446a !important;
+    background: linear-gradient(180deg,#0d1a2b,#070d17) !important;
+}
+.total-label, .field-label, .form-label { color: #8fa4c2 !important; }
+.total-value, .total-card strong { color: #f4f8ff !important; }
+.sub-box, .facts-box, .measures-box, .rules-box {
+    color: #c2cee0 !important;
+    border-color: #1c304b !important;
+    background: #050b14 !important;
+}
+.facts-box { border-left-color: #347ed5 !important; }
+.selected-chef-item {
+    color: #e9f2ff !important;
+    border-color: #1d3554 !important;
+    background: #081323 !important;
+}
+.selected-chef-item:hover { border-color: #347ed5 !important; background: #0d1c30 !important; }
+.empty-chefs {
+    color: #92a7c3 !important;
+    border-color: #294464 !important;
+    background: #050b14 !important;
+}
+#uncheckAllBtn, .btn-reset-all, .btn-remove-chef {
+    color: #b8c9df !important;
+    border-color: #294464 !important;
+    background: #07101d !important;
+}
+#uncheckAllBtn:hover, .btn-reset-all:hover, .btn-remove-chef:hover {
+    color: #fff !important;
+    border-color: #438ce8 !important;
+    background: #0b1c32 !important;
+}
+
+/* Boutons principaux en bleu électrique ; danger et suppression en rouge. */
+.btn-copy-pv, .mobile-open-btn, .primary-btn, .btn-primary {
+    color: #fff !important;
+    border: 1px solid #398cff !important;
+    background: linear-gradient(180deg,#2479e7,#1254ae) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.14), 0 7px 20px rgba(0,82,190,.22) !important;
+}
+.btn-copy-pv:hover, .mobile-open-btn:hover, .primary-btn:hover, .btn-primary:hover {
+    color: #fff !important;
+    border-color: #80baff !important;
+    background: linear-gradient(180deg,#358cff,#1766cc) !important;
+    box-shadow: 0 0 0 3px rgba(56,140,255,.13), 0 10px 26px rgba(0,92,210,.25) !important;
+}
+.btn-copy-pv.copied {
+    color: #fff !important;
+    border-color: #7ab5ff !important;
+    background: linear-gradient(180deg,#164b88,#0b2b50) !important;
+}
+.btn-danger, .btn-delete, .btn-remove, .danger-btn {
+    color: #ffb1bc !important;
+    border-color: #8b2638 !important;
+    background: #260a12 !important;
+}
+.btn-danger:hover, .btn-delete:hover, .btn-remove:hover, .danger-btn:hover {
+    color: #fff !important;
+    border-color: #ff4058 !important;
+    background: #4a0d1c !important;
+}
+.pv-view-btn { color: #91a5c1 !important; border-color: #203653 !important; background: #050a13 !important; }
+.pv-view-btn.active { color: #fff !important; border-color: #347ed5 !important; background: #0e2b50 !important; }
+
+/* Aperçu du procès-verbal : page noire avec filets bleus et mentions rouges. */
+.pv-preview-details, .pv-preview-content {
+    color: #d8e4f5 !important;
+    border-color: #1d3554 !important;
+    background: #02050a !important;
+}
+.pv-preview-summary { color: #eff5ff !important; background: #0b1728 !important; }
+.pv-preview-content.rendered { color: #d8e4f5 !important; background: #050a13 !important; }
+.pv-paper {
+    color: #e4edfb !important;
+    border-color: #294464 !important;
+    background: linear-gradient(180deg,#0d1522,#070c14) !important;
+    box-shadow: 0 7px 22px rgba(0,0,0,.68), inset 0 0 0 5px rgba(74,145,240,.035) !important;
+}
+.pv-paper::before { background: linear-gradient(90deg,#174b89,#5aa2ff,#174b89) !important; }
+.pv-doc-kicker, .pv-doc-section { color: #71adff !important; }
+.pv-doc-title, .pv-doc-field, .pv-doc-field strong,
+.pv-doc-offence, .pv-doc-total, .pv-doc-note, .pv-doc-facts { color: #e5eefc !important; }
+.pv-doc-meta { color: #8da3c1 !important; }
+.pv-doc-rule { background: linear-gradient(90deg,transparent,#2b5b91,transparent) !important; }
+.pv-doc-facts, .pv-doc-offence, .pv-doc-total {
+    border-color: #1d3b60 !important;
+    background: #0b1728 !important;
+}
+.pv-doc-total strong { color: #9bc7ff !important; }
+.pv-doc-offence:has(+ .pv-doc-offence) { border-left-color: #347ed5 !important; }
+
+/* Toast, tiroir mobile et focus clavier. */
+.toast {
+    color: #edf4ff !important;
+    border-color: #2b5b91 !important;
+    background: #081526 !important;
+    box-shadow: 0 14px 35px rgba(0,0,0,.72) !important;
+}
+.toast.error {
+    color: #ffdce1 !important;
+    border-color: #a92c43 !important;
+    background: #260a12 !important;
+}
+.mobile-dossier-bar {
+    color: #eaf2ff !important;
+    border-color: #1e3d63 !important;
+    background: rgba(3,7,14,.98) !important;
+    box-shadow: 0 12px 34px rgba(0,0,0,.78) !important;
+}
+.dossier-backdrop { background: rgba(0,0,0,.86) !important; }
+:focus-visible { outline: 2px solid #5da4ff !important; outline-offset: 3px !important; }
+
+/* Animations bleues, avec alertes rouges réservées aux erreurs et aux crimes. */
+@keyframes imperivm-pulse {
+    0%,100% { box-shadow: 0 0 0 4px rgba(56,140,255,.10), 0 0 0 0 rgba(56,140,255,0); }
+    50% { box-shadow: 0 0 0 4px rgba(56,140,255,.10), 0 0 0 8px rgba(56,140,255,.055); }
+}
+@keyframes imperivm-card-flash {
+    0% { transform: translateY(0); box-shadow: 0 0 0 rgba(56,140,255,0); }
+    38% { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(56,140,255,.17); }
+    100% { transform: translateY(0); box-shadow: 0 0 0 rgba(56,140,255,0); }
+}
+@keyframes imperivm-border-glow {
+    0%,100% { border-color: rgba(56,140,255,.16); }
+    50% { border-color: rgba(56,140,255,.40); }
+}
+@keyframes imperivm-tab-sheen {
+    0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+    25% { opacity: .22; }
+    100% { transform: translateX(180%) skewX(-18deg); opacity: 0; }
+}
+
+
+/* Connexion Police Nationale — thème noir / bleu / rouge */
+body.pn-auth-locked { overflow: hidden !important; }
+.pn-auth-gate {
+  position:fixed; inset:0; z-index:20000; display:grid; place-items:center; overflow-y:auto;
+  padding:28px 16px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(19,91,184,.22),transparent 49%),
+             radial-gradient(ellipse at 100% 100%,rgba(175,28,53,.11),transparent 42%),#010307;
+  opacity:1; visibility:visible; transition:opacity .32s ease,visibility .32s ease;
+}
+.pn-auth-gate.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
+.pn-auth-backdrop { position:fixed; inset:0; pointer-events:none; opacity:.7;
+  background-image:linear-gradient(rgba(67,123,195,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(67,123,195,.045) 1px,transparent 1px);
+  background-size:34px 34px; mask-image:radial-gradient(ellipse at center,#000 12%,transparent 82%); }
+.pn-auth-card {
+  position:relative; width:min(100%,640px); padding:clamp(22px,4vw,36px); overflow:hidden;
+  border:1px solid #25456f; border-radius:20px; color:#eaf2ff;
+  background:linear-gradient(155deg,rgba(12,22,38,.99),rgba(4,8,15,.99) 64%);
+  box-shadow:0 28px 90px rgba(0,0,0,.76),0 0 54px rgba(22,99,202,.11),inset 0 1px rgba(255,255,255,.055);
+  animation:pn-auth-enter .58s cubic-bezier(.2,.8,.2,1) both;
+}
+.pn-auth-topline { position:absolute; top:0; right:0; left:0; height:3px;
+  background:linear-gradient(90deg,transparent,#287fe8 25%,#74b6ff 54%,#e33953 83%,transparent); }
+.pn-auth-brand { display:flex; align-items:center; gap:16px; }
+.pn-auth-emblem { width:58px; height:58px; flex:0 0 58px; display:grid; place-items:center;
+  color:#eaf4ff; border:1px solid #367cc8; border-radius:16px;
+  background:linear-gradient(145deg,#123b6b,#071326); box-shadow:0 8px 26px rgba(0,91,195,.24),inset 0 1px rgba(255,255,255,.10); }
+.pn-auth-emblem svg { width:30px; height:30px; }
+.pn-auth-kicker { display:block; margin-bottom:5px; color:#78b5ff; font:800 9px/1.3 var(--font-ui); letter-spacing:.19em; }
+.pn-auth-brand h1 { margin:0; color:#f5f8ff; font:750 clamp(21px,3.8vw,28px)/1.16 var(--font-display); letter-spacing:-.025em; }
+.pn-auth-brand p { margin:7px 0 0; color:#8fa4c2; font:450 12px/1.5 var(--font-ui); }
+.pn-auth-form { margin-top:27px; }
+.pn-auth-form>label { display:block; margin-bottom:8px; color:#c4d5eb; font:750 11px/1.4 var(--font-ui); letter-spacing:.06em; text-transform:uppercase; }
+.pn-auth-input-row { display:flex; gap:9px; }
+.pn-auth-input-row input { min-width:0; flex:1; height:49px; padding:0 15px; color:#f5f8ff;
+  border:1px solid #294c76; border-radius:10px; outline:none; background:#030914;
+  font:800 15px/1 var(--font-mono); letter-spacing:.11em; text-transform:uppercase;
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease; }
+.pn-auth-input-row input::placeholder { color:#506782; }
+.pn-auth-input-row input:focus { border-color:#5da5ff; background:#07162a; box-shadow:0 0 0 3px rgba(56,140,255,.15),0 0 22px rgba(56,140,255,.09); }
+.pn-auth-input-row input[aria-invalid="true"] { border-color:#e0445b; }
+.pn-auth-submit { min-width:150px; height:49px; display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:0 15px;
+  color:#fff; border:1px solid #438ff0; border-radius:10px; background:linear-gradient(180deg,#287fe9,#1357b1);
+  box-shadow:inset 0 1px rgba(255,255,255,.15),0 7px 20px rgba(0,75,180,.21);
+  font:800 12px/1 var(--font-ui); cursor:pointer; transition:transform .18s ease,filter .18s ease,box-shadow .18s ease; }
+.pn-auth-submit svg { width:16px; height:16px; }
+.pn-auth-submit:hover { transform:translateY(-2px); filter:brightness(1.12); box-shadow:0 10px 24px rgba(0,91,205,.27); }
+.pn-auth-submit:active { transform:translateY(0) scale(.985); }
+.pn-auth-error { min-height:18px; margin:8px 0 0; color:#ff8495; font:600 11px/1.5 var(--font-ui); }
+.pn-auth-card.auth-shake { animation:pn-auth-shake .34s ease both; }
+.pn-auth-divider { display:flex; align-items:center; gap:12px; margin:13px 0 14px; color:#7187a4; font:800 9px/1 var(--font-ui); letter-spacing:.16em; }
+.pn-auth-divider::before,.pn-auth-divider::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,transparent,#263e5d); }
+.pn-auth-divider::after { background:linear-gradient(90deg,#263e5d,transparent); }
+.pn-auth-rank-groups { display:grid; gap:8px; }
+.pn-auth-rank-group { padding:11px 13px; border:1px solid #1b304d; border-radius:10px; background:rgba(5,12,22,.72); transition:border-color .2s ease,background .2s ease,transform .2s ease; }
+.pn-auth-rank-group:hover { transform:translateX(2px); border-color:#2b5b91; background:rgba(8,20,36,.92); }
+.pn-auth-rank-group h2 { display:flex; align-items:center; gap:8px; margin:0 0 5px; color:#dceaff; font:800 10px/1.35 var(--font-ui); letter-spacing:.055em; text-transform:uppercase; }
+.pn-auth-rank-group p { margin:0 0 0 15px; color:#899db8; font:500 10px/1.6 var(--font-ui); }
+.pn-rank-indicator { width:7px; height:7px; flex:0 0 7px; border-radius:50%; }
+.pn-rank-indicator.blue { background:#388cff; box-shadow:0 0 10px rgba(56,140,255,.55); }
+.pn-rank-indicator.blue-light { background:#9acaff; box-shadow:0 0 10px rgba(154,202,255,.35); }
+.pn-rank-indicator.red { background:#ee4059; box-shadow:0 0 10px rgba(238,64,89,.42); }
+.pn-auth-footer { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:17px; color:#687f9e; font:600 10px/1.4 var(--font-ui); }
+.pn-auth-footer-dot { width:6px; height:6px; border-radius:50%; background:#3287ef; box-shadow:0 0 9px rgba(50,135,239,.5); }
+.pn-session-line { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-top:7px; }
+.pn-session-line[hidden] { display:none !important; }
+.pn-session-led { width:7px; height:7px; flex:0 0 7px; border-radius:50%; background:#3d9aff; box-shadow:0 0 0 3px rgba(56,140,255,.12),0 0 12px rgba(56,140,255,.45); }
+.pn-session-copy { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:5px; min-width:0; }
+.pn-session-copy strong { color:#b6d7ff; font:800 10px/1.3 var(--font-ui); }
+.pn-session-copy small { color:#6f89aa; font:600 9px/1.3 var(--font-ui); }
+.pn-logout-btn { padding:4px 8px; color:#ff9aa8; border:1px solid rgba(226,57,81,.32); border-radius:6px; background:rgba(118,17,36,.16); font:800 9px/1.2 var(--font-ui); cursor:pointer; transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+.pn-logout-btn:hover { transform:translateY(-1px); border-color:#e0445b; background:rgba(155,20,45,.28); }
+.pn-auth-gate :focus-visible,.pn-logout-btn:focus-visible { outline:2px solid #80baff; outline-offset:3px; }
+@keyframes pn-auth-enter { from {opacity:0;transform:translateY(17px) scale(.985);filter:blur(3px)} to {opacity:1;transform:translateY(0) scale(1);filter:blur(0)} }
+@keyframes pn-auth-shake { 0%,100%{transform:translateX(0)} 22%{transform:translateX(-6px)} 48%{transform:translateX(5px)} 72%{transform:translateX(-3px)} }
+@media(max-width:560px) {
+  .pn-auth-card { padding:22px 17px; border-radius:16px; }
+  .pn-auth-brand { gap:11px; }
+  .pn-auth-emblem { width:48px; height:48px; flex-basis:48px; border-radius:13px; }
+  .pn-auth-input-row { flex-direction:column; }
+  .pn-auth-submit { width:100%; }
+  .pn-session-copy { flex-basis:calc(100% - 20px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pn-auth-card,.pn-auth-card.auth-shake,.pn-auth-rank-group:hover,.pn-auth-submit:hover,.pn-logout-btn:hover { animation:none !important; transform:none !important; }
+}
+
+
+/* Centre de gestion des codes : réservé à l'administration et aux cinq grades supérieurs. */
+.pn-code-manager[hidden] { display:none !important; }
+.pn-code-manager {
+  position:fixed; inset:0; z-index:18000; display:grid; place-items:center;
+  padding:22px 14px; overflow-y:auto;
+}
+.pn-code-manager-backdrop { position:fixed; inset:0; background:rgba(0,2,7,.84); backdrop-filter:blur(8px); }
+.pn-code-manager-card {
+  position:relative; z-index:1; width:min(100%,650px); max-height:min(86vh,780px); overflow:auto;
+  padding:clamp(20px,3vw,30px); color:#eaf2ff; border:1px solid #28507d; border-radius:18px;
+  background:linear-gradient(155deg,#0d192a,#040912 70%);
+  box-shadow:0 28px 90px rgba(0,0,0,.78),0 0 45px rgba(35,120,225,.12);
+  animation:pn-auth-enter .32s cubic-bezier(.2,.8,.2,1) both;
+}
+.pn-code-manager-topline { position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,transparent,#287fe8 35%,#e33953 75%,transparent); }
+.pn-code-manager-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; }
+.pn-code-manager-heading h2 { margin:0; color:#f4f8ff; font:750 clamp(20px,3vw,26px)/1.2 var(--font-display); }
+.pn-code-manager-heading p { margin:7px 0 0; color:#8da2bf; font:500 11px/1.5 var(--font-ui); }
+.pn-code-manager-close { width:34px; height:34px; flex:0 0 34px; color:#b9c9de; border:1px solid #2c4667; border-radius:9px; background:#0a1422; font-size:22px; cursor:pointer; }
+.pn-code-manager-close:hover { color:#fff; border-color:#478fe7; background:#10233b; }
+.pn-code-manager-generator { margin-top:22px; padding:16px; border:1px solid #1f3a5b; border-radius:12px; background:rgba(4,11,20,.72); }
+.pn-code-manager-generator>label { display:block; margin-bottom:8px; color:#c6d8ee; font:750 10px/1.4 var(--font-ui); letter-spacing:.07em; text-transform:uppercase; }
+.pn-code-manager-controls { display:flex; gap:9px; }
+.pn-code-manager-controls select {
+  min-width:0; flex:1; height:46px; padding:0 12px; color:#eaf2ff;
+  border:1px solid #294c76; border-radius:9px; outline:none; background:#030914;
+  font:650 12px/1.3 var(--font-ui);
+}
+.pn-code-manager-controls select:focus { border-color:#5da5ff; box-shadow:0 0 0 3px rgba(56,140,255,.14); }
+.pn-code-manager-controls .pn-auth-submit { min-width:165px; height:46px; }
+.pn-code-manager-hint { margin:8px 0 0; color:#7189a7; font:500 10px/1.5 var(--font-ui); }
+.pn-generated-code { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:13px; padding:12px 13px; border:1px solid rgba(69,151,255,.48); border-radius:10px; background:linear-gradient(110deg,rgba(23,87,158,.24),rgba(4,12,23,.82)); }
+.pn-generated-code[hidden] { display:none !important; }
+.pn-generated-code>div { display:grid; gap:3px; min-width:0; }
+.pn-generated-code small { color:#7eb9ff; font:800 8px/1.3 var(--font-ui); letter-spacing:.15em; }
+.pn-generated-code strong { color:#fff; font:850 21px/1.2 var(--font-mono); letter-spacing:.1em; }
+.pn-generated-code span { color:#93a9c5; font:550 10px/1.4 var(--font-ui); }
+.pn-generated-code button, .pn-generated-code-list button {
+  padding:8px 11px; color:#e8f3ff; border:1px solid #3268a4; border-radius:8px; background:#0c2441;
+  font:800 10px/1 var(--font-ui); cursor:pointer; transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.pn-generated-code button:hover, .pn-generated-code-list button:hover { transform:translateY(-1px); border-color:#67aaff; background:#12345b; }
+.pn-code-list-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 9px; }
+.pn-code-list-heading h3 { margin:0; color:#dceaff; font:800 11px/1.4 var(--font-ui); letter-spacing:.06em; text-transform:uppercase; }
+.pn-code-list-heading>span { min-width:25px; padding:4px 7px; color:#b9d8ff; border:1px solid #2a4c73; border-radius:7px; background:#0a1a2c; text-align:center; font:800 10px/1 var(--font-mono); }
+.pn-generated-code-list { display:grid; gap:7px; }
+.pn-code-list-empty { margin:0; padding:18px; color:#7187a4; border:1px dashed #29415f; border-radius:10px; text-align:center; font:500 11px/1.5 var(--font-ui); }
+.pn-generated-code-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:10px 12px; border:1px solid #1d3552; border-radius:9px; background:#07111e; }
+.pn-generated-code-item strong { display:block; color:#dceaff; font:750 11px/1.4 var(--font-ui); }
+.pn-generated-code-item code { display:block; margin-top:3px; color:#85baff; font:800 12px/1.4 var(--font-mono); letter-spacing:.06em; }
+.pn-generated-code-item small { display:block; margin-top:3px; color:#7187a4; font:500 9px/1.4 var(--font-ui); }
+.pn-generated-code-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.pn-generated-code-list button.revoke { color:#ff9baa; border-color:#7b2939; background:#260b13; }
+.pn-generated-code-list button.revoke:hover { border-color:#ef5269; background:#3a0c18; }
+.pn-code-manager-footer { margin-top:16px; padding-top:12px; color:#7288a5; border-top:1px solid #1b2e47; font:500 9px/1.55 var(--font-ui); }
+.pn-code-manager-open[hidden] { display:none !important; }
+.pn-code-manager-open { padding:5px 9px; color:#acd1ff; border:1px solid #2b5b91; border-radius:7px; background:#0b1c31; font:800 9px/1.2 var(--font-ui); cursor:pointer; }
+.pn-code-manager-open:hover { color:#fff; border-color:#5da5ff; background:#10315a; }
+@media(max-width:560px) {
+  .pn-code-manager { padding:10px; }
+  .pn-code-manager-card { max-height:92vh; padding:19px 14px; }
+  .pn-code-manager-controls { flex-direction:column; }
+  .pn-code-manager-controls .pn-auth-submit { width:100%; }
+  .pn-generated-code strong { font-size:18px; }
+  .pn-generated-code-item { grid-template-columns:1fr; }
+  .pn-generated-code-actions { justify-content:flex-start; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pn-code-manager-card,.pn-code-manager-open:hover,.pn-generated-code button:hover,
+  .pn-generated-code-list button:hover { animation:none !important; transform:none !important; }
+}
+
+
+
+/* Administration : historique des PV consultable par les cinq grades habilités. */
+.pn-admin-reports { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border, #333); }
+.pn-admin-report-list { display:flex; flex-direction:column; gap:9px; max-height:340px; overflow:auto; }
+.pn-admin-report-item { padding:11px; border:1px solid rgba(120,150,190,.2); border-radius:10px; background:rgba(20,35,55,.35); }
+.pn-admin-report-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.pn-admin-report-head strong { color:var(--text,#eee); font-size:12px; }
+.pn-admin-report-head small { color:var(--muted,#999); font-size:10px; }
+.pn-admin-report-preview,.pn-admin-report-full { margin:9px 0; padding:9px; max-height:130px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:#c8d6e8; background:#080d15; border:1px solid rgba(100,140,190,.16); border-radius:7px; font:10px/1.5 var(--font-mono,monospace); }
+.pn-admin-report-details summary { color:#80baff; cursor:pointer; font-size:11px; }
+.pn-admin-report-full { max-height:260px; }
+</style>
+</head>
+<body>
+<div aria-describedby="pnAuthDescription" aria-labelledby="pnAuthTitle" aria-modal="true" class="pn-auth-gate" id="pnAuthGate" role="dialog">
+<div class="pn-auth-backdrop"></div>
+<section class="pn-auth-card">
+<div class="pn-auth-topline"></div>
+<div class="pn-auth-brand">
+<div aria-hidden="true" class="pn-auth-emblem">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.55" viewbox="0 0 24 24">
+<path d="M12 3v15M7 21h10M9 21h6M5 7h14"></path>
+<path d="m8 7-3 7h6L8 7Zm8 0-3 7h6l-3-7Z"></path>
+<path d="M2 14c0 1.7 1.3 3 3 3s3-1.3 3-3M16 14c0 1.7 1.3 3 3 3s3-1.3 3-3"></path>
+</svg>
+</div>
+<div class="pn-auth-brand-text">
+<span class="pn-auth-kicker">POLICE NATIONALE · IMPERIVM</span>
+<h1 id="pnAuthTitle">Identification de service</h1>
+<p id="pnAuthDescription">Accès au bureau pénal réservé aux personnels habilités.</p>
+</div>
+</div>
+<form class="pn-auth-form" id="pnAuthForm" novalidate="">
+<label for="pnAccessCode">Code personnel</label>
+<div class="pn-auth-input-row">
+<input aria-describedby="pnAuthError" autocapitalize="characters" autocomplete="off" id="pnAccessCode" maxlength="12" name="accessCode" placeholder="EX. PN-1001" required="" spellcheck="false" type="text"/>
+<button class="pn-auth-submit" type="submit">
+<span>Se connecter</span>
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+</button>
+</div>
+<p aria-live="polite" class="pn-auth-error" id="pnAuthError" role="alert"></p>
+</form>
+<div class="pn-auth-divider"><span>GRADES RECONNUS</span></div>
+<div class="pn-auth-rank-groups">
+<section class="pn-auth-rank-group">
+<h2><i class="pn-rank-indicator blue"></i>Maîtrise et application</h2>
+<p>Gardien de la paix stagiaire · Gardien de la paix · Sous-brigadier de police · Brigadier · Brigadier-chef · Brigadier-major</p>
+</section>
+<section class="pn-auth-rank-group">
+<h2><i class="pn-rank-indicator blue-light"></i>Commandement et encadrement</h2>
+<p>Élève lieutenant de police · Lieutenant stagiaire · Lieutenant · Capitaine · Commandant</p>
+</section>
+<section class="pn-auth-rank-group">
+<h2><i class="pn-rank-indicator red"></i>Conception et direction</h2>
+<p>Commissaire de police · Commissaire principal · Commissaire divisionnaire · Contrôleur général · Inspecteur général · Directeur des services actifs</p>
+</section>
+</div>
+<div class="pn-auth-footer"><span class="pn-auth-footer-dot"></span>Chaque code correspond à un grade précis.</div>
+</section>
+</div>
+<div class="pn-code-manager" hidden="" id="pnCodeManager">
+<div class="pn-code-manager-backdrop" id="pnCodeManagerBackdrop"></div>
+<section aria-labelledby="pnCodeManagerTitle" aria-modal="true" class="pn-code-manager-card" role="dialog">
+<div class="pn-code-manager-topline"></div>
+<header class="pn-code-manager-heading">
+<div>
+<span class="pn-auth-kicker">IMPERIVM · HABILITATIONS</span>
+<h2 id="pnCodeManagerTitle">Gestion des codes d’accès</h2>
+<p id="pnCodeManagerDescription">Génération réservée aux cinq grades les plus élevés et à l’administration.</p>
+</div>
+<button aria-label="Fermer" class="pn-code-manager-close" id="pnCloseCodeManagerBtn" type="button">×</button>
+</header>
+<div class="pn-code-manager-generator">
+<label for="pnCodeRankSelect">Grade attribué au nouveau code</label>
+<div class="pn-code-manager-controls">
+<select id="pnCodeRankSelect"></select>
+<button class="pn-auth-submit" id="pnGenerateCodeBtn" type="button">
+<span>Générer un code</span>
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
+</button>
+</div>
+<p class="pn-code-manager-hint">Chaque code est unique et donne accès au grade sélectionné.</p>
+<div class="pn-generated-code" hidden="" id="pnGeneratedCodeBox">
+<div>
+<small>NOUVEAU CODE GÉNÉRÉ</small>
+<strong id="pnGeneratedCodeValue"></strong>
+<span id="pnGeneratedCodeGrade"></span>
+</div>
+<button id="pnCopyGeneratedCodeBtn" type="button">Copier</button>
+</div>
+</div>
+<div class="pn-code-list-heading">
+<h3>Codes créés sur cet appareil</h3>
+<span id="pnGeneratedCodeCount">0</span>
+</div>
+<div class="pn-generated-code-list" id="pnGeneratedCodeList">
+<p class="pn-code-list-empty">Aucun code généré pour le moment.</p>
+</div>
+<section class="pn-admin-reports">
+  <div class="pn-code-list-heading">
+    <h3>Procès-verbaux archivés</h3>
+    <span id="pnReportCount">0</span>
+  </div>
+  <p class="pn-code-manager-hint">Historique des PV copiés depuis cet appareil.</p>
+  <div class="pn-admin-report-list" id="pnAdminReportList">
+    <p class="pn-code-list-empty">Aucun procès-verbal archivé.</p>
+  </div>
+</section>
+<footer class="pn-code-manager-footer">
+      Les codes créés sont enregistrés dans le stockage local de ce navigateur.
+    </footer>
+</section>
+</div>
+<header class="app-header">
+<div class="header-inner">
+<div class="brand">
+<div aria-hidden="true" class="brand-icon">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M12 3v15M7 21h10M9 21h6M5 7h14M8 7l-3 7h6L8 7Zm8 0-3 7h6l-3-7ZM5 14c0 1.7-1.3 3-3 3m6 0c0-1.7-1.3-3-3-3m10-0.1c0 1.7-1.3 3-3 3m6 0c0-1.7-1.3-3-3-3"></path>
+</svg>
+</div>
+<div>
+<div class="brand-title">
+                    CODE PÉNAL IMPERIVM
+                    <span class="brand-badge">Calculateur de Peines &amp; PV</span>
+</div>
+<div class="brand-sub">Cochez les infractions pour cumuler amendes, prison, GAV et générer un procès-verbal aéré</div>
+<div class="pn-session-line" hidden="" id="pnSessionLine">
+<span aria-hidden="true" class="pn-session-led"></span>
+<span class="pn-session-copy"><strong id="pnSessionRank">Agent connecté</strong><small id="pnSessionCorps">Police nationale</small></span>
+<button class="pn-code-manager-open" hidden="" id="pnOpenCodeManagerBtn" type="button">Gestion des codes</button>
+<button class="pn-logout-btn" id="pnLogoutBtn" title="Fermer la session" type="button">Déconnexion</button>
+</div>
+</div>
+</div>
+<div class="search-wrap">
+<span aria-hidden="true" class="search-icon">
+<svg fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><circle cx="11" cy="11" r="6"></circle><path d="m16 16 4 4"></path></svg>
+</span>
+<input aria-keyshortcuts="/ Control+K" aria-label="Rechercher une infraction" autocomplete="off" class="search-input" id="searchInput" placeholder="Rechercher une infraction, un numéro ou un article…" spellcheck="false" type="text"/>
+<span aria-hidden="true" class="search-hint">/ · Ctrl K</span>
+<button aria-label="Effacer la recherche" class="clear-search" id="clearSearchBtn" title="Effacer la recherche" type="button">✕</button>
+</div>
+</div>
+<div aria-label="Filtres par catégorie" class="filter-bar" id="filterBar" role="tablist">
+<button aria-selected="true" class="tab-btn active" data-filter="all" role="tab" type="button">Tout <span class="tab-count" id="countAll">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="contravention" role="tab" type="button">I. Contraventions <span class="tab-count" id="countContra">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="delit" role="tab" type="button">II. Délits <span class="tab-count" id="countDelit">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="crime" role="tab" type="button">III. Crimes <span class="tab-count" id="countCrime">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="selected" role="tab" type="button">Sélectionnés <span class="tab-count" id="countSelected">0</span></button>
+</div>
+</header>
+<main class="main-container">
+<section aria-label="Catalogue des infractions" class="catalog-section" id="catalogContainer"></section>
+<aside aria-label="Dossier et procès-verbal" class="dossier-panel" id="dossierPanel">
+<div class="dossier-header">
+<div class="dossier-title-group">
+<span aria-hidden="true" class="pulse-dot"></span>
+<h2 class="dossier-title">Dossier &amp; Procès-Verbal</h2>
+</div>
+<div class="dossier-actions">
+<span class="chef-counter" id="chefCounterBadge">0 chef</span>
+<button class="btn-reset-all" id="resetDossierBtn" title="Réinitialiser l'identité, les faits et les infractions" type="button">Nouveau dossier</button>
+</div>
+</div>
+<div class="dossier-scroll">
+<div class="totals-grid">
+<div class="total-card">
+<span class="total-label">Amende totale</span>
+<span class="total-value val-fine" id="totalFineDisplay">0 €</span>
+<span class="total-hint">Cumul des amendes</span>
+</div>
+<div class="total-card">
+<span class="total-label">Peine de Prison</span>
+<span class="total-value val-prison" id="totalPrisonDisplay">0 jour</span>
+<span class="total-hint">Cumul en jours</span>
+</div>
+<div class="total-card">
+<span class="total-label">Garde à Vue (Max)</span>
+<span class="total-value val-gav" id="maxGavDisplay">0 h</span>
+<span class="total-hint">Non cumulable (enquête)</span>
+</div>
+</div>
+<div class="measures-box" id="measuresBox">
+<div class="sub-box-title blue">
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="14"><path d="M12 3 2.8 20h18.4L12 3Z"></path><path d="M12 9v5M12 17v.01"></path></svg>
+                    Mesures complémentaires applicables
+                </div>
+<ul class="measures-list" id="measuresList"></ul>
+</div>
+<div class="sub-box">
+<div class="sub-box-header">
+<span class="sub-box-title">
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="14"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4.2 3.5-6 8-6s7.2 1.8 8 6"></path></svg>
+                        Informations du Mis en Cause
+                    </span>
+</div>
+<div class="form-grid">
+<div class="col-span-2">
+<label class="field-label" for="suspectName">Nom &amp; Prénom</label>
+<input autocomplete="off" class="field-input" id="suspectName" placeholder="Ex : DUPONT Jean" type="text"/>
+</div>
+<div>
+<label class="field-label" for="suspectDob">Date de naissance</label>
+<input class="field-input" id="suspectDob" type="date"/>
+</div>
+<div>
+<label class="field-label" for="suspectAge">Âge (ans)</label>
+<input class="field-input" id="suspectAge" max="130" min="0" placeholder="Auto ou manuel" type="number"/>
+</div>
+<div>
+<label class="field-label" for="suspectNationality">Nationalité</label>
+<input autocomplete="off" class="field-input" id="suspectNationality" placeholder="Ex : Française" type="text"/>
+</div>
+<div>
+<label class="field-label" for="suspectJob">Métier / Profession</label>
+<input autocomplete="off" class="field-input" id="suspectJob" placeholder="Ex : Mécanicien" type="text"/>
+</div>
+<div class="col-span-2">
+<label class="field-label" for="suspectAddress">Adresse</label>
+<input autocomplete="off" class="field-input" id="suspectAddress" placeholder="Ex : 14 Avenue de la République, Imperivm" type="text"/>
+</div>
+</div>
+</div>
+<div class="facts-box">
+<div class="facts-box-header">
+<label class="facts-box-title" for="factsDescription">
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="14"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4M9 11h6M9 15h6"></path></svg>
+                        Rapport des faits
+                    </label>
+</div>
+<textarea class="facts-textarea" id="factsDescription" placeholder="Rédigez le rapport des faits : déroulement, contexte de l'interpellation, constatations et éléments saisis…"></textarea>
+<div class="facts-meta"><span>Éléments factuels et observations</span><span id="factsCharCount">0 caractères</span></div>
+</div>
+<div class="sub-box">
+<div class="sub-box-header">
+<span class="sub-box-title slate">
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="14"><path d="M7 3h10v18H7z"></path><path d="M10 7h4M10 11h4M10 15h4"></path></svg>
+                        Chefs d'infraction retenus
+                    </span>
+<button id="uncheckAllBtn" style="background:none;border:none;color:#fb7185;font-size:11px;font-weight:700;cursor:pointer;display:none;padding:2px 4px;border-radius:4px;" type="button">Tout décocher</button>
+</div>
+<div class="selected-chefs-list" id="selectedChefsList">
+<div class="empty-chefs">Aucune infraction cochée. Cliquez sur une ligne à gauche pour l'ajouter.</div>
+</div>
+</div>
+<div class="sub-box">
+<div>
+<label class="field-label" for="officerName">Agent verbalisateur (optionnel)</label>
+<input autocomplete="off" class="field-input" id="officerName" placeholder="Ex : Maj. Bernard — Matricule 114" type="text"/>
+</div>
+<button class="btn-copy-pv" id="copyPvBtn" type="button">
+<svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="16"><rect height="12" rx="2" width="11" x="8" y="8"></rect><path d="M16 8V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"></path></svg>
+<span>Copier le Procès-Verbal complet</span>
+</button>
+<details class="pv-preview-details" open="">
+<summary class="pv-preview-summary">
+                        Aperçu du Procès-Verbal
+                        <span aria-label="Mode d'affichage du PV" class="pv-view-tabs" role="group">
+<button class="pv-view-btn active" data-pv-mode="document" type="button">Document</button>
+<button class="pv-view-btn" data-pv-mode="raw" type="button">Texte brut</button>
+</span>
+</summary>
+<div aria-label="Aperçu du procès-verbal" class="pv-preview-content pv-document rendered" id="pvPreviewContent" role="document"></div>
+</details>
+</div>
+<div class="rules-box">
+<strong style="color:#fbbf24;">5. RÈGLES D’APPLICATION</strong>
+<ul>
+<li>Une personne ne reçoit pas automatiquement la peine maximale.</li>
+<li>Les sanctions peuvent être cumulées.</li>
+<li>Les circonstances aggravantes peuvent augmenter la sanction.</li>
+<li>La garde à vue est une mesure d’enquête et non une peine de prison.</li>
+</ul>
+</div>
+</div>
+</aside>
+</main>
+<button aria-label="Fermer le panneau dossier" class="dossier-backdrop" id="dossierBackdrop" tabindex="-1" type="button"></button>
+<div aria-label="Récapitulatif du dossier" class="mobile-dossier-bar">
+<div class="mobile-totals">
+<span>Amende <strong id="mobileFine">0 €</strong></span>
+<span class="m-prison">Prison <strong id="mobilePrison">0 j</strong></span>
+<span class="m-gav">GAV <strong id="mobileGav">0 h</strong></span>
+</div>
+<button aria-controls="dossierPanel" aria-expanded="false" class="mobile-open-btn" id="openDossierBtn" type="button">Ouvrir</button>
+</div>
+<div aria-live="polite" class="toast" id="toastBox" role="status"></div>
+<script>
+// @ts-nocheck
+"use strict";
+/* =========================================================================
+   BASE DE DONNEES — CODE PÉNAL IMPERIVM
+   ========================================================================= */
+// [num, titre, article, amende]
+const CONTRAVENTIONS = [
+    ["01", "Klaxon abusif", "R416-1", 100],
+    ["02", "Changement de direction sans clignotant", "R412-10", 150],
+    ["03", "Non-respect des distances de sécurité", "R412-12", 250],
+    ["04", "Dépassement dangereux", "R414-4", 350],
+    ["05", "Circulation en sens interdit", "R412-28", 450],
+    ["06", "Non-respect d’un stop", "R415-6", 300],
+    ["07", "Non-respect d’un feu rouge", "R412-30", 400],
+    ["08", "Stationnement gênant", "R417-10", 100],
+    ["09", "Stationnement très gênant", "R417-11", 250],
+    ["10", "Défaut d’éclairage", "R416-11", 150],
+    ["11", "Non-port de la ceinture", "R412-1", 200],
+    ["12", "Téléphone au volant", "R412-6-1", 250],
+    ["13", "Excès de vitesse inférieur à 20 km/h", "R413-14", 150],
+    ["14", "Excès de vitesse de 20 à 49 km/h", "R413-14", 400],
+    ["15", "Circulation sur un trottoir", "R412-7", 250],
+    ["16", "Non-respect d’une priorité", "R415-5", 350],
+    ["17", "Non-port du casque à moto", "R431-1", 300],
+    ["18", "Défaut de gants à moto", "R431-1-2", 150],
+    ["19", "Plaque d’immatriculation illisible", "R317-8", 200],
+    ["20", "Défaut de présentation d’un document obligatoire", "Selon le document", 100],
+    ["21", "Véhicule avec équipement non conforme", "Selon l’équipement", 250],
+    ["22", "Tapage nocturne", "R623-2", 200],
+    ["23", "Bruit excessif de voisinage", "R1336-5 CSP", 150],
+    ["24", "Dégradation légère d’un bien", "R635-1", 400],
+    ["25", "Dépôt sauvage de déchets", "R632-1", 250],
+    ["26", "Jet de détritus sur la voie publique", "R634-2", 100],
+    ["27", "Divagation d’un animal dangereux", "R622-2", 350],
+    ["28", "Excitation d’un animal dangereux", "R623-3", 300],
+    ["29", "Ivresse publique et manifeste", "L3341-1 CSP", 250],
+    ["30", "Uriner sur la voie publique", "Arrêté local", 100],
+    ["31", "Dégradation légère du mobilier urbain", "R635-1", 350],
+    ["32", "Non-respect d’une règle de sécurité publique", "Selon les faits", 200],
+    ["33", "Intrusion dans une zone temporairement interdite", "Selon les faits", 250],
+    ["34", "Non-respect d’un arrêté municipal", "R610-5", 150],
+    ["35", "Occupation irrégulière de la voie publique", "Arrêté local", 150],
+    ["36", "Mendicité agressive sans violence", "Selon les faits", 200],
+    ["37", "Véhicule excessivement bruyant", "R318-3", 250],
+    ["38", "Défaut de contrôle technique", "R323-1", 300],
+    ["39", "Absence de gilet de sécurité obligatoire", "R416-19", 100],
+    ["40", "Absence de triangle de présignalisation", "R416-19", 100],
+    ["41", "Stationnement hors emplacement autorisé", "R417-1", 100],
+    ["42", "Arrêt dangereux", "R417-9", 300],
+    ["43", "Circulation sur une voie réservée", "Selon la voie", 250],
+    ["44", "Non-respect d’une signalisation routière", "R411-25", 200],
+    ["45", "Transport dangereux d’un passager", "Selon les faits", 300],
+    ["46", "Non-respect des règles de circulation d’un deux-roues", "Selon les faits", 200],
+    ["47", "Passager sans ceinture", "R412-1", 150],
+    ["48", "Utilisation abusive des avertisseurs sonores", "R416-1", 100],
+    ["49", "Stationnement sur un emplacement interdit", "R417-1", 150],
+    ["50", "Dégradation légère d’une clôture", "R635-1", 350],
+    ["51", "Bruit gênant causé par un véhicule", "R318-3", 200],
+    ["52", "Non-respect des limitations propres à une zone", "R413-14", 250],
+    ["53", "Non-respect d’une ligne continue", "R412-19", 300],
+    ["54", "Circulation sur une bande d’arrêt d’urgence sans motif", "R412-8", 400],
+    ["55", "Arrêt sur un passage piéton", "R417-11", 200],
+    ["56", "Stationnement sur un trottoir", "R417-11", 200],
+    ["57", "Stationnement sur une piste cyclable", "R417-11", 200],
+    ["58", "Défaut de maîtrise du véhicule", "R413-17", 300],
+    ["59", "Non-respect des règles de dépassement d’un cycliste", "R414-4", 250],
+    ["60", "Défaut de dispositif réfléchissant obligatoire", "Selon le véhicule", 100],
+    ["61", "Non-respect d’une interdiction de tourner", "R412-28", 200],
+    ["62", "Non-respect d’une obligation de tourner", "Signalisation applicable", 150],
+    ["63", "Circulation sur une voie de bus", "Selon la signalisation", 250],
+    ["64", "Usage abusif des feux de route", "R416-6", 100],
+    ["65", "Défaut de clignotants fonctionnels", "R313-14", 200],
+    ["66", "Pneumatiques manifestement dangereux", "R314-1", 350],
+    ["67", "Rétroviseur obligatoire manquant", "R316-6", 200],
+    ["68", "Non-respect d’une zone de rencontre", "R110-2", 150],
+    ["69", "Non-respect d’une zone piétonne", "R412-7", 300],
+    ["70", "Non-respect d’une priorité aux piétons", "R415-11", 450],
+    ["71", "Non-respect d’une signalisation temporaire de travaux", "R411-25", 300],
+    ["72", "Dégradation légère d’un panneau de signalisation", "R635-1", 350],
+    ["73", "Jet d’objet depuis un véhicule", "Selon les faits", 250],
+    ["74", "Transport d’un chargement mal arrimé", "R312-19", 300],
+    ["75", "Dépassement non autorisé par la droite", "R414-6", 200],
+    ["76", "Circulation à cheval sur deux voies sans nécessité", "R412-9", 150],
+    ["77", "Non-respect d’une obligation de céder le passage", "R415-5", 350],
+    ["78", "Non-respect d’une interdiction d’accès", "R411-25", 250],
+    ["79", "Usage abusif des feux antibrouillard", "R416-7", 100],
+    ["80", "Défaut de signalement d’un changement de direction", "R412-10", 150],
+    ["81", "Circulation avec une portière mal fermée", "Selon les faits", 200],
+    ["82", "Dépôt d’encombrants sur la voie publique", "R632-1", 250],
+    ["83", "Nourrissage interdit d’animaux en lieu public", "Arrêté local", 100],
+    ["84", "Dégradation légère d’un espace vert", "R635-1", 200],
+    ["85", "Non-respect d’une interdiction de baignade", "Arrêté local", 200],
+    ["86", "Non-respect d’une interdiction d’accès à un parc", "Arrêté local", 150],
+    ["87", "Consommation interdite dans une zone réglementée", "Arrêté local", 100],
+    ["88", "Affichage sauvage", "R581-85 Code de l’environnement", 200],
+    ["89", "Dégradation légère d’un abribus", "R635-1", 400],
+    ["90", "Dégradation légère d’un banc public", "R635-1", 300],
+    ["91", "Trouble mineur à la tranquillité publique", "Selon les faits", 150],
+    ["92", "Non-respect d’une consigne de sécurité municipale", "Arrêté local", 200],
+    ["93", "Non-respect d’une interdiction de fumer", "R3512-2 CSP", 150],
+    ["94", "Dégradation légère d’un équipement public", "R635-1", 350],
+    ["95", "Utilisation non autorisée d’un espace public réglementé", "Arrêté local", 200],
+    ["96", "Stationnement sur une place réservée sans autorisation", "R417-11", 400],
+    ["97", "Défaut de nettoyage après son animal", "Arrêté local", 100],
+    ["98", "Chargement dépassant les limites autorisées", "R312-2", 300],
+    ["99", "Utilisation abusive d’un avertisseur lumineux", "Selon le véhicule", 200],
+    ["100", "Non-respect d’une interdiction temporaire de circulation", "R411-25", 300],
+    ["101", "Non-respect d’une consigne de stationnement lors d’un événement", "Arrêté local", 150],
+    ["102", "Vitesse excessive eu égard aux circonstances", "R413-17", 450]
+];
+const M_IMMO = "Immobilisation du véhicule, mise en fourrière possible et saisie judiciaire selon les circonstances.";
+const M_IMMO2 = "Immobilisation immédiate, mise en fourrière et saisie judiciaire possible.";
+const M_IMMO3 = "Immobilisation immédiate, mise en fourrière, saisie judiciaire et confiscation possible.";
+const M_FUITE = "Immobilisation, mise en fourrière et saisie judiciaire possible pour les besoins de l’enquête.";
+const M_SIMPLE = "Immobilisation, mise en fourrière et saisie judiciaire possible.";
+const M_CONFISC = "Immobilisation, mise en fourrière, saisie judiciaire et confiscation possible.";
+const M_VITESSE = "Immobilisation, mise en fourrière et saisie judiciaire possible. Confiscation possible selon les conditions légales.";
+// [num, titre, article, amende, gav (null = aucune), prison (null = aucune), mesure, peineNonPrécisée]
+const DELITS = [
+    ["01", "Vol simple", "311-3", 1600, 24, 0, null, false],
+    ["02", "Vol aggravé", "311-4", 0, 0, 0, null, true],
+    ["03", "Vol avec effraction", "311-4", 3700, 24, 3, null, false],
+    ["04", "Recel de biens volés", "321-1", 2650, 24, 2, null, false],
+    ["05", "Escroquerie", "313-1", 3150, 24, 2, null, false],
+    ["06", "Abus de confiance", "314-1", 2650, 24, 2, null, false],
+    ["07", "Faux et usage de faux", "441-1", 3700, 24, 3, null, false],
+    ["08", "Usurpation d’identité", "226-4-1", 2650, 24, 2, null, false],
+    ["09", "Usurpation de fonction", "433-12", 3150, 24, 3, null, false],
+    ["10", "Port illégal d’un uniforme officiel", "433-15", 2100, 24, 1, null, false],
+    ["11", "Outrage à agent public", "433-5", 1600, 24, 1, null, false],
+    ["12", "Rébellion", "433-6", 2100, 24, 2, null, false],
+    ["13", "Menaces de mort", "222-17", 3150, 24, 3, null, false],
+    ["14", "Harcèlement", "222-33-2-2", 2650, 24, 2, null, false],
+    ["15", "Violences volontaires avec ITT", "222-11 et suivants", 2650, 24, 3, null, false],
+    ["16", "Violences sur agent public", "222-12", 4200, 24, 4, null, false],
+    ["17", "Menaces contre un agent public", "433-3", 3150, 24, 3, null, false],
+    ["18", "Violation de domicile", "226-4", 2100, 24, 2, null, false],
+    ["19", "Dégradation volontaire importante", "322-1", 3700, 24, 3, null, false],
+    ["20", "Destruction d’un véhicule", "322-1", 4200, 24, 4, null, false],
+    ["21", "Trafic de stupéfiants", "222-37", 5250, 24, 5, null, false],
+    ["22", "Usage de stupéfiants", "L3421-1 CSP", 550, null, null, null, false],
+    ["23", "Détention de stupéfiants", "222-37", 3150, 24, 3, null, false],
+    ["24", "Conduite sans permis", "L221-2", 2650, 24, 2, M_IMMO, false],
+    ["25", "Conduite sans assurance", "L324-2", 1600, 24, 1, M_IMMO, false],
+    ["26", "Conduite sous alcool délictuel", "L234-1", 2650, 24, 3, M_IMMO2, false],
+    ["27", "Conduite après usage de stupéfiants", "L235-1", 3150, 24, 3, M_IMMO3, false],
+    ["28", "Refus d’obtempérer", "L233-1", 3150, 24, 4, M_IMMO3, false],
+    ["29", "Délit de fuite après accident", "434-10", 3150, 24, 4, M_FUITE, false],
+    ["30", "Conduite malgré suspension du permis", "L224-16", 3150, 24, 3, M_SIMPLE, false],
+    ["31", "Mise en danger délibérée d’autrui", "223-1", 3150, 24, 3, null, false],
+    ["32", "Non-assistance à personne en danger", "223-6", 2650, 24, 2, null, false],
+    ["33", "Entrave à une intervention de secours", "Selon les faits", 2100, 24, 2, null, false],
+    ["34", "Port illégal d’une arme", "Selon la catégorie", 3150, 24, 4, null, false],
+    ["35", "Détention illégale d’une arme", "Selon la catégorie", 3150, 24, 4, null, false],
+    ["36", "Fabrication de faux documents", "441-1", 4200, 24, 4, null, false],
+    ["37", "Corruption active", "433-1", 5250, 24, 5, null, false],
+    ["38", "Corruption passive", "432-11", 5250, 24, 5, null, false],
+    ["39", "Favoritisme", "432-14", 4200, 24, 4, null, false],
+    ["40", "Détournement de biens publics", "432-15", 5250, 24, 5, null, false],
+    ["41", "Atteinte à l’intimité de la vie privée", "226-1", 2100, 24, 2, null, false],
+    ["42", "Diffusion non autorisée d’images intimes", "226-2-1", 3150, 24, 4, null, false],
+    ["43", "Organisation de jeux d’argent illégaux", "Selon les faits", 3150, 24, 3, null, false],
+    ["44", "Travail dissimulé", "L8221-1", 4200, 24, 4, null, false],
+    ["45", "Exploitation de la mendicité", "225-12-5", 4200, 24, 4, null, false],
+    ["46", "Proxénétisme", "225-5", 5250, 24, 5, null, false],
+    ["47", "Exhibition sexuelle", "222-32", 2100, 24, 1, null, false],
+    ["48", "Chantage", "312-10", 3700, 24, 3, null, false],
+    ["49", "Extorsion", "312-1", 4200, 24, 4, null, false],
+    ["50", "Association de malfaiteurs en vue d’un délit", "450-1", 3700, 24, 4, null, false],
+    ["51", "Menaces avec arme", "222-17 et 222-18", 4200, 24, 4, null, false],
+    ["52", "Violences en réunion", "222-12", 4200, 24, 4, null, false],
+    ["53", "Séquestration", "224-1", 5250, 24, 5, null, false],
+    ["54", "Dégradation d’un véhicule de police", "322-1", 4200, 24, 4, null, false],
+    ["55", "Entrave à une enquête", "Selon les faits", 3150, 24, 3, null, false],
+    ["56", "Faux témoignage devant une juridiction", "434-13", 3700, 24, 3, null, false],
+    ["57", "Subornation de témoin", "434-15", 4200, 24, 4, null, false],
+    ["58", "Accès frauduleux à un système informatique", "323-1", 4200, 24, 4, null, false],
+    ["59", "Escroquerie en bande organisée", "313-2", 5250, 24, 5, null, false],
+    ["60", "Transport de stupéfiants", "222-37", 4200, 24, 4, null, false],
+    ["61", "Revente de stupéfiants", "222-37", 5250, 24, 5, null, false],
+    ["62", "Détention d’une arme prohibée", "Selon la catégorie", 4200, 24, 4, null, false],
+    ["63", "Refus de se soumettre à certaines vérifications légales", "Selon le contrôle", 2100, 24, 2, null, false],
+    ["64", "Conduite dangereuse aggravée", "Selon les faits", 3150, 24, 3, M_IMMO2, false],
+    ["65", "Organisation d’un rodéo motorisé", "L236-1", 3700, 24, 4, M_CONFISC, false],
+    ["66", "Fausse alerte aux services de secours", "322-14", 2650, 24, 2, null, false],
+    ["67", "Destruction de preuves", "Selon les faits", 3150, 24, 3, null, false],
+    ["68", "Menace de commettre un crime contre une personne", "222-17", 3700, 24, 4, null, false],
+    ["69", "Aide à l’entrée ou au séjour irrégulier", "L823-1 CESEDA", 4200, 24, 4, null, false],
+    ["70", "Recel en bande organisée", "321-2", 5250, 24, 5, null, false],
+    ["71", "Excès de vitesse grave (50 km/h ou plus au-dessus de la limite)", "L413-1", 3950, 24, 2, M_VITESSE, false],
+    ["72", "Refus d’obtempérer aggravé", "L233-1-1", 5250, 24, 5, M_IMMO3, false],
+    ["72", "Trafic d’armes", "222-52", 8000, 24, 4, null, false],
+    ["73", "Transport illégal d’armes", "222-54", 5000, 24, 3, null, false],
+    ["74", "Blanchiment d’argent", "324-1", 10000, 24, 5, null, false],
+    ["75", "Vol avec violences sans ITT", "311-4", 8000, 24, 4, null, false],
+    ["76", "Cambriolage de domicile", "311-5", 6000, 24, 3, null, false],
+    ["77", "Vol de véhicule", "311-3", 5000, 24, 3, null, false],
+    ["78", "Vol de marchandises", "311-3", 3500, 24, 2, null, false],
+    ["79", "Recel de biens volés", "321-1", 6000, 24, 3, null, false],
+    ["80", "Détournement de fonds publics", "432-15", 10000, 24, 5, null, false],
+    ["81", "Association de malfaiteurs", "450-1", 8000, 24, 4, null, false],
+    ["82", "Vol de carburant", "311-3", 2500, 12, 1, null, false],
+    ["83", "Vol avec effraction", "311-5", 7000, 24, 4, null, false]
+];
+// [num, titre, article, amende, gav, prison]
+const CRIMES = [
+    ["01", "Meurtre", "221-1", 20000, 48, 5],
+    ["02", "Assassinat avec préméditation", "221-3", 30000, 48, 7],
+    ["03", "Meurtre sur agent public dans l’exercice de ses fonctions", "221-4", 35000, 48, 7],
+    ["04", "Empoisonnement", "221-5", 25000, 48, 6],
+    ["05", "Torture et actes de barbarie", "222-1", 28000, 48, 6],
+    ["08", "Enlèvement et séquestration aggravés", "224-1", 20000, 48, 5],
+    ["09", "Enlèvement avec demande de rançon", "224-1", 30000, 48, 7],
+    ["10", "Vol avec arme", "311-8", 15000, 48, 4],
+    ["11", "Vol en bande organisée avec arme", "311-9", 22000, 48, 6],
+    ["12", "Vol ayant entraîné la mort", "311-10", 35000, 48, 7],
+    ["13", "Trafic de stupéfiants en bande organisée", "222-34", 30000, 48, 7],
+    ["14", "Direction d’un réseau de trafic de stupéfiants", "222-34", 40000, 48, 7],
+    ["15", "Destruction volontaire par incendie aggravée", "322-6", 40000, 48, 5],
+    ["16", "Destruction d’un bâtiment par explosif", "322-6", 45000, 48, 6],
+    ["17", "Attentat ayant entraîné la mort", "421-3", 50000, 48, 7],
+    ["18", "Participation à une entreprise terroriste criminelle", "421-2-1", 35000, 48, 7],
+    ["19", "Prise d’otage aggravée", "224-2", 30000, 48, 7],
+    ["20", "Séquestration ayant entraîné la mort", "224-2", 40000, 48, 7],
+    ["21", "Violences ayant entraîné la mort sans intention de la donner", "222-7", 25000, 48, 6],
+    ["22", "Violences ayant entraîné une infirmité permanente", "222-9", 22000, 48, 5],
+    ["23", "Violences aggravées ayant entraîné une mutilation", "222-10", 28000, 48, 6],
+    ["24", "Violences mortelles sur agent public", "222-8", 40000, 48, 7],
+    ["25", "Proxénétisme aggravé en bande organisée", "225-7", 25000, 48, 5],
+    ["26", "Traite des êtres humains aggravée", "225-4-2", 35000, 48, 6],
+    ["27", "Réduction en esclavage", "224-1 A", 45000, 48, 7],
+    ["28", "Piraterie aérienne ou maritime", "224-6", 35000, 48, 6],
+    ["29", "Association de malfaiteurs en vue de préparer un crime", "450-1", 15000, 48, 4],
+    ["30", "Tentative de meurtre", "221-1", 16000, 48, 5],
+    ["31", "Tentative d’assassinat", "221-3", 22000, 48, 6],
+    ["32", "Tentative d’enlèvement aggravé", "224-1", 15000, 48, 5],
+    ["33", "Tentative de vol avec arme", "311-8", 10000, 48, 3],
+    ["35", "Incendie volontaire ayant exposé des personnes à un danger", "322-6", 28000, 48, 6],
+    ["36", "Destruction volontaire ayant entraîné la mort", "322-6", 40000, 48, 7],
+    ["37", "Enlèvement d’un agent public", "224-1", 35000, 48, 7],
+    ["38", "Séquestration avec actes de torture", "222-1 et 224-1", 40000, 48, 7],
+    ["39", "Violences ayant entraîné une infirmité permanente sur agent public", "222-10", 40000, 48, 7],
+    ["40", "Meurtre commis en bande organisée", "221-4", 40000, 48, 7],
+    ["41", "Assassinat commis en bande organisée", "221-3", 45000, 48, 7],
+    ["42", "Empoisonnement de plusieurs personnes", "221-5", 40000, 48, 7],
+    ["43", "Torture ayant entraîné la mort", "222-2", 45000, 48, 7],
+    ["44", "Violences sexuelles aggravées ayant entraîné la mort", "222-25", 45000, 48, 7],
+    ["45", "Enlèvement d’un mineur avec séquestration", "224-1", 35000, 48, 7],
+    ["46", "Vol avec arme ayant entraîné des blessures graves", "311-8", 25000, 48, 6],
+    ["47", "Vol avec arme ayant entraîné une infirmité permanente", "311-10", 35000, 48, 7],
+    ["48", "Destruction par incendie ayant entraîné la mort", "322-6", 40000, 48, 7],
+    ["49", "Attaque terroriste ayant entraîné des blessures graves", "421-3", 45000, 48, 7],
+    ["50", "Crime organisé ayant entraîné la mort d’une personne", "Selon les faits", 45000, 48, 7],
+    ["51", "Vol à main armée", "311-8", 10000, 24, 5],
+    ["52", "Braquage de supérette", "311-8", 12000, 24, 3],
+    ["53", "Braquage de station-service", "311-8", 18000, 24, 4],
+    ["54", "Braquage de bijouterie", "311-8", 28000, 24, 6],
+    ["55", "Braquage de banque", "311-8", 55000, 24, 7],
+    ["56", "Braquage de fourgon blindé", "311-8", 35000, 24, 8],
+    ["57", "Braquage d’armurerie", "311-8", 30000, 24, 7]
+];
+/* ----- Normalisation ----- */
+const DATA = [
+    ...CONTRAVENTIONS.map((r, i) => ({
+        id: "contra_" + i, category: "contravention",
+        num: r[0], title: r[1], article: r[2], fine: r[3],
+        gav: 0, prison: 0, measure: null, unspecified: false
+    })),
+    ...DELITS.map((r, i) => ({
+        id: "delit_" + i, category: "delit",
+        num: r[0], title: r[1], article: r[2], fine: r[3],
+        gav: r[4], prison: r[5], measure: r[6], unspecified: r[7]
+    })),
+    ...CRIMES.map((r, i) => ({
+        id: "crime_" + i, category: "crime",
+        num: r[0], title: r[1], article: r[2], fine: r[3],
+        gav: r[4], prison: r[5], measure: null, unspecified: false
+    }))
+];
+const DATA_BY_ID = new Map(DATA.map(item => [item.id, item]));
+const CATEGORY_META = {
+    contravention: { label: "I. Contraventions", pill: "Contravention", css: "cat-contravention" },
+    delit: { label: "II. Délits", pill: "Délit", css: "cat-delit" },
+    crime: { label: "III. Crimes", pill: "Crime", css: "cat-crime" }
+};
+/* =========================================================================
+   ETAT
+   ========================================================================= */
+const STORAGE_KEY = "imperivm_dossier_v1";
+const state = {
+    filter: "all",
+    search: "",
+    selected: new Set()
+};
+const IDENTITY_FIELDS = ["suspectName", "suspectDob", "suspectAge", "suspectNationality", "suspectJob", "suspectAddress", "factsDescription", "officerName"];
+/* =========================================================================
+   DOM
+   ========================================================================= */
+const $ = id => document.getElementById(id);
+const catalogContainer = $("catalogContainer");
+const searchInput = $("searchInput");
+const clearSearchBtn = $("clearSearchBtn");
+const filterBar = $("filterBar");
+const countAllEl = $("countAll");
+const countContraEl = $("countContra");
+const countDelitEl = $("countDelit");
+const countCrimeEl = $("countCrime");
+const countSelectedEl = $("countSelected");
+const chefCounterBadge = $("chefCounterBadge");
+const totalFineDisplay = $("totalFineDisplay");
+const totalPrisonDisplay = $("totalPrisonDisplay");
+const maxGavDisplay = $("maxGavDisplay");
+const measuresBox = $("measuresBox");
+const measuresList = $("measuresList");
+const selectedChefsList = $("selectedChefsList");
+const uncheckAllBtn = $("uncheckAllBtn");
+const resetDossierBtn = $("resetDossierBtn");
+const copyPvBtn = $("copyPvBtn");
+const pvPreviewContent = $("pvPreviewContent");
+const toastBox = $("toastBox");
+/* =========================================================================
+   UTILITAIRES
+   ========================================================================= */
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className)
+        node.className = className;
+    if (text !== undefined && text !== null)
+        node.textContent = text;
+    return node;
+}
+function formatCurrency(value) {
+    return Number(value || 0).toLocaleString("fr-FR") + " €";
+}
+function plural(n, singular, pluralForm) {
+    return n > 1 ? pluralForm : singular;
+}
+function normalizeText(str) {
+    return String(str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+function calculateAgeFromDob(isoDate) {
+    if (!isoDate)
+        return "";
+    const birth = new Date(isoDate);
+    if (isNaN(birth.getTime()))
+        return "";
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate()))
+        age--;
+    return age >= 0 && age < 130 ? String(age) : "";
+}
+function formatDateFr(value) {
+    const raw = String(value || "").trim();
+    const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) {
+        const date = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+        if (date.getFullYear() === Number(iso[1]) && date.getMonth() === Number(iso[2]) - 1 && date.getDate() === Number(iso[3]))
+            return iso[3] + "/" + iso[2] + "/" + iso[1];
+    }
+    const fr = raw.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+    if (fr) {
+        const day = Number(fr[1]), month = Number(fr[2]), year = Number(fr[3]);
+        const date = new Date(year, month - 1, day);
+        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day)
+            return String(day).padStart(2, "0") + "/" + String(month).padStart(2, "0") + "/" + year;
+    }
+    return "";
+}
+let toastTimer = null;
+function showToast(message, isError) {
+    toastBox.textContent = message;
+    toastBox.className = "toast" + (isError ? " error" : "") + " show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastBox.classList.remove("show"), 2900);
+}
+/* =========================================================================
+   PERSISTANCE (facultative)
+   ========================================================================= */
+const store = {
+    read() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        }
+        catch (e) {
+            return null;
+        }
+    },
+    write(payload) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        }
+        catch (e) { /* stockage indisponible : on ignore */ }
+    }
+};
+function saveState() {
+    const identity = {};
+    IDENTITY_FIELDS.forEach(id => { identity[id] = $(id).value; });
+    store.write({ selected: [...state.selected], identity });
+}
+function loadState() {
+    const saved = store.read();
+    if (!saved)
+        return;
+    if (Array.isArray(saved.selected)) {
+        saved.selected.forEach(id => { if (DATA_BY_ID.has(id))
+            state.selected.add(id); });
+    }
+    if (saved.identity) {
+        IDENTITY_FIELDS.forEach(id => {
+            if (typeof saved.identity[id] === "string")
+                $(id).value = saved.identity[id];
+        });
+    }
+}
+/* =========================================================================
+   CATALOGUE
+   ========================================================================= */
+function getFilteredItems() {
+    const tokens = normalizeText(state.search.trim()).split(/\s+/).filter(Boolean);
+    return DATA.filter(item => {
+        if (state.filter === "selected" && !state.selected.has(item.id))
+            return false;
+        if ((state.filter === "contravention" || state.filter === "delit" || state.filter === "crime") && item.category !== state.filter)
+            return false;
+        if (!tokens.length)
+            return true;
+        const haystack = normalizeText(item.num + " " + item.title + " " + item.article + " " + (item.measure || ""));
+        return tokens.every(token => haystack.includes(token));
+    });
+}
+function buildBadges(item) {
+    const wrap = el("div", "infraction-badges");
+    if (item.unspecified) {
+        wrap.appendChild(el("span", "badge badge-neutral", "Peine non précisée"));
+        return wrap;
+    }
+    wrap.appendChild(el("span", "badge badge-fine", "Amende : " + formatCurrency(item.fine)));
+    if (item.gav === null) {
+        wrap.appendChild(el("span", "badge badge-neutral", "GAV : Aucune"));
+    }
+    else if (item.gav > 0) {
+        wrap.appendChild(el("span", "badge badge-gav", "GAV : " + item.gav + " h"));
+    }
+    else if (item.category === "delit") {
+        wrap.appendChild(el("span", "badge badge-neutral", "GAV : Aucune"));
+    }
+    if (item.prison === null) {
+        wrap.appendChild(el("span", "badge badge-neutral", "Prison : Aucune"));
+    }
+    else if (item.prison > 0) {
+        wrap.appendChild(el("span", "badge badge-prison", "Prison : " + item.prison + " j"));
+    }
+    else if (item.category === "delit") {
+        wrap.appendChild(el("span", "badge badge-neutral", "Prison : Aucune"));
+    }
+    return wrap;
+}
+function appendHighlightedText(container, text) {
+    const tokens = normalizeText(state.search.trim()).split(/\s+/).filter(Boolean);
+    if (!tokens.length) {
+        container.textContent = text;
+        return;
+    }
+    // Mappe chaque caractère normalisé vers sa position d'origine pour garder
+    // un surlignage juste même lorsque le texte contient des accents.
+    let normalized = "";
+    const sourceMap = [];
+    for (let i = 0; i < text.length;) {
+        const character = String.fromCodePoint(text.codePointAt(i));
+        const part = normalizeText(character);
+        for (const normalizedCharacter of part) {
+            normalized += normalizedCharacter;
+            sourceMap.push({ start: i, end: i + character.length });
+        }
+        i += character.length;
+    }
+    const ranges = [];
+    tokens.forEach(token => {
+        let from = 0;
+        let index;
+        while ((index = normalized.indexOf(token, from)) !== -1) {
+            const first = sourceMap[index];
+            const last = sourceMap[index + token.length - 1];
+            if (first && last)
+                ranges.push({ start: first.start, end: last.end });
+            from = index + Math.max(1, token.length);
+        }
+    });
+    if (!ranges.length) {
+        container.textContent = text;
+        return;
+    }
+    ranges.sort((a, b) => a.start - b.start || a.end - b.end);
+    const merged = [];
+    ranges.forEach(range => {
+        const previous = merged[merged.length - 1];
+        if (previous && range.start <= previous.end)
+            previous.end = Math.max(previous.end, range.end);
+        else
+            merged.push({ ...range });
+    });
+    let cursor = 0;
+    merged.forEach(range => {
+        if (range.start > cursor)
+            container.appendChild(document.createTextNode(text.slice(cursor, range.start)));
+        container.appendChild(el("mark", "search-mark", text.slice(range.start, range.end)));
+        cursor = range.end;
+    });
+    if (cursor < text.length)
+        container.appendChild(document.createTextNode(text.slice(cursor)));
+}
+function buildRow(item) {
+    const row = el("label", "infraction-row" + (state.selected.has(item.id) ? " selected" : ""));
+    row.dataset.id = item.id;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "infraction-checkbox";
+    checkbox.dataset.id = item.id;
+    checkbox.checked = state.selected.has(item.id);
+    checkbox.setAttribute("aria-label", "Sélectionner " + item.title + ", article " + item.article);
+    row.appendChild(checkbox);
+    const body = el("div", "infraction-body");
+    const top = el("div", "infraction-top");
+    const name = el("div", "infraction-name");
+    name.appendChild(el("span", "infraction-num", item.num + " –"));
+    const titleNode = el("span", null);
+    appendHighlightedText(titleNode, item.title);
+    name.appendChild(titleNode);
+    top.appendChild(name);
+    top.appendChild(el("span", "cat-pill " + item.category, CATEGORY_META[item.category].pill));
+    body.appendChild(top);
+    const article = el("div", "infraction-article");
+    appendHighlightedText(article, "Article : " + item.article);
+    body.appendChild(article);
+    body.appendChild(buildBadges(item));
+    if (item.measure) {
+        const measure = el("div", "infraction-measure");
+        const strong = el("strong", null, "Mesure : ");
+        measure.appendChild(strong);
+        measure.appendChild(document.createTextNode(item.measure));
+        body.appendChild(measure);
+    }
+    row.appendChild(body);
+    return row;
+}
+function renderCatalog() {
+    const filtered = getFilteredItems();
+    catalogContainer.replaceChildren();
+    if (filtered.length === 0) {
+        const empty = el("div", "empty-state");
+        empty.textContent = state.search.trim() || state.filter === "selected"
+            ? "Aucune infraction trouvée pour ce filtre ou cette recherche."
+            : "Aucune infraction disponible.";
+        catalogContainer.appendChild(empty);
+        return;
+    }
+    let categoryIndex = 0;
+    for (const key of ["contravention", "delit", "crime"]) {
+        const items = filtered.filter(i => i.category === key);
+        if (items.length === 0)
+            continue;
+        const block = el("div", "category-block " + CATEGORY_META[key].css);
+        block.style.setProperty("--reveal-delay", (categoryIndex++ * 75) + "ms");
+        const header = el("div", "category-header");
+        const title = el("div", "category-title");
+        const iconWrap = el("span", "category-icon");
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("aria-hidden", "true");
+        const iconParts = {
+            contravention: ["M12 3 4 6v5c0 5 3.4 8.3 8 10 4.6-1.7 8-5 8-10V6l-8-3Z", "m8.5 12 2.2 2.2 4.8-4.8"],
+            delit: ["M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z", "M5 10.5v5L12 20l7-4.5v-5", "M12 12v8"],
+            crime: ["M12 3 2.8 20h18.4L12 3Z", "M12 9v4", "M12 16.5v.01"]
+        }[key] || [];
+        iconParts.forEach(d => {
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", d);
+            icon.appendChild(path);
+        });
+        iconWrap.appendChild(icon);
+        title.appendChild(iconWrap);
+        title.appendChild(el("span", null, CATEGORY_META[key].label));
+        header.appendChild(title);
+        header.appendChild(el("span", "category-meta", items.length + " " + plural(items.length, "infraction", "infractions")));
+        const list = el("div", "infraction-list");
+        items.forEach((item, rowIndex) => {
+            const row = buildRow(item);
+            row.style.setProperty("--row-delay", (Math.min(rowIndex, 12) * 13) + "ms");
+            list.appendChild(row);
+        });
+        block.appendChild(header);
+        block.appendChild(list);
+        catalogContainer.appendChild(block);
+    }
+}
+/* =========================================================================
+   TOTAUX & PROCÈS-VERBAL
+   ========================================================================= */
+function readPvField(id, ignoredLabels = []) {
+    const value = $(id).value.trim();
+    const normalized = normalizeText(value).replace(/\s+/g, " ").trim();
+    if (!value || ignoredLabels.includes(normalized))
+        return "";
+    return value;
+}
+// Codes d'accès RP : remplace les codes par ceux attribués à tes agents.
+// Dans un fichier HTML autonome, ces codes restent visibles dans le code source.
+const PN_ACCESS_CODES = [
+  { code:"PN-1001", grade:"Gardien de la paix stagiaire", corps:"Corps de maîtrise et d’application" },
+  { code:"PN-1002", grade:"Gardien de la paix", corps:"Corps de maîtrise et d’application" },
+  { code:"PN-1003", grade:"Sous-brigadier de police", corps:"Corps de maîtrise et d’application" },
+  { code:"PN-1004", grade:"Brigadier", corps:"Corps de maîtrise et d’application" },
+  { code:"PN-1005", grade:"Brigadier-chef", corps:"Corps de maîtrise et d’application" },
+  { code:"PN-1006", grade:"Brigadier-major", corps:"Corps de maîtrise et d’application" },
+  { code:"PN-2001", grade:"Élève lieutenant de police", corps:"Corps de commandement et d’encadrement" },
+  { code:"PN-2002", grade:"Lieutenant stagiaire", corps:"Corps de commandement et d’encadrement" },
+  { code:"PN-2003", grade:"Lieutenant", corps:"Corps de commandement et d’encadrement" },
+  { code:"PN-2004", grade:"Capitaine", corps:"Corps de commandement et d’encadrement" },
+  { code:"PN-2005", grade:"Commandant", corps:"Corps de commandement et d’encadrement" },
+  { code:"PN-3001", grade:"Commissaire de police", corps:"Corps de conception et de direction" },
+  { code:"PN-3002", grade:"Commissaire principal", corps:"Corps de conception et de direction" },
+  { code:"PN-3003", grade:"Commissaire divisionnaire", corps:"Corps de conception et de direction" },
+  { code:"PN-3004", grade:"Contrôleur général", corps:"Corps de conception et de direction" },
+  { code:"PN-3005", grade:"Inspecteur général", corps:"Corps de conception et de direction" },
+  { code:"PN-3006", grade:"Directeur des services actifs", corps:"Corps de conception et de direction" }
+];
+// Les cinq derniers grades de la liste peuvent créer des codes.
+// L'administrateur (code maître 1252) dispose également de cette permission.
+const PN_ADMIN_CODE = "1252";
+const PN_CODE_MANAGER_GRADES = new Set([
+  "Commissaire principal",
+  "Commissaire divisionnaire",
+  "Contrôleur général",
+  "Inspecteur général",
+  "Directeur des services actifs"
+]);
+const PN_DYNAMIC_CODES_KEY = "imperivm-pn-generated-codes-v1";
+const PN_REPORTS_KEY = "imperivm-pn-pv-reports-v1";
+function loadPNReports() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PN_REPORTS_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(item => item && typeof item.id === "string" &&
+      typeof item.text === "string" && typeof item.createdAt === "string");
+  } catch (error) { return []; }
+}
+let PN_REPORTS = loadPNReports();
+function savePNReports() {
+  try {
+    localStorage.setItem(PN_REPORTS_KEY, JSON.stringify(PN_REPORTS));
+    return true;
+  } catch (error) {
+    showToast("Stockage indisponible : rapport non archivé sur cet appareil.", true);
+    return false;
+  }
+}
+function archivePNReport(reportText) {
+  if (!currentPNProfile || !reportText) return;
+  const entry = {
+    id: "PV-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+    text: reportText,
+    createdAt: new Date().toISOString(),
+    createdByCode: currentPNProfile.code,
+    createdByGrade: currentPNProfile.grade
+  };
+  PN_REPORTS.push(entry);
+  if (!savePNReports()) PN_REPORTS.pop();
+}
+function loadPNDynamicCodes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PN_DYNAMIC_CODES_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(item =>
+      item && typeof item.code === "string" &&
+      typeof item.grade === "string" &&
+      typeof item.corps === "string" &&
+      /^PN-\d{6}$/.test(item.code)
+    );
+  } catch (error) {
+    return [];
+  }
+}
+let PN_DYNAMIC_CODES = loadPNDynamicCodes();
+
+let currentPNProfile = null;
+
+let pvViewMode = "document";
+let lastTotalsSignature = null;
+function renderPvDocument(text) {
+    const paper = el("article", "pv-paper");
+    const lines = text.split("\n");
+    lines.forEach((line, index) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        if (/^[━─-]{8,}$/.test(trimmed)) {
+            paper.appendChild(el("div", "pv-doc-rule"));
+            return;
+        }
+        if (index === 0) {
+            paper.appendChild(el("div", "pv-doc-kicker", "Imperivm • Bureau pénal"));
+            paper.appendChild(el("h3", "pv-doc-title", "Procès-verbal"));
+            return;
+        }
+        if (trimmed === "CODE PÉNAL IMPERIVM") return;
+        if (trimmed.startsWith("Date et heure :") || trimmed.startsWith("Agent verbalisateur :")) {
+            const meta = el("div", "pv-doc-meta", trimmed);
+            paper.appendChild(meta);
+            return;
+        }
+        if (/^[IVX]+\.\s/.test(trimmed)) {
+            paper.appendChild(el("h4", "pv-doc-section", trimmed));
+            return;
+        }
+        if (/^\d+\.\s(?:CONTRAVENTION|DÉLIT|CRIME)\s/.test(trimmed)) {
+            paper.appendChild(el("div", "pv-doc-offence", trimmed));
+            return;
+        }
+        if (/^(TOTAL AMENDE|PEINE DE PRISON|GARDE À VUE)/.test(trimmed)) {
+            const parts = trimmed.split(" : ");
+            const total = el("div", "pv-doc-total");
+            total.appendChild(el("span", null, parts[0]));
+            total.appendChild(el("strong", null, parts.slice(1).join(" : ")));
+            paper.appendChild(total);
+            return;
+        }
+        if (/^(Nom et prénom|Date de naissance|Âge|Nationalité|Métier \/ Profession|Adresse|Article|Amende|Prison|Garde à vue|Sanction|Mesure complémentaire)\s*:/.test(trimmed)) {
+            const field = el("div", "pv-doc-field");
+            const splitAt = trimmed.indexOf(":");
+            field.appendChild(el("strong", null, trimmed.slice(0, splitAt + 1) + " "));
+            field.appendChild(document.createTextNode(trimmed.slice(splitAt + 1).trim()));
+            paper.appendChild(field);
+            return;
+        }
+        if (trimmed.startsWith("Aucune description") || trimmed.startsWith("Aucune infraction")) {
+            paper.appendChild(el("p", "pv-doc-note", trimmed));
+            return;
+        }
+        if (/^\d+\s+(CONTRAVENTION|DÉLIT|CRIME)/.test(trimmed)) {
+            paper.appendChild(el("div", "pv-doc-offence", trimmed));
+            return;
+        }
+        paper.appendChild(el("p", "pv-doc-facts", trimmed));
+    });
+    pvPreviewContent.replaceChildren(paper);
+}
+function renderPvPreview(text) {
+    if (pvViewMode === "raw") {
+        pvPreviewContent.classList.remove("rendered");
+        pvPreviewContent.textContent = text;
+    } else {
+        pvPreviewContent.classList.add("rendered");
+        renderPvDocument(text);
+    }
+}
+function buildPv() {
+    const selectedItems = DATA.filter(i => state.selected.has(i.id));
+    const suspect = readPvField("suspectName", ["nom prenom", "nom et prenom", "nom & prenom", "ex ex"]);
+    const dobRaw = $("suspectDob").value.trim();
+    const dob = formatDateFr(dobRaw);
+    const ageRaw = readPvField("suspectAge", ["age", "ans"]);
+    const age = /^\d{1,3}$/.test(ageRaw) && Number(ageRaw) < 130 ? ageRaw : "";
+    const nationality = readPvField("suspectNationality", ["nationalite", "natiianalite", "nationalite du mis en cause"]);
+    const job = readPvField("suspectJob", ["metier", "profession", "metier profession"]);
+    const address = readPvField("suspectAddress", ["adresse", "non adresse", "non renseigne", "non renseignee"]);
+    const facts = readPvField("factsDescription", ["description", "description des faits", "rapport des faits"]);
+    const officer = readPvField("officerName", ["agent verbalisateur"]);
+    const separator = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━";
+    const thinSeparator = "──────────────────────────────────────────";
+
+    let totalFine = 0;
+    let totalPrison = 0;
+    let maxGav = 0;
+    const measures = [];
+    const blocks = selectedItems.map((item, idx) => {
+        totalFine += item.fine || 0;
+        totalPrison += item.prison || 0;
+        if ((item.gav || 0) > maxGav)
+            maxGav = item.gav;
+        if (item.measure) {
+            const line = "• [" + item.num + "] " + item.title + " : " + item.measure;
+            if (!measures.includes(line))
+                measures.push(line);
+        }
+        const categoryLabel = item.category === "contravention" ? "CONTRAVENTION"
+            : item.category === "delit" ? "DÉLIT" : "CRIME";
+        const lines = [
+            (idx + 1) + ". " + categoryLabel + " n°" + item.num + " — " + item.title,
+            "Article : " + item.article
+        ];
+        if (item.unspecified) {
+            lines.push("Sanction : Peine non précisée");
+        } else {
+            lines.push("Amende : " + formatCurrency(item.fine));
+            if (item.prison > 0)
+                lines.push("Prison : " + item.prison + " " + plural(item.prison, "jour", "jours"));
+            if (item.gav > 0)
+                lines.push("Garde à vue : " + item.gav + " h");
+        }
+        if (item.measure)
+            lines.push("Mesure complémentaire : " + item.measure);
+        return lines.join("\n");
+    });
+
+    const nowStr = new Date().toLocaleString("fr-FR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+    });
+    const lines = [
+        "⚖️ PROCÈS-VERBAL",
+        "CODE PÉNAL IMPERIVM",
+        "Date et heure : " + nowStr
+    ];
+    if (currentPNProfile?.grade)
+        lines.push("Grade de l’agent : " + currentPNProfile.grade);
+    if (officer)
+        lines.push("Agent verbalisateur : " + officer);
+
+    lines.push(
+        "",
+        separator,
+        "I. IDENTIFICATION DU MIS EN CAUSE",
+        "Nom et prénom : " + (suspect || "Non renseigné"),
+        "Date de naissance : " + (dob || "Non renseignée"),
+        "Âge : " + (age ? age + " ans" : "Non renseigné"),
+        "Nationalité : " + (nationality || "Non renseignée"),
+        "Métier / Profession : " + (job || "Non renseigné"),
+        "Adresse : " + (address || "Non renseignée"),
+        "",
+        separator,
+        "II. DESCRIPTION DES FAITS",
+        facts || "Aucune description des faits renseignée.",
+        "",
+        separator,
+        "III. CHEFS D'INFRACTION RETENUS (" + selectedItems.length + ")",
+        ""
+    );
+
+    lines.push(blocks.length ? blocks.join("\n" + thinSeparator + "\n") : "Aucune infraction retenue.");
+    if (measures.length) {
+        lines.push(
+            "",
+            separator,
+            "IV. MESURES COMPLÉMENTAIRES",
+            ...measures
+        );
+    }
+    lines.push(
+        "",
+        separator,
+        (measures.length ? "V. RÉCAPITULATIF DES SANCTIONS" : "IV. RÉCAPITULATIF DES SANCTIONS"),
+        "TOTAL AMENDE : " + formatCurrency(totalFine),
+        "PEINE DE PRISON (CUMUL) : " + totalPrison + " " + plural(totalPrison, "jour", "jours"),
+        "GARDE À VUE (MAX NON CUMULABLE) : " + maxGav + " h",
+        separator
+    );
+
+    return { text: lines.join("\n"), selectedItems, totalFine, totalPrison, maxGav, measures };
+}
+function renderSelectedList(selectedItems) {
+    selectedChefsList.replaceChildren();
+    if (selectedItems.length === 0) {
+        const empty = el("div", "empty-chefs", "Aucune infraction sélectionnée. Cliquez sur une ligne à gauche pour l'ajouter.");
+        selectedChefsList.appendChild(empty);
+        return;
+    }
+    selectedItems.forEach(item => {
+        const row = el("div", "selected-chef-item");
+        const info = el("div", "selected-chef-info");
+        info.appendChild(el("div", "selected-chef-title", item.num + " – " + item.title));
+        const catShort = item.category === "contravention" ? "Contrav." : item.category === "delit" ? "Délit" : "Crime";
+        let details;
+        if (item.unspecified) {
+            details = "Peine non précisée";
+        }
+        else {
+            details = formatCurrency(item.fine);
+            if (item.prison > 0)
+                details += " • " + item.prison + "j prison";
+            if (item.gav > 0)
+                details += " • GAV " + item.gav + "h";
+        }
+        info.appendChild(el("div", "selected-chef-meta", catShort + " (Art. " + item.article + ") • " + details));
+        const remove = el("button", "btn-remove-chef", "✕");
+        remove.type = "button";
+        remove.dataset.removeId = item.id;
+        remove.title = "Retirer ce chef";
+        remove.setAttribute("aria-label", "Retirer " + item.title + " du dossier");
+        row.appendChild(info);
+        row.appendChild(remove);
+        selectedChefsList.appendChild(row);
+    });
+}
+function updatePanel() {
+    const { text, selectedItems, totalFine, totalPrison, maxGav, measures } = buildPv();
+    const count = selectedItems.length;
+    countSelectedEl.textContent = count;
+    chefCounterBadge.textContent = count + " chef" + (count > 1 ? "s" : "");
+    uncheckAllBtn.style.display = count > 0 ? "inline-block" : "none";
+    totalFineDisplay.textContent = formatCurrency(totalFine);
+    totalPrisonDisplay.textContent = totalPrison + " " + plural(totalPrison, "jour", "jours");
+    maxGavDisplay.textContent = maxGav + " h";
+    [totalFineDisplay, totalPrisonDisplay, maxGavDisplay].forEach(node => {
+        node.classList.remove("bump");
+        void node.offsetWidth;
+        node.classList.add("bump");
+    });
+    const fineShort = formatCurrency(totalFine);
+    $("mobileFine").textContent = fineShort;
+    $("mobilePrison").textContent = totalPrison + " j";
+    $("mobileGav").textContent = maxGav + " h";
+    const factsLength = $("factsDescription").value.length;
+    $("factsCharCount").textContent = factsLength + " caractère" + (factsLength > 1 ? "s" : "");
+    if (measures.length) {
+        measuresBox.classList.add("visible");
+        measuresList.replaceChildren(...measures.map(m => el("li", null, m.replace(/^•\s*/, ""))));
+    }
+    else {
+        measuresBox.classList.remove("visible");
+        measuresList.replaceChildren();
+    }
+    renderSelectedList(selectedItems);
+    renderPvPreview(text);
+    const totalsSignature = [totalFine, totalPrison, maxGav].join("|");
+    if (totalsSignature !== lastTotalsSignature) {
+        document.querySelectorAll(".total-card").forEach(card => {
+            card.classList.remove("total-refresh");
+            void card.offsetWidth;
+            card.classList.add("total-refresh");
+        });
+        lastTotalsSignature = totalsSignature;
+    }
+}
+/* =========================================================================
+   EVENEMENTS
+   ========================================================================= */
+catalogContainer.addEventListener("change", e => {
+    const checkbox = e.target.closest(".infraction-checkbox");
+    if (!checkbox)
+        return;
+    const id = checkbox.dataset.id;
+    if (checkbox.checked)
+        state.selected.add(id);
+    else
+        state.selected.delete(id);
+    const row = checkbox.closest(".infraction-row");
+    if (row)
+        row.classList.toggle("selected", checkbox.checked);
+    if (state.filter === "selected")
+        renderCatalog();
+    updatePanel();
+    saveState();
+});
+selectedChefsList.addEventListener("click", e => {
+    const btn = e.target.closest("[data-remove-id]");
+    if (!btn)
+        return;
+    state.selected.delete(btn.dataset.removeId);
+    renderCatalog();
+    updatePanel();
+    saveState();
+});
+uncheckAllBtn.addEventListener("click", () => {
+    state.selected.clear();
+    renderCatalog();
+    updatePanel();
+    saveState();
+    showToast("Toutes les infractions ont été décochées.", false);
+});
+resetDossierBtn.addEventListener("click", () => {
+    if (state.selected.size === 0 && !IDENTITY_FIELDS.some(id => $(id).value.trim())) {
+        showToast("Le dossier est déjà vide.", false);
+        return;
+    }
+    if (!confirm("Réinitialiser l'identité, les faits et toutes les infractions du dossier ?"))
+        return;
+    state.selected.clear();
+    IDENTITY_FIELDS.forEach(id => { $(id).value = ""; });
+    renderCatalog();
+    updatePanel();
+    saveState();
+    showToast("Nouveau dossier initialisé.", false);
+});
+searchInput.addEventListener("input", e => {
+    state.search = e.target.value;
+    clearSearchBtn.classList.toggle("visible", state.search.length > 0);
+    renderCatalog();
+});
+clearSearchBtn.addEventListener("click", () => {
+    state.search = "";
+    searchInput.value = "";
+    clearSearchBtn.classList.remove("visible");
+    renderCatalog();
+    searchInput.focus();
+});
+filterBar.addEventListener("click", e => {
+    const btn = e.target.closest(".tab-btn");
+    if (!btn)
+        return;
+    filterBar.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+    });
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    state.filter = btn.dataset.filter;
+    renderCatalog();
+});
+$("suspectDob").addEventListener("change", e => {
+    const age = calculateAgeFromDob(e.target.value);
+    if (age !== "")
+        $("suspectAge").value = age;
+    updatePanel();
+    saveState();
+});
+$("factsDescription").addEventListener("input", () => {
+    updatePanel();
+    saveState();
+});
+IDENTITY_FIELDS.forEach(id => {
+    const node = $(id);
+    if (id === "factsDescription")
+        return;
+    node.addEventListener("input", () => {
+        updatePanel();
+        saveState();
+    });
+});
+copyPvBtn.addEventListener("click", async () => {
+    const { text, selectedItems } = buildPv();
+    const hasIdentity = $("suspectName").value.trim() || $("factsDescription").value.trim();
+    if (selectedItems.length === 0 && !hasIdentity) {
+        showToast("Renseignez le dossier ou cochez une infraction avant de copier.", true);
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        archivePNReport(text);
+        showToast("Procès-Verbal complet copié et archivé !", false);
+        copyPvBtn.classList.add("copied");
+        copyPvBtn.querySelector("span:last-child").textContent = "Copié ✓";
+        setTimeout(() => {
+            copyPvBtn.classList.remove("copied");
+            copyPvBtn.querySelector("span:last-child").textContent = "Copier le Procès-Verbal complet";
+        }, 2200);
+    }
+    catch (err) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            const copied = document.execCommand("copy");
+            if (!copied) throw new Error("Copie refusée");
+            archivePNReport(text);
+            showToast("Procès-Verbal complet copié et archivé !", false);
+            copyPvBtn.classList.add("copied");
+            copyPvBtn.querySelector("span:last-child").textContent = "Copié ✓";
+            setTimeout(() => {
+                copyPvBtn.classList.remove("copied");
+                copyPvBtn.querySelector("span:last-child").textContent = "Copier le Procès-Verbal complet";
+            }, 2200);
+        }
+        catch (err2) {
+            showToast("Impossible de copier automatiquement. Utilisez l'aperçu ci-dessous.", true);
+        }
+        document.body.removeChild(textarea);
+    }
+});
+// Raccourcis clavier : / ou Ctrl/Cmd+K ouvre la recherche ; Échap ferme le tiroir.
+document.addEventListener("keydown", e => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    const editing = e.target.isContentEditable || ["input", "textarea", "select"].includes(tag);
+    if (((e.key === "/" && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) && !editing) {
+        e.preventDefault();
+        searchInput.focus();
+    }
+    if (e.key === "Escape" && dossierPanel?.classList.contains("open")) {
+        e.preventDefault();
+        setDossierOpen(false);
+        openDossierBtn?.focus();
+    }
+});
+// Modes d'affichage du PV et tiroir dossier mobile
+document.querySelectorAll(".pv-view-btn").forEach(button => {
+    button.addEventListener("click", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelectorAll(".pv-view-btn").forEach(btn => btn.classList.remove("active"));
+        button.classList.add("active");
+        pvViewMode = button.dataset.pvMode;
+        renderPvPreview(buildPv().text);
+    });
+});
+const openDossierBtn = $("openDossierBtn");
+const dossierPanel = $("dossierPanel");
+const dossierBackdrop = $("dossierBackdrop");
+function setDossierOpen(open) {
+    const compact = window.matchMedia("(max-width: 1100px)").matches;
+    if (!compact) {
+        dossierPanel.classList.remove("open");
+        dossierPanel.removeAttribute("aria-hidden");
+        if ("inert" in dossierPanel) dossierPanel.inert = false;
+        dossierBackdrop.classList.remove("visible");
+        openDossierBtn?.setAttribute("aria-expanded", "false");
+        if (openDossierBtn) openDossierBtn.textContent = "Ouvrir";
+        return;
+    }
+    dossierPanel.classList.toggle("open", open);
+    dossierPanel.setAttribute("aria-hidden", String(!open));
+    if ("inert" in dossierPanel) dossierPanel.inert = !open;
+    dossierBackdrop.classList.toggle("visible", open);
+    openDossierBtn?.setAttribute("aria-expanded", String(open));
+    if (openDossierBtn) openDossierBtn.textContent = open ? "Fermer" : "Ouvrir";
+}
+function syncDossierMode() {
+    const compact = window.matchMedia("(max-width: 1100px)").matches;
+    if (compact) {
+        const open = dossierPanel.classList.contains("open");
+        dossierPanel.setAttribute("aria-hidden", String(!open));
+        if ("inert" in dossierPanel) dossierPanel.inert = !open;
+    } else {
+        setDossierOpen(false);
+    }
+}
+openDossierBtn?.addEventListener("click", () => setDossierOpen(!dossierPanel.classList.contains("open")));
+dossierBackdrop?.addEventListener("click", () => setDossierOpen(false));
+window.addEventListener("resize", syncDossierMode);
+syncDossierMode();
+/* AUTHENTIFICATION RP — code personnel associé à un grade. */
+const pnAuthGate = $("pnAuthGate");
+const pnAuthForm = $("pnAuthForm");
+const pnAccessCode = $("pnAccessCode");
+const pnAuthError = $("pnAuthError");
+const pnAuthCard = pnAuthGate.querySelector(".pn-auth-card");
+const pnSessionLine = $("pnSessionLine");
+const pnSessionRank = $("pnSessionRank");
+const pnSessionCorps = $("pnSessionCorps");
+const pnLogoutBtn = $("pnLogoutBtn");
+const pnOpenCodeManagerBtn = $("pnOpenCodeManagerBtn");
+const pnCodeManager = $("pnCodeManager");
+const pnCodeManagerBackdrop = $("pnCodeManagerBackdrop");
+const pnCloseCodeManagerBtn = $("pnCloseCodeManagerBtn");
+const pnCodeRankSelect = $("pnCodeRankSelect");
+const pnGenerateCodeBtn = $("pnGenerateCodeBtn");
+const pnGeneratedCodeBox = $("pnGeneratedCodeBox");
+const pnGeneratedCodeValue = $("pnGeneratedCodeValue");
+const pnGeneratedCodeGrade = $("pnGeneratedCodeGrade");
+const pnCopyGeneratedCodeBtn = $("pnCopyGeneratedCodeBtn");
+const pnGeneratedCodeList = $("pnGeneratedCodeList");
+const pnGeneratedCodeCount = $("pnGeneratedCodeCount");
+const pnAdminReportList = $("pnAdminReportList");
+const pnReportCount = $("pnReportCount");
+
+function setPNApplicationLocked(locked) {
+  const protectedNodes = [
+    document.querySelector(".app-header"), document.querySelector(".main-container"),
+    $("dossierBackdrop"), document.querySelector(".mobile-dossier-bar"), $("toastBox")
+  ].filter(Boolean);
+  protectedNodes.forEach(node => {
+    node.inert = locked;
+    if (locked) node.setAttribute("aria-hidden", "true");
+    else node.removeAttribute("aria-hidden");
+  });
+  document.body.classList.toggle("pn-auth-locked", locked);
+}
+function getPNProfileFromCode(rawCode) {
+  const code = String(rawCode || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (code === PN_ADMIN_CODE) {
+    return {
+      code: PN_ADMIN_CODE,
+      grade: "Administrateur IMPERIVM",
+      corps: "Administration du système",
+      isAdmin: true
+    };
+  }
+  return PN_ACCESS_CODES.find(entry => entry.code.toUpperCase() === code)
+    || PN_DYNAMIC_CODES.find(entry => entry.code.toUpperCase() === code)
+    || null;
+}
+function canManagePNCodes(profile = currentPNProfile) {
+  return !!profile && (profile.isAdmin === true || PN_CODE_MANAGER_GRADES.has(profile.grade));
+}
+function savePNDynamicCodes() {
+  try {
+    localStorage.setItem(PN_DYNAMIC_CODES_KEY, JSON.stringify(PN_DYNAMIC_CODES));
+    return true;
+  } catch (error) {
+    showToast("Stockage indisponible : impossible d'enregistrer ce code sur cet appareil.", true);
+    return false;
+  }
+}
+function generateUniquePNCode() {
+  const used = new Set([
+    PN_ADMIN_CODE,
+    ...PN_ACCESS_CODES.map(item => item.code.toUpperCase()),
+    ...PN_DYNAMIC_CODES.map(item => item.code.toUpperCase())
+  ]);
+  let candidate = "";
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const values = new Uint32Array(1);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(values);
+    } else {
+      values[0] = Math.floor(Math.random() * 0xFFFFFFFF);
+    }
+    candidate = "PN-" + String(values[0] % 1000000).padStart(6, "0");
+    if (!used.has(candidate))
+      return candidate;
+  }
+  throw new Error("Impossible de produire un code unique. Réessaie.");
+}
+function copyPNCode(code) {
+  const fallbackCopy = () => {
+    const temp = document.createElement("textarea");
+    temp.value = code;
+    temp.style.position = "fixed";
+    temp.style.opacity = "0";
+    document.body.appendChild(temp);
+    temp.select();
+    const copied = document.execCommand("copy");
+    temp.remove();
+    return copied;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code)
+      .then(() => showToast("Code " + code + " copié.", false))
+      .catch(() => {
+        const copied = fallbackCopy();
+        showToast(copied ? "Code " + code + " copié." : "Copie impossible.", !copied);
+      });
+  } else {
+    const copied = fallbackCopy();
+    showToast(copied ? "Code " + code + " copié." : "Copie impossible.", !copied);
+  }
+}
+
+function setPNAuthError(message) {
+  pnAuthError.textContent = message || "";
+  pnAccessCode.setAttribute("aria-invalid", message ? "true" : "false");
+  pnAuthCard.classList.remove("auth-shake");
+  if (message) { void pnAuthCard.offsetWidth; pnAuthCard.classList.add("auth-shake"); }
+}
+function applyPNProfile(profile, persist = true) {
+  currentPNProfile = profile;
+  if (profile) {
+    if (persist) {
+      try { sessionStorage.setItem("imperivm-pn-session", profile.code); }
+      catch (err) { /* Session active jusqu'au rechargement si le stockage est bloqué. */ }
+    }
+    pnSessionRank.textContent = profile.grade;
+    pnSessionCorps.textContent = profile.corps;
+    pnOpenCodeManagerBtn.hidden = !canManagePNCodes(profile);
+    pnSessionLine.hidden = false;
+    pnAuthGate.classList.add("is-hidden");
+    pnAuthGate.setAttribute("aria-hidden", "true");
+    setPNApplicationLocked(false);
+    setPNAuthError("");
+    pnAccessCode.value = "";
+  } else {
+    try { sessionStorage.removeItem("imperivm-pn-session"); } catch (err) {}
+    pnSessionLine.hidden = true;
+    pnOpenCodeManagerBtn.hidden = true;
+    pnCodeManager.hidden = true;
+    document.body.style.overflow = "";
+    pnAuthGate.classList.remove("is-hidden");
+    pnAuthGate.setAttribute("aria-hidden", "false");
+    setPNApplicationLocked(true);
+    setPNAuthError("");
+    pnAccessCode.value = "";
+    requestAnimationFrame(() => pnAccessCode.focus());
+  }
+}
+function populatePNGradeSelect() {
+  pnCodeRankSelect.replaceChildren();
+  PN_ACCESS_CODES.forEach(profile => {
+    const option = document.createElement("option");
+    option.value = profile.code;
+    option.textContent = profile.grade;
+    pnCodeRankSelect.appendChild(option);
+  });
+}
+function renderPNGeneratedCodeList() {
+  pnGeneratedCodeList.replaceChildren();
+  pnGeneratedCodeCount.textContent = String(PN_DYNAMIC_CODES.length);
+  if (!PN_DYNAMIC_CODES.length) {
+    pnGeneratedCodeList.appendChild(el("p", "pn-code-list-empty", "Aucun code généré pour le moment."));
+    return;
+  }
+  [...PN_DYNAMIC_CODES].reverse().forEach(entry => {
+    const item = el("div", "pn-generated-code-item");
+    const details = el("div");
+    details.appendChild(el("strong", null, entry.grade));
+    details.appendChild(el("code", null, entry.code));
+    const creator = entry.createdByGrade ? "Créé par : " + entry.createdByGrade : "Code généré";
+    const date = entry.createdAt ? new Date(entry.createdAt).toLocaleString("fr-FR") : "";
+    details.appendChild(el("small", null, creator + (date ? " · " + date : "")));
+    const actions = el("div", "pn-generated-code-actions");
+    const copy = el("button", null, "Copier");
+    copy.type = "button";
+    copy.addEventListener("click", () => copyPNCode(entry.code));
+    actions.appendChild(copy);
+    const mayRevoke = currentPNProfile?.isAdmin || entry.createdByCode === currentPNProfile?.code;
+    if (mayRevoke) {
+      const revoke = el("button", "revoke", "Révoquer");
+      revoke.type = "button";
+      revoke.addEventListener("click", () => {
+        if (!canManagePNCodes()) return;
+        PN_DYNAMIC_CODES = PN_DYNAMIC_CODES.filter(code => code.code !== entry.code);
+        if (savePNDynamicCodes()) {
+          renderPNGeneratedCodeList();
+          showToast("Code " + entry.code + " révoqué.", false);
+        }
+      });
+      actions.appendChild(revoke);
+    }
+    item.append(details, actions);
+    pnGeneratedCodeList.appendChild(item);
+  });
+}
+function renderPNAdminReports() {
+  pnAdminReportList.replaceChildren();
+  pnReportCount.textContent = String(PN_REPORTS.length);
+  if (!PN_REPORTS.length) {
+    pnAdminReportList.appendChild(el("p", "pn-code-list-empty", "Aucun procès-verbal archivé."));
+    return;
+  }
+  [...PN_REPORTS].reverse().forEach(entry => {
+    const card = el("article", "pn-admin-report-item");
+    const header = el("div", "pn-admin-report-head");
+    const title = el("strong", null, "PV · " + (entry.createdByGrade || "Agent"));
+    const date = el("small", null, new Date(entry.createdAt).toLocaleString("fr-FR"));
+    header.append(title, date);
+    const preview = el("pre", "pn-admin-report-preview", entry.text.slice(0, 420) + (entry.text.length > 420 ? "\\n…" : ""));
+    const actions = el("div", "pn-generated-code-actions");
+    const copy = el("button", null, "Copier le PV");
+    copy.type = "button";
+    copy.addEventListener("click", () => copyPNCode(entry.text));
+    const details = el("details", "pn-admin-report-details");
+    const summary = el("summary", null, "Lire le rapport complet");
+    const full = el("pre", "pn-admin-report-full", entry.text);
+    details.append(summary, full);
+    actions.appendChild(copy);
+    card.append(header, preview, details, actions);
+    pnAdminReportList.appendChild(card);
+  });
+}
+function openPNCodeManager() {
+  if (!canManagePNCodes()) {
+    showToast("La génération de codes est réservée aux cinq derniers grades.", true);
+    return;
+  }
+  pnCodeManager.hidden = false;
+  document.body.style.overflow = "hidden";
+  renderPNGeneratedCodeList();
+  renderPNAdminReports();
+  requestAnimationFrame(() => pnCodeRankSelect.focus());
+}
+function closePNCodeManager() {
+  pnCodeManager.hidden = true;
+  document.body.style.overflow = "";
+  pnOpenCodeManagerBtn.focus();
+}
+function initializePNCodeManager() {
+  populatePNGradeSelect();
+  pnOpenCodeManagerBtn.addEventListener("click", openPNCodeManager);
+  pnCloseCodeManagerBtn.addEventListener("click", closePNCodeManager);
+  pnCodeManagerBackdrop.addEventListener("click", closePNCodeManager);
+  pnGenerateCodeBtn.addEventListener("click", () => {
+    if (!canManagePNCodes()) {
+      showToast("Accès refusé : grade non habilité.", true);
+      return;
+    }
+    const selected = PN_ACCESS_CODES.find(item => item.code === pnCodeRankSelect.value);
+    if (!selected) {
+      showToast("Choisis un grade valide.", true);
+      return;
+    }
+    let code;
+    try {
+      code = generateUniquePNCode();
+    } catch (error) {
+      showToast(error.message || "Erreur de génération.", true);
+      return;
+    }
+    const newEntry = {
+      code,
+      grade: selected.grade,
+      corps: selected.corps,
+      createdByCode: currentPNProfile.code,
+      createdByGrade: currentPNProfile.grade,
+      createdAt: new Date().toISOString()
+    };
+    PN_DYNAMIC_CODES.push(newEntry);
+    if (!savePNDynamicCodes()) {
+      PN_DYNAMIC_CODES.pop();
+      return;
+    }
+    pnGeneratedCodeValue.textContent = code;
+    pnGeneratedCodeGrade.textContent = selected.grade;
+    pnGeneratedCodeBox.hidden = false;
+    renderPNGeneratedCodeList();
+    showToast("Nouveau code créé pour : " + selected.grade, false);
+  });
+  pnCopyGeneratedCodeBtn.addEventListener("click", () => {
+    if (pnGeneratedCodeValue.textContent)
+      copyPNCode(pnGeneratedCodeValue.textContent);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !pnCodeManager.hidden)
+      closePNCodeManager();
+  });
+}
+
+function initializePNAuth() {
+  initializePNCodeManager();
+  setPNApplicationLocked(true);
+  pnAuthGate.setAttribute("aria-hidden", "false");
+  pnAuthForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const profile = getPNProfileFromCode(pnAccessCode.value);
+    if (!profile) {
+      setPNAuthError("Code non reconnu. Vérifie le code transmis par ton responsable.");
+      pnAccessCode.focus();
+      return;
+    }
+    applyPNProfile(profile, true);
+    updatePanel();
+    showToast("Connexion établie — " + profile.grade, false);
+  });
+  pnAccessCode.addEventListener("input", () => {
+    if (pnAuthError.textContent) setPNAuthError("");
+    pnAccessCode.value = pnAccessCode.value.toUpperCase();
+  });
+  pnLogoutBtn.addEventListener("click", () => {
+    applyPNProfile(null, false);
+    showToast("Session déconnectée.", false);
+  });
+  pnAuthGate.addEventListener("keydown", event => {
+    if (event.key !== "Tab") return;
+    const items = [...pnAuthGate.querySelectorAll('input:not([disabled]),button:not([disabled])')]
+      .filter(node => node.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+  let savedCode = "";
+  try { savedCode = sessionStorage.getItem("imperivm-pn-session") || ""; } catch (err) {}
+  const restored = getPNProfileFromCode(savedCode);
+  applyPNProfile(restored, false);
+}
+
+/* =========================================================================
+   INITIALISATION
+   ========================================================================= */
+initializePNAuth();
+countAllEl.textContent = DATA.length;
+countContraEl.textContent = CONTRAVENTIONS.length;
+countDelitEl.textContent = DELITS.length;
+countCrimeEl.textContent = CRIMES.length;
+loadState();
+const restoredAge = calculateAgeFromDob($("suspectDob").value);
+if (restoredAge !== "") $("suspectAge").value = restoredAge;
+renderCatalog();
+updatePanel();
+
+</script>
+</body>
+</html>
