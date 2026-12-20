@@ -3,7 +3,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<meta name="theme-color" content="#000000"/>
 <title>CODE PÉNAL IMPERIVM — Bureau pénal</title>
 <meta content="Calculateur de peines du Code Pénal Imperivm : contraventions, délits et crimes, cumul des amendes, prison et garde à vue, génération de procès-verbal." name="description"/>
 <style>
@@ -2113,6 +2114,62 @@ body.pn-auth-locked { overflow: hidden !important; }
 .pn-admin-report-preview,.pn-admin-report-full { margin:9px 0; padding:9px; max-height:130px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:#c8d6e8; background:#080d15; border:1px solid rgba(100,140,190,.16); border-radius:7px; font:10px/1.5 var(--font-mono,monospace); }
 .pn-admin-report-details summary { color:#80baff; cursor:pointer; font-size:11px; }
 .pn-admin-report-full { max-height:260px; }
+
+
+/* OPTIMISATION MOBILE IMPERIVM — confort tactile et petits écrans */
+@media (max-width: 700px) {
+  html { min-width: 320px; scroll-padding-top: 12px; }
+  body { min-width: 320px; font-size: 14px; padding-bottom: env(safe-area-inset-bottom); }
+  button, .tab-btn, .mobile-open-btn, .btn-reset-all { touch-action: manipulation; }
+  .app-header { position: relative; padding-top: max(10px, env(safe-area-inset-top)); }
+  .header-inner { width: 100%; }
+  .brand { align-items: flex-start; }
+  .brand-copy { min-width: 0; }
+  .brand-title { line-height: 1.25; overflow-wrap: anywhere; }
+  .search-input { min-height: 46px; height: 46px; padding-right: 78px; font-size: 16px; }
+  .filter-bar { margin-right: -12px; padding-right: 12px; scroll-snap-type: x proximity; }
+  .tab-btn { min-height: 40px; scroll-snap-align: start; }
+  .main-container { width: 100%; padding: 12px 9px calc(105px + env(safe-area-inset-bottom)); }
+  .category-block { border-radius: 11px; }
+  .category-header { gap: 7px; }
+  .category-title { min-width: 0; letter-spacing: .08em; }
+  .category-meta { white-space: normal; text-align: right; }
+  .infraction-row { align-items: flex-start; min-height: 62px; padding: 11px 9px; }
+  .infraction-checkbox { margin-top: 2px; }
+  .infraction-main, .infraction-content { min-width: 0; }
+  .infraction-name { font-size: 12px; line-height: 1.4; }
+  .infraction-details, .infraction-meta { flex-wrap: wrap; row-gap: 4px; }
+  .dossier-panel { right: 6px; bottom: calc(67px + env(safe-area-inset-bottom)); left: 6px; width: auto; max-height: min(88dvh, 850px); border-radius: 16px; }
+  .dossier-panel .dossier-scroll { max-height: calc(min(88dvh, 850px) - 56px); padding-bottom: 18px; }
+  .dossier-header { position: sticky; top: 0; }
+  .field-input, .field-textarea, .facts-textarea, select { font-size: 16px !important; }
+  .field-input { min-height: 42px; height: auto; }
+  .field-textarea, .facts-textarea { min-height: 100px; }
+  .btn-copy-pv, .primary-btn, .btn-primary { min-height: 48px; font-size: 12px; }
+  .mobile-dossier-bar { right: 7px; bottom: max(7px, env(safe-area-inset-bottom)); left: 7px; min-height: 58px; grid-template-columns: minmax(0,1fr) auto; gap: 7px; padding: 7px 8px; }
+  .mobile-totals { min-width: 0; justify-content: space-between; gap: 5px; font-size: 7px; }
+  .mobile-totals strong { font-size: 10px; }
+  .mobile-open-btn { min-height: 42px; padding: 0 12px; white-space: nowrap; }
+  .toast { right: 9px; bottom: calc(76px + env(safe-area-inset-bottom)); left: 9px; max-width: none; text-align: center; }
+  .pn-code-manager-overlay { padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); }
+  .pn-code-manager-panel { width: 100%; max-height: 92dvh; border-radius: 14px; }
+  .pn-admin-report-list { max-height: 46dvh; }
+  .pn-admin-report-preview, .pn-admin-report-full { font-size: 11px; line-height: 1.55; }
+}
+@media (max-width: 390px) {
+  .brand-title { font-size: 14px; }
+  .brand-sub { font-size: 9px; }
+  .mobile-totals { gap: 3px; }
+  .mobile-totals span { min-width: 0; }
+  .mobile-totals strong { font-size: 9px; }
+  .mobile-open-btn { padding: 0 9px; font-size: 9px; }
+  .infraction-row { gap: 7px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .infraction-row:hover, .tab-btn:hover, .btn-copy-pv:hover { transform: none; }
+  .infraction-row, .tab-btn, .mobile-open-btn, .btn-copy-pv { -webkit-tap-highlight-color: transparent; }
+}
+
 </style>
 </head>
 <body>
