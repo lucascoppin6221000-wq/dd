@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" name="viewport"/>
+<meta name="theme-color" content="#020a22"/>
+<meta name="color-scheme" content="dark"/>
+<title>CODE PÉNAL IMPERIVM — Bureau pénal</title>
+<meta content="Calculateur de peines du Code Pénal Imperivm : contraventions, délits et crimes, cumul des amendes, prison et garde à vue, génération de procès-verbal." name="description"/>
+<link rel="icon" href="assets/favicon.png"/>
+<link rel="preload" href="assets/outfit.ttf" as="font" type="font/ttf" crossorigin=""/>
+<link rel="stylesheet" href="css/imperivm.css"/>
+<link rel="stylesheet" href="css/imperivm-motion.css"/>
+</head>
+<body>
+<div class="world" aria-hidden="true"><div class="sky"></div><div class="shade"></div><div class="soft-loop"></div><canvas id="space"></canvas><div class="candles"><div><i></i><i></i></div><div><i></i><i></i></div></div><canvas id="dust"></canvas></div>
+<div class="lights" aria-hidden="true"></div>
+<div aria-describedby="pnAuthDescription" aria-labelledby="pnAuthTitle" aria-modal="true" class="pn-auth-gate" id="pnAuthGate" role="dialog">
+<div class="pn-auth-backdrop"></div>
+<section class="pn-auth-card">
+<div class="pn-auth-topline"></div>
+<div class="pn-auth-brand">
+<div aria-hidden="true" class="pn-auth-emblem">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.55" viewbox="0 0 24 24">
+<path d="M12 3v15M7 21h10M9 21h6M5 7h14"></path>
+<path d="m8 7-3 7h6L8 7Zm8 0-3 7h6l-3-7Z"></path>
+<path d="M2 14c0 1.7 1.3 3 3 3s3-1.3 3-3M16 14c0 1.7 1.3 3 3 3s3-1.3 3-3"></path>
+</svg>
+</div>
+<div class="pn-auth-brand-text">
+<span class="pn-auth-kicker">POLICE NATIONALE · IMPERIVM</span>
+<h1 id="pnAuthTitle">Identification de service</h1>
+<p id="pnAuthDescription">Accès au bureau pénal réservé aux personnels habilités.</p>
+</div>
+</div>
+<form class="pn-auth-form" id="pnAuthForm" novalidate="">
+<label for="pnAccessCode">Code personnel</label>
+<div class="pn-auth-input-row">
+<input aria-describedby="pnAuthError" autocapitalize="characters" autocomplete="off" id="pnAccessCode" maxlength="12" name="accessCode" placeholder="EX. PN-1001" required="" spellcheck="false" type="text"/>
+<button class="pn-auth-submit" type="submit">
+<span>Se connecter</span>
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+</button>
+</div>
+<p aria-live="polite" class="pn-auth-error" id="pnAuthError" role="alert"></p>
+</form>
+<div class="pn-auth-divider"><span>GRADES RECONNUS</span></div>
+<div class="pn-auth-rank-groups">
+<section class="pn-auth-rank-group">
+<h2><i class="pn-rank-indicator blue"></i>Maîtrise et application</h2>
+<p>Gardien de la paix stagiaire · Gardien de la paix · Sous-brigadier de police · Brigadier · Brigadier-chef · Brigadier-major</p>
+</section>
+<section class="pn-auth-rank-group">
+<h2><i class="pn-rank-indicator blue-light"></i>Commandement et encadrement</h2>
+<p>Élève lieutenant de police · Lieutenant stagiaire · Lieutenant · Capitaine · Commandant</p>
+</section>
+<section class="pn-auth-rank-group">
+<h2><i class="pn-rank-indicator red"></i>Conception et direction</h2>
+<p>Commissaire de police · Commissaire principal · Commissaire divisionnaire · Contrôleur général · Inspecteur général · Directeur des services actifs</p>
+</section>
+</div>
+<div class="pn-auth-footer"><span class="pn-auth-footer-dot"></span>Chaque code correspond à un grade précis.</div>
+</section>
+</div>
+<div aria-atomic="true" aria-live="polite" class="pn-welcome" hidden="" id="pnWelcome" role="status">
+<section class="pn-welcome-card">
+<div class="pn-welcome-topline"></div>
+<div aria-hidden="true" class="pn-welcome-emblem">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M12 3 5 6v6c0 4.4 2.9 7.7 7 9 4.1-1.3 7-4.6 7-9V6l-7-3Z"></path><path d="m9 12 2.2 2.2L15.2 10"></path></svg>
+</div>
+<span class="pn-welcome-kicker">POLICE NATIONALE · IMPERIVM</span>
+<h2 class="pn-welcome-title" id="pnWelcomeTitle">Bienvenue</h2>
+<p class="pn-welcome-sub" id="pnWelcomeSub">Bureau pénal</p>
+<span class="pn-welcome-hint">Cliquez pour accéder au bureau</span>
+</section>
+</div>
+<div class="pn-code-manager" hidden="" id="pnCodeManager">
+<div class="pn-code-manager-backdrop" id="pnCodeManagerBackdrop"></div>
+<section aria-labelledby="pnCodeManagerTitle" aria-modal="true" class="pn-code-manager-card" role="dialog">
+<div class="pn-code-manager-topline"></div>
+<header class="pn-code-manager-heading">
+<div>
+<span class="pn-auth-kicker">IMPERIVM · HABILITATIONS</span>
+<h2 id="pnCodeManagerTitle">Gestion des codes d’accès</h2>
+<p id="pnCodeManagerDescription">Génération réservée aux cinq grades les plus élevés et à l’administration. Le nom et prénom saisis personnalisent l’accueil du titulaire.</p>
+</div>
+<button aria-label="Fermer" class="pn-code-manager-close" id="pnCloseCodeManagerBtn" type="button">×</button>
+</header>
+<div class="pn-code-manager-generator">
+<div class="pn-code-manager-field">
+<label for="pnCodeHolderName">Nom et prénom du titulaire</label>
+<input autocomplete="off" id="pnCodeHolderName" maxlength="60" name="holderName" placeholder="Ex : Camille DUPONT" spellcheck="false" type="text"/>
+</div>
+<label for="pnCodeRankSelect">Grade attribué au nouveau code</label>
+<div class="pn-code-manager-controls">
+<select id="pnCodeRankSelect"></select>
+<button class="pn-auth-submit" id="pnGenerateCodeBtn" type="button">
+<span>Générer un code</span>
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
+</button>
+</div>
+<p class="pn-code-manager-hint">Chaque code est unique et donne accès au grade sélectionné. À la connexion, le titulaire est accueilli par « Bienvenue, Nom Prénom ».</p>
+<div class="pn-generated-code" hidden="" id="pnGeneratedCodeBox">
+<div>
+<small>NOUVEAU CODE GÉNÉRÉ</small>
+<strong id="pnGeneratedCodeValue"></strong>
+<span id="pnGeneratedCodeGrade"></span>
+</div>
+<button id="pnCopyGeneratedCodeBtn" type="button">Copier</button>
+</div>
+</div>
+<div class="pn-code-list-heading">
+<h3>Codes créés sur cet appareil</h3>
+<span id="pnGeneratedCodeCount">0</span>
+</div>
+<div class="pn-generated-code-list" id="pnGeneratedCodeList">
+<p class="pn-code-list-empty">Aucun code généré pour le moment.</p>
+</div>
+<section class="pn-admin-reports">
+  <div class="pn-code-list-heading">
+    <h3>Procès-verbaux archivés</h3>
+    <span id="pnReportCount">0</span>
+  </div>
+  <p class="pn-code-manager-hint">Historique des PV copiés depuis cet appareil.</p>
+  <div class="pn-admin-report-list" id="pnAdminReportList">
+    <p class="pn-code-list-empty">Aucun procès-verbal archivé.</p>
+  </div>
+</section>
+<footer class="pn-code-manager-footer">
+      Les codes créés sont enregistrés dans le stockage local de ce navigateur.
+    </footer>
+</section>
+</div>
+<header class="app-header">
+<div class="header-inner">
+<div class="brand">
+<div aria-hidden="true" class="brand-icon">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M12 3v15M7 21h10M9 21h6M5 7h14M8 7l-3 7h6L8 7Zm8 0-3 7h6l-3-7ZM5 14c0 1.7-1.3 3-3 3m6 0c0-1.7-1.3-3-3-3m10-0.1c0 1.7-1.3 3-3 3m6 0c0-1.7-1.3-3-3-3"></path>
+</svg>
+</div>
+<div>
+<div class="brand-title">
+                    CODE PÉNAL IMPERIVM
+                    <span class="brand-badge">Calculateur de Peines &amp; PV</span>
+</div>
+<div class="brand-sub">Cochez les infractions pour cumuler amendes, prison, GAV et générer un procès-verbal aéré</div>
+<div class="pn-session-line" hidden="" id="pnSessionLine">
+<span aria-hidden="true" class="pn-session-led"></span>
+<span class="pn-session-copy"><strong id="pnSessionName">Agent connecté</strong><small><span id="pnSessionRank">Police nationale</span><span aria-hidden="true" id="pnSessionSep" hidden=""> · </span><span id="pnSessionCorps">Police nationale</span></small></span>
+<button class="pn-code-manager-open" hidden="" id="pnOpenCodeManagerBtn" type="button">Gestion des codes</button>
+<button class="pn-logout-btn" id="pnLogoutBtn" title="Fermer la session" type="button">Déconnexion</button>
+</div>
+</div>
+</div>
+<div class="header-tools">
+<div class="search-wrap">
+<span aria-hidden="true" class="search-icon">
+<svg fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><circle cx="11" cy="11" r="6"></circle><path d="m16 16 4 4"></path></svg>
+</span>
+<input aria-keyshortcuts="/ Control+K" aria-label="Rechercher une infraction" autocomplete="off" class="search-input" id="searchInput" placeholder="Rechercher une infraction, un numéro ou un article…" spellcheck="false" type="text"/>
+<span aria-hidden="true" class="search-hint">/ · Ctrl K</span>
+<button aria-label="Effacer la recherche" class="clear-search" id="clearSearchBtn" title="Effacer la recherche" type="button">✕</button>
+</div>
+
+<button id="paint" type="button" title="Couleur du site" aria-label="Couleur du site" aria-haspopup="dialog" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5 16.7 3.8a2.5 2.5 0 0 1 3.5 3.5L7.5 20 3 21zM14 6.5 17.5 10M4 16.5 7.5 20"></path></svg></button>
+</div>
+
+</div>
+<div aria-label="Filtres par catégorie" class="filter-bar" id="filterBar" role="tablist">
+<button aria-selected="true" class="tab-btn active" data-filter="all" role="tab" type="button">Tout <span class="tab-count" id="countAll">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="contravention" role="tab" type="button">I. Contraventions <span class="tab-count" id="countContra">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="delit" role="tab" type="button">II. Délits <span class="tab-count" id="countDelit">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="crime" role="tab" type="button">III. Crimes <span class="tab-count" id="countCrime">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="selected" role="tab" type="button">Sélectionnés <span class="tab-count" id="countSelected">0</span></button>
+</div>
+</header>
+<main class="main-container">
+<section aria-label="Catalogue des infractions" class="catalog-section" id="catalogContainer"></section>
+<aside aria-label="Dossier et procès-verbal" class="dossier-panel" id="dossierPanel">
+<button aria-label="Fermer le panneau dossier" class="dossier-grab" id="dossierGrab" type="button"><span aria-hidden="true"></span></button>
+<div class="dossier-header">
+<div class="dossier-title-group">
+<span aria-hidden="true" class="pulse-dot"></span>
+<h2 class="dossier-title">Dossier &amp; Procès-Verbal</h2>
+</div>
+<div class="dossier-actions">
+<span class="chef-counter" id="chefCounterBadge">0 chef</span>
+<button class="btn-reset-all" id="resetDossierBtn" title="Réinitialiser l'identité, les faits et les infractions" type="button">Nouveau dossier</button>
+</div>
+</div>
+<div class="dossier-scroll">
+<div class="totals-grid" id="totalsGrid">
+<div class="total-card">
+<span class="total-label">Amende totale</span>
+<span class="total-value val-fine" id="totalFineDisplay">0 €</span>
+<span class="total-hint">Cumul des amendes</span>
+</div>
+<div class="total-card">
+<span class="total-label">Peine de prison</span>
+<span class="total-value val-prison" id="totalPrisonDisplay">0 jour</span>
+<span class="total-hint" id="totalPrisonHint">Cumul en jours</span>
+</div>
+<div class="total-card">
+<span class="total-label">GAV max (non cumul)</span>
+<span class="total-value val-gav" id="maxGavDisplay">0 h</span>
+<span class="total-hint">Mesure d’enquête</span>
+</div>
+<div class="total-card total-rights" id="rightsTotalCard">
+<span class="total-label">Droits art. 63-1</span>
+<span class="total-value val-rights" id="rightsScoreDisplay">0 / 6</span>
+<span class="total-hint">Garanties notifiées</span>
+</div>
+</div>
+<nav aria-label="Accès rapide aux sections du dossier" class="pv-section-nav" id="pvSectionNav">
+<button data-section="sectionDossier" type="button"><span>1</span>Dossier</button>
+<button data-section="sectionIdentity" type="button"><span>2</span>Identité</button>
+<button data-section="sectionChrono" type="button"><span>3</span>Chrono</button>
+<button data-section="sectionRights" type="button"><span>4</span>Droits</button>
+<button data-section="sectionFacts" type="button"><span>5</span>Faits</button>
+<button data-section="sectionChefs" type="button"><span>6</span>Chefs</button>
+<button data-section="sectionAgent" type="button"><span>7</span>Agent</button>
+<button data-section="sectionExports" type="button"><span>8</span>Exports</button>
+<button data-section="sectionHistory" type="button"><span>9</span>Historique</button>
+</nav>
+<div class="measures-box" id="measuresBox">
+<div class="sub-box-title blue">
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="14"><path d="M12 3 2.8 20h18.4L12 3Z"></path><path d="M12 9v5M12 17v.01"></path></svg>
+                    Mesures complémentaires applicables
+                </div>
+<ul class="measures-list" id="measuresList"></ul>
+</div>
+
+<details class="pv-section" id="sectionDossier" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">1</span>
+<span class="pv-section-name">Identifiants de dossier</span>
+<span class="pv-section-meta" id="pvNumberBadge">PV-…</span>
+</summary>
+<div class="pv-section-body form-grid">
+<div class="col-span-2">
+<label class="field-label" for="pvNumber">N° Procédure / PV</label>
+<div class="field-with-action">
+<input autocomplete="off" class="field-input field-mono" id="pvNumber" maxlength="40" placeholder="PV-YYYYMMDD-XXXX" spellcheck="false" type="text"/>
+<button aria-label="Régénérer le numéro de procédure" class="field-action-btn" id="regeneratePvNumberBtn" title="Régénérer le numéro" type="button">
+<svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewbox="0 0 24 24" width="16"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"></path></svg>
+</button>
+</div>
+</div>
+<div>
+<label class="field-label" for="incidentPlace">Lieu des faits</label>
+<input autocomplete="off" class="field-input" id="incidentPlace" placeholder="Ex : Avenue de la République" type="text"/>
+</div>
+<div>
+<label class="field-label" for="vehicleInvolved">Véhicule impliqué</label>
+<input autocomplete="off" class="field-input" id="vehicleInvolved" placeholder="Ex : Sultan RS — Plaque 12ABC34" type="text"/>
+</div>
+<div class="col-span-2">
+<label class="field-label" for="controlFile">Contrôle / Fichier</label>
+<input autocomplete="off" class="field-input" id="controlFile" placeholder="Ex : Contrôle routier — Fichier RP-2048" type="text"/>
+</div>
+</div>
+</details>
+
+<details class="pv-section" id="sectionIdentity" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">2</span>
+<span class="pv-section-name">Identité du mis en cause</span>
+<span class="pv-section-meta" id="identityBadge">—</span>
+</summary>
+<div class="pv-section-body form-grid">
+<div class="col-span-2">
+<label class="field-label" for="suspectName">Nom &amp; Prénom</label>
+<input autocomplete="off" class="field-input" id="suspectName" placeholder="Ex : DUPONT Jean" type="text"/>
+</div>
+<div>
+<label class="field-label" for="suspectSex">Sexe</label>
+<select class="field-input field-select" id="suspectSex">
+<option value="">Non renseigné</option>
+<option value="Homme">Homme</option>
+<option value="Femme">Femme</option>
+<option value="Autre">Autre</option>
+</select>
+</div>
+<div>
+<label class="field-label" for="suspectDob">Date de naissance</label>
+<input class="field-input" id="suspectDob" type="date"/>
+</div>
+<div>
+<label class="field-label" for="suspectAge">Âge (auto / modifiable)</label>
+<input class="field-input" id="suspectAge" max="130" min="0" placeholder="Auto ou manuel" type="number"/>
+</div>
+<div>
+<label class="field-label" for="suspectNationality">Nationalité</label>
+<input autocomplete="off" class="field-input" id="suspectNationality" placeholder="Ex : Française" type="text"/>
+</div>
+<div>
+<label class="field-label" for="suspectJob">Métier / Profession</label>
+<input autocomplete="off" class="field-input" id="suspectJob" placeholder="Ex : Mécanicien" type="text"/>
+</div>
+<div>
+<label class="field-label" for="suspectAddress">Adresse</label>
+<input autocomplete="off" class="field-input" id="suspectAddress" placeholder="Ex : 14 Avenue de la République" type="text"/>
+</div>
+</div>
+</details>
+
+<details class="pv-section" id="sectionChrono" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">3</span>
+<span class="pv-section-name">Chronologie d’interpellation</span>
+<span class="pv-section-meta" id="chronoBadge">—</span>
+</summary>
+<div class="pv-section-body chrono-list">
+<div class="chrono-row">
+<label class="field-label" for="interpellationAt">Interpellation</label>
+<div class="chrono-control">
+<input class="field-input" id="interpellationAt" type="datetime-local"/>
+<button class="btn-now" data-now-target="interpellationAt" type="button">Maintenant</button>
+</div>
+</div>
+<div class="chrono-row">
+<label class="field-label" for="gavStartAt">Début GAV</label>
+<div class="chrono-control">
+<input class="field-input" id="gavStartAt" type="datetime-local"/>
+<button class="btn-now" data-now-target="gavStartAt" type="button">Maintenant</button>
+</div>
+</div>
+<div class="chrono-row chrono-row-auto">
+<span class="field-label">Fin GAV max (auto)</span>
+<div class="chrono-auto" id="finGavAuto" aria-live="polite">—</div>
+</div>
+<div class="chrono-row">
+<label class="field-label" for="medicalExamAt">Examen médical</label>
+<div class="chrono-control">
+<input class="field-input" id="medicalExamAt" type="datetime-local"/>
+<button class="btn-now" data-now-target="medicalExamAt" type="button">Maintenant</button>
+</div>
+</div>
+<div class="chrono-row">
+<label class="field-label" for="auditionAt">Audition</label>
+<div class="chrono-control">
+<input class="field-input" id="auditionAt" type="datetime-local"/>
+<button class="btn-now" data-now-target="auditionAt" type="button">Maintenant</button>
+</div>
+</div>
+<div class="chrono-row">
+<label class="field-label" for="defermentAt">Déferrement</label>
+<div class="chrono-control">
+<input class="field-input" id="defermentAt" type="datetime-local"/>
+<button class="btn-now" data-now-target="defermentAt" type="button">Maintenant</button>
+</div>
+</div>
+</div>
+</details>
+
+<details class="pv-section" id="sectionRights" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">4</span>
+<span class="pv-section-name">Procédure &amp; garanties légales</span>
+<span class="pv-section-meta" id="rightsSectionBadge">0 / 6</span>
+</summary>
+<div class="pv-section-body">
+<div class="form-grid">
+<div>
+<label class="field-label" for="rightsNotified">Droits notifiés ?</label>
+<select class="field-input field-select" id="rightsNotified">
+<option value="Non">Non</option>
+<option value="Oui">Oui</option>
+</select>
+</div>
+<div>
+<label class="field-label" for="rightsNotifiedAt">Moment / Heure</label>
+<input autocomplete="off" class="field-input" id="rightsNotifiedAt" placeholder="Ex : 15:49" type="text"/>
+</div>
+<div>
+<label class="field-label" for="prosecutorNotified">Procureur prévenu ?</label>
+<select class="field-input field-select" id="prosecutorNotified">
+<option value="Non">Non</option>
+<option value="Oui">Oui</option>
+</select>
+</div>
+<div>
+<label class="field-label" for="prosecutorDetails">Précisions Parquet</label>
+<input autocomplete="off" class="field-input" id="prosecutorDetails" placeholder="Ex : Prolongation accordée" type="text"/>
+</div>
+</div>
+<div class="rights-head">
+<span class="rights-head-title">Droits notifiés (art. 63-1)</span>
+<strong class="rights-head-score" id="rightsChecklistScore">0 / 6</strong>
+</div>
+<div class="rights-checklist" id="rightsChecklist">
+<label class="rights-check"><input data-right-index="0" type="checkbox"/><span>Droit d’être informé de la nature et de la qualification des faits reprochés</span></label>
+<label class="rights-check"><input data-right-index="1" type="checkbox"/><span>Droit de se faire assister par un avocat</span></label>
+<label class="rights-check"><input data-right-index="2" type="checkbox"/><span>Droit de faire prévenir un proche ou son employeur</span></label>
+<label class="rights-check"><input data-right-index="3" type="checkbox"/><span>Droit de se faire examiner par un médecin</span></label>
+<label class="rights-check"><input data-right-index="4" type="checkbox"/><span>Droit de connaître la durée maximale de la garde à vue et ses prolongations</span></label>
+<label class="rights-check"><input data-right-index="5" type="checkbox"/><span>Droit de garder le silence et de ne pas s’auto-incriminer</span></label>
+</div>
+</div>
+</details>
+
+<details class="pv-section" id="sectionFacts" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">5</span>
+<span class="pv-section-name">Description des faits</span>
+<span class="pv-section-meta" id="factsBadge">0 car.</span>
+</summary>
+<div class="pv-section-body">
+<textarea class="facts-textarea" id="factsDescription" placeholder="Rédigez le rapport des faits : déroulement, contexte de l'interpellation, constatations et éléments saisis…"></textarea>
+<div class="facts-meta"><span>Éléments factuels et observations</span><span id="factsCharCount">0 caractère</span></div>
+</div>
+</details>
+
+<details class="pv-section" id="sectionChefs" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">6</span>
+<span class="pv-section-name">Chefs retenus</span>
+<span class="pv-section-meta" id="selectedChefsBadge">0</span>
+</summary>
+<div class="pv-section-body">
+<div class="sub-box-header">
+<span class="sub-box-title slate">
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="14"><path d="M7 3h10v18H7z"></path><path d="M10 7h4M10 11h4M10 15h4"></path></svg>
+                        Chefs d'infraction retenus
+                    </span>
+<button id="uncheckAllBtn" type="button">Tout décocher</button>
+</div>
+<div class="selected-chefs-list" id="selectedChefsList">
+<div class="empty-chefs">Aucune infraction cochée. Cliquez sur une ligne à gauche pour l'ajouter.</div>
+</div>
+</div>
+</details>
+
+<details class="pv-section" id="sectionAgent" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">7</span>
+<span class="pv-section-name">Agent rédacteur &amp; signature</span>
+<span class="pv-section-meta" id="agentBadge">Non signée</span>
+</summary>
+<div class="pv-section-body">
+<div class="form-grid">
+<div>
+<label class="field-label" for="officerName">Grade &amp; Nom</label>
+<input autocomplete="off" class="field-input" id="officerName" placeholder="Ex : Brigadier-chef DUPONT" type="text"/>
+</div>
+<div>
+<label class="field-label" for="agentUnit">Matricule / Unité</label>
+<input autocomplete="off" class="field-input" id="agentUnit" placeholder="Ex : Matricule 114 — Unité 12" type="text"/>
+</div>
+</div>
+<div class="signature-wrap">
+<div class="signature-head">
+<span class="field-label">Signature de l’agent</span>
+<button class="btn-clear-signature" id="clearSignatureBtn" type="button">Effacer</button>
+</div>
+<canvas aria-label="Zone de signature de l’agent" class="signature-pad" id="signaturePad"></canvas>
+<div class="signature-status" id="signatureStatus">Signature : Non signée</div>
+</div>
+</div>
+</details>
+
+<details class="pv-section" id="sectionExports" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">8</span>
+<span class="pv-section-name">Exports PV</span>
+<span class="pv-section-meta">PDF · Word · TXT</span>
+</summary>
+<div class="pv-section-body pv-exports-body">
+<button class="btn-copy-pv" id="copyPvBtn" type="button">
+<svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="16"><rect height="12" rx="2" width="11" x="8" y="8"></rect><path d="M16 8V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"></path></svg>
+<span>Copier le Procès-Verbal complet</span>
+</button>
+<div aria-label="Exporter le procès-verbal" class="pv-export-bar" role="group">
+<span class="pv-export-label">Exporter</span>
+<button class="btn-export" id="exportPdfBtn" title="Télécharger le procès-verbal en PDF" type="button">
+<svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="13"><path d="M12 3v12M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                            PDF
+                        </button>
+<button class="btn-export" id="exportDocxBtn" title="Télécharger le procès-verbal en Word" type="button">
+<svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="13"><path d="M12 3v12M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                            Word
+                        </button>
+<button class="btn-export" id="exportTxtBtn" title="Télécharger le procès-verbal en texte" type="button">
+<svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="13"><path d="M12 3v12M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                            TXT
+                        </button>
+</div>
+<details class="pv-preview-details" open="">
+<summary class="pv-preview-summary">
+                        Aperçu du PV
+                        <span aria-label="Mode d'affichage du PV" class="pv-view-tabs" role="group">
+<button class="pv-view-btn active" data-pv-mode="document" type="button">Document</button>
+<button class="pv-view-btn" data-pv-mode="raw" type="button">Texte brut</button>
+</span>
+</summary>
+<div aria-label="Aperçu du procès-verbal" class="pv-preview-content pv-document rendered" id="pvPreviewContent" role="document"></div>
+</details>
+</div>
+</details>
+
+<details class="pv-section" id="sectionHistory" open="">
+<summary class="pv-section-summary">
+<span class="pv-section-step">9</span>
+<span class="pv-section-name">Historique &amp; JSON</span>
+<span class="pv-section-meta" id="pvHistoryCount">0</span>
+</summary>
+<div class="pv-section-body">
+<div class="history-actions">
+<button class="pv-history-action is-primary" id="archiveDossierBtn" type="button">Archiver</button>
+<button class="pv-history-action" id="exportJsonBtn" type="button">Export</button>
+<button class="pv-history-action" id="importJsonBtn" type="button">Import</button>
+<input accept=".json,application/json" hidden="" id="importJsonInput" type="file"/>
+</div>
+<div class="pv-compare-box" hidden="" id="pvCompareBox" role="region" aria-live="polite"></div>
+<div class="pv-history-list" id="pvHistoryList">
+<p class="pn-code-list-empty">Aucun dossier archivé.</p>
+</div>
+</div>
+</details>
+
+<div class="rules-box">
+<strong>RÈGLES D’APPLICATION</strong>
+<ul>
+<li>Une personne ne reçoit pas automatiquement la peine maximale.</li>
+<li>Les sanctions peuvent être cumulées.</li>
+<li>Les circonstances aggravantes peuvent augmenter la sanction.</li>
+<li>La garde à vue est une mesure d’enquête et non une peine de prison.</li>
+</ul>
+</div>
+</div>
+</aside>
+</main>
+<button aria-label="Fermer le panneau dossier" class="dossier-backdrop" id="dossierBackdrop" tabindex="-1" type="button"></button>
+<div aria-label="Récapitulatif du dossier" class="mobile-dossier-bar">
+<div class="mobile-totals">
+<span>Amende <strong id="mobileFine">0 €</strong></span>
+<span class="m-prison">Prison <strong id="mobilePrison">0 j</strong></span>
+<span class="m-gav">GAV <strong id="mobileGav">0 h</strong></span>
+</div>
+<button aria-controls="dossierPanel" aria-expanded="false" class="mobile-open-btn" id="openDossierBtn" type="button">Ouvrir</button>
+<div aria-hidden="true" class="mobile-bar-progress"><i id="mobileProgressFill"></i></div>
+</div>
+<div aria-live="polite" class="toast" id="toastBox" role="status"></div>
+
+<dialog id="panel" aria-labelledby="heading">
+<div class="panel-top"><h2 id="heading">Couleur du site</h2><button id="close" type="button" aria-label="Fermer">×</button></div>
+<div class="palette" role="group" aria-label="Couleurs"></div>
+<label for="hue">Teinte personnalisée</label><input id="hue" type="range" min="0" max="359" value="215"/>
+<button id="resetColor" type="button">Revenir au bleu Police</button>
+</dialog>
+<script src="js/imperivm.js" defer></script>
+<script src="js/imperivm-ambient.js" defer></script>
+<script src="js/imperivm-motion.js" defer></script>
+</body>
+</html>

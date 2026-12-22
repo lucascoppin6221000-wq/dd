@@ -1,0 +1,4799 @@
+"use strict";
+const CONTRAVENTIONS = [
+    ["01", "Klaxon abusif", "R416-1", 250],
+    ["02", "Changement de direction sans clignotant", "R412-10", 250],
+    ["03", "Non-respect des distances de sécurité", "R412-12", 250],
+    ["04", "Dépassement dangereux", "R414-4", 350],
+    ["05", "Circulation en sens interdit", "R412-28", 450],
+    ["06", "Non-respect d’un stop", "R415-6", 300],
+    ["07", "Non-respect d’un feu rouge", "R412-30", 400],
+    ["08", "Stationnement gênant", "R417-10", 100],
+    ["09", "Stationnement très gênant", "R417-11", 250],
+    ["10", "Défaut d’éclairage", "R416-11", 150],
+    ["11", "Non-port de la ceinture", "R412-1", 200],
+    ["12", "Téléphone au volant", "R412-6-1", 250],
+    ["13", "Excès de vitesse inférieur à 20 km/h", "R413-14", 150],
+    ["14", "Excès de vitesse de 20 à 49 km/h", "R413-14", 400],
+    ["15", "Circulation sur un trottoir", "R412-7", 250],
+    ["16", "Non-respect d’une priorité", "R415-5", 350],
+    ["17", "Non-port du casque à moto", "R431-1", 300],
+    ["18", "Défaut de gants à moto", "R431-1-2", 150],
+    ["19", "Plaque d’immatriculation illisible", "R317-8", 200],
+    ["20", "Défaut de présentation d’un document obligatoire", "Selon le document", 100],
+    ["21", "Véhicule avec équipement non conforme", "Selon l’équipement", 250],
+    ["22", "Tapage nocturne", "R623-2", 200],
+    ["23", "Bruit excessif de voisinage", "R1336-5 CSP", 150],
+    ["24", "Dégradation légère d’un bien", "R635-1", 400],
+    ["25", "Dépôt sauvage de déchets", "R632-1", 250],
+    ["26", "Jet de détritus sur la voie publique", "R634-2", 100],
+    ["27", "Divagation d’un animal dangereux", "R622-2", 350],
+    ["28", "Excitation d’un animal dangereux", "R623-3", 300],
+    ["29", "Ivresse publique et manifeste", "L3341-1 CSP", 250],
+    ["30", "Uriner sur la voie publique", "Arrêté local", 100],
+    ["31", "Dégradation légère du mobilier urbain", "R635-1", 750],
+    ["32", "Non-respect d’une règle de sécurité publique", "Selon les faits", 400],
+    ["33", "Intrusion dans une zone temporairement interdite", "Selon les faits", 450],
+    ["34", "Non-respect d’un arrêté municipal", "R610-5", 250],
+    ["35", "Occupation irrégulière de la voie publique", "Arrêté local", 250],
+    ["36", "Mendicité agressive sans violence", "Selon les faits", 200],
+    ["37", "Véhicule excessivement bruyant", "R318-3", 600],
+    ["38", "Défaut de contrôle technique", "R323-1", 400],
+    ["39", "Absence de gilet de sécurité obligatoire", "R416-19", 150],
+    ["40", "Absence de triangle de présignalisation", "R416-19", 100],
+    ["41", "Stationnement hors emplacement autorisé", "R417-1", 350],
+    ["42", "Arrêt dangereux", "R417-9", 600],
+    ["43", "Circulation sur une voie réservée", "Selon la voie", 350],
+    ["44", "Non-respect d’une signalisation routière", "R411-25", 200],
+    ["45", "Transport dangereux d’un passager", "Selon les faits", 450],
+    ["46", "Non-respect des règles de circulation d’un deux-roues", "Selon les faits", 450],
+    ["47", "Passager sans ceinture", "R412-1", 250],
+    ["48", "Utilisation abusive des avertisseurs sonores", "R416-1", 100],
+    ["49", "Stationnement sur un emplacement interdit", "R417-1", 350],
+    ["50", "Dégradation légère d’une clôture", "R635-1", 500],
+    ["51", "Bruit gênant causé par un véhicule", "R318-3", 350],
+    ["52", "Non-respect des limitations propres à une zone", "R413-14", 250],
+    ["53", "Non-respect d’une ligne continue", "R412-19", 500],
+    ["54", "Circulation sur une bande d’arrêt d’urgence sans motif", "R412-8", 800],
+    ["55", "Arrêt sur un passage piéton", "R417-11", 350],
+    ["56", "Stationnement sur un trottoir", "R417-11", 350],
+    ["57", "Stationnement sur une piste cyclable", "R417-11", 200],
+    ["58", "Défaut de maîtrise du véhicule", "R413-17", 850],
+    ["59", "Non-respect des règles de dépassement d’un cycliste", "R414-4", 250],
+    ["60", "Défaut de dispositif réfléchissant obligatoire", "Selon le véhicule", 250],
+    ["61", "Non-respect d’une interdiction de tourner", "R412-28", 450],
+    ["62", "Non-respect d’une obligation de tourner", "Signalisation applicable", 250],
+    ["63", "Circulation sur une voie de bus", "Selon la signalisation", 350],
+    ["64", "Usage abusif des feux de route", "R416-6", 200],
+    ["65", "Défaut de clignotants fonctionnels", "R313-14", 400],
+    ["66", "Pneumatiques manifestement dangereux", "R314-1", 350],
+    ["67", "Rétroviseur obligatoire manquant", "R316-6", 250],
+    ["68", "Non-respect d’une zone de rencontre", "R110-2", 250],
+    ["69", "Non-respect d’une zone piétonne", "R412-7", 300],
+    ["70", "Non-respect d’une priorité aux piétons", "R415-11", 450],
+    ["71", "Non-respect d’une signalisation temporaire de travaux", "R411-25", 300],
+    ["72", "Dégradation légère d’un panneau de signalisation", "R635-1", 350],
+    ["73", "Jet d’objet depuis un véhicule", "Selon les faits", 250],
+    ["74", "Transport d’un chargement mal arrimé", "R312-19", 300],
+    ["75", "Dépassement non autorisé par la droite", "R414-6", 400],
+    ["76", "Circulation à cheval sur deux voies sans nécessité", "R412-9", 250],
+    ["77", "Non-respect d’une obligation de céder le passage", "R415-5", 450],
+    ["78", "Non-respect d’une interdiction d’accès", "R411-25", 250],
+    ["79", "Usage abusif des feux antibrouillard", "R416-7", 100],
+    ["80", "Défaut de signalement d’un changement de direction", "R412-10", 150],
+    ["81", "Circulation avec une portière mal fermée", "Selon les faits", 300],
+    ["82", "Dépôt d’encombrants sur la voie publique", "R632-1", 250],
+    ["83", "Nourrissage interdit d’animaux en lieu public", "Arrêté local", 500],
+    ["84", "Dégradation légère d’un espace vert", "R635-1", 350],
+    ["85", "Non-respect d’une interdiction de baignade", "Arrêté local", 400],
+    ["86", "Non-respect d’une interdiction d’accès à un parc", "Arrêté local", 350],
+    ["87", "Consommation interdite dans une zone réglementée", "Arrêté local", 300],
+    ["88", "Affichage sauvage", "R581-85 Code de l’environnement", 200],
+    ["89", "Dégradation légère d’un abribus", "R635-1", 850],
+    ["90", "Dégradation légère d’un banc public", "R635-1", 500],
+    ["91", "Trouble mineur à la tranquillité publique", "Selon les faits", 350],
+    ["92", "Non-respect d’une consigne de sécurité municipale", "Arrêté local", 400],
+    ["93", "Non-respect d’une interdiction de fumer", "R3512-2 CSP", 400],
+    ["94", "Dégradation légère d’un équipement public", "R635-1", 600],
+    ["95", "Utilisation non autorisée d’un espace public réglementé", "Arrêté local", 200],
+    ["96", "Stationnement sur une place réservée sans autorisation", "R417-11", 400],
+    ["98", "Chargement dépassant les limites autorisées", "R312-2", 500],
+    ["99", "Utilisation abusive d’un avertisseur lumineux", "Selon le véhicule", 200],
+    ["100", "Non-respect d’une interdiction temporaire de circulation", "R411-25", 700],
+    ["101", "Non-respect d’une consigne de stationnement lors d’un événement", "Arrêté local", 350],
+    ["102", "Vitesse excessive eu égard aux circonstances", "R413-17", 750]
+];
+const M_IMMO = "Immobilisation du véhicule, mise en fourrière possible et saisie judiciaire selon les circonstances.";
+const M_IMMO2 = "Immobilisation immédiate, mise en fourrière et saisie judiciaire possible.";
+const M_IMMO3 = "Immobilisation immédiate, mise en fourrière, saisie judiciaire et confiscation possible.";
+const M_FUITE = "Immobilisation, mise en fourrière et saisie judiciaire possible pour les besoins de l’enquête.";
+const M_SIMPLE = "Immobilisation, mise en fourrière et saisie judiciaire possible.";
+const M_CONFISC = "Immobilisation, mise en fourrière, saisie judiciaire et confiscation possible.";
+const M_VITESSE = "Immobilisation, saisie judiciaire possible. Confiscation possible selon les conditions légales.";
+// [num, titre, article, amende, gav (null = aucune), prison (null = aucune), mesure, peineNonPrécisée, condition?, saisie?]
+const DELITS = [
+    ["01", "Vol simple", "311-3", 4000, 24, 0, null, false],
+    ["02", "Vol aggravé", "311-4", 8500, 24, 0, null, false],
+    ["03", "Vol avec effraction", "311-4", 7800, 24, 3, null, false],
+    ["04", "Recel de biens volés", "321-1", 5600, 24, 2, null, false],
+    ["05", "Escroquerie", "313-1", 5000, 24, 2, null, false],
+    ["06", "Abus de confiance", "314-1", 4500, 24, 2, null, false],
+    ["07", "Faux et usage de faux", "441-1", 4800, 24, 3, null, false],
+    ["08", "Usurpation d’identité", "226-4-1", 4800, 24, 2, null, false],
+    ["09", "Usurpation de fonction", "433-12", 8000, 24, 3, null, false],
+    ["10", "Port illégal d’un uniforme officiel", "433-15", 6800, 24, 1, null, false],
+    ["11", "Outrage à agent public", "433-5", 3800, 24, 1, null, false],
+    ["12", "Rébellion", "433-6", 5800, 24, 2, null, false],
+    ["13", "Menaces de mort", "222-17", 6500, 24, 3, null, false],
+    ["14", "Harcèlement", "222-33-2-2", 5600, 24, 2, null, false],
+    ["15", "Violences volontaires avec ITT", "222-11 et suivants", 6000, 24, 3, null, false],
+    ["16", "Violences sur agent public", "222-12", 8800, 24, 4, null, false],
+    ["17", "Menaces contre un agent public", "433-3", 5800, 24, 3, null, false],
+    ["18", "Violation de domicile", "226-4", 4000, 24, 2, null, false],
+    ["19", "Dégradation volontaire importante", "322-1", 9000, 24, 3, null, false],
+    ["20", "Destruction d’un véhicule", "322-1", 9000, 24, 4, null, false],
+    ["21", "Trafic de stupéfiants", "222-37", 18000, 24, 5, null, false],
+    ["22", "Usage de stupéfiants", "L3421-1 CSP", 1200, null, null, null, false],
+    ["23", "Détention de stupéfiants", "222-37", 5800, 24, 3, null, false],
+    ["24", "Conduite sans permis", "L221-2", 5000, 24, 2, M_IMMO, false],
+    ["25", "Conduite sans assurance", "L324-2", 3000, 24, 1, M_IMMO, false],
+    ["26", "Conduite sous alcool délictuel", "L234-1", 4500, 24, 3, M_IMMO2, false],
+    ["27", "Conduite après usage de stupéfiants", "L235-1", 4500, 24, 3, M_IMMO3, false],
+    ["28", "Refus d’obtempérer", "L233-1", 9800, 24, 4, M_IMMO3, false],
+    ["29", "Délit de fuite après accident", "434-10", 6800, 24, 4, M_FUITE, false],
+    ["30", "Conduite malgré suspension du permis", "L224-16", 6400, 24, 3, M_SIMPLE, false],
+    ["31", "Mise en danger délibérée d’autrui", "223-1", 8900, 24, 3, null, false],
+    ["32", "Non-assistance à personne en danger", "223-6", 5600, 24, 2, null, false],
+    ["33", "Entrave à une intervention de secours", "Selon les faits", 5800, 24, 2, null, false],
+    ["34", "Port illégal d’une arme", "Selon la catégorie", 10000, 24, 4, null, false],
+    ["35", "Détention illégale d’une arme", "Selon la catégorie", 11000, 24, 4, null, false],
+    ["36", "Fabrication de faux documents", "441-1", 8000, 24, 4, null, false],
+    ["37", "Corruption active", "433-1", 8900, 24, 5, null, false],
+    ["38", "Corruption passive", "432-11", 9700, 24, 5, null, false],
+    ["39", "Favoritisme", "432-14", 4200, 24, 4, null, false],
+    ["40", "Détournement de biens publics", "432-15", 5250, 24, 5, null, false],
+    ["41", "Atteinte à l’intimité de la vie privée", "226-1", 5200, 24, 2, null, false],
+    ["42", "Diffusion non autorisée d’images intimes", "226-2-1", 4800, 24, 4, null, false],
+    ["43", "Organisation de jeux d’argent illégaux", "Selon les faits", 6500, 24, 3, null, false],
+    ["44", "Travail dissimulé", "L8221-1", 11500, 24, 4, null, false],
+    ["45", "Exploitation de la mendicité", "225-12-5", 6400, 24, 4, null, false],
+    ["46", "Proxénétisme", "225-5", 9600, 24, 5, null, false],
+    ["47", "Exhibition sexuelle", "222-32", 5000, 24, 1, null, false],
+    ["48", "Chantage", "312-10", 4900, 24, 3, null, false],
+    ["49", "Extorsion", "312-1", 6000, 24, 4, null, false],
+    ["50", "Association de malfaiteurs en vue d’un délit", "450-1", 5800, 24, 4, null, false],
+    ["51", "Menaces avec arme", "222-17 et 222-18", 7800, 24, 4, null, false],
+    ["52", "Violences en réunion", "222-12", 5000, 24, 4, null, false],
+    ["53", "Séquestration", "224-1", 11500, 24, 5, null, false],
+    ["54", "Dégradation d’un véhicule de police", "322-1", 9800, 24, 4, null, false],
+    ["55", "Entrave à une enquête", "Selon les faits", 5700, 24, 3, null, false],
+    ["56", "Faux témoignage devant une juridiction", "434-13", 6800, 24, 3, null, false],
+    ["57", "Subornation de témoin", "434-15", 8600, 24, 4, null, false],
+    ["58", "Accès frauduleux à un système informatique", "323-1", 4200, 24, 4, null, false],
+    ["59", "Escroquerie en bande organisée", "313-2", 10000, 24, 5, null, false],
+    ["60", "Transport de stupéfiants", "222-37", 15000, 24, 4, null, false],
+    ["61", "Revente de stupéfiants", "222-37", 12000, 24, 5, null, false],
+    ["62", "Détention d’une arme prohibée", "Selon la catégorie", 6800, 24, 4, null, false],
+    ["63", "Refus de se soumettre à certaines vérifications légales", "Selon le contrôle", 4500, 24, 2, null, false],
+    ["64", "Conduite dangereuse aggravée", "Selon les faits", 12000, 24, 3, M_IMMO2, false],
+    ["65", "Organisation d’un rodéo motorisé", "L236-1", 7800, 24, 4, M_CONFISC, false],
+    ["66", "Fausse alerte aux services de secours", "322-14", 5600, 24, 2, null, false],
+    ["67", "Destruction de preuves", "Selon les faits", 6700, 24, 3, null, false],
+    ["68", "Menace de commettre un crime contre une personne", "222-17", 5800, 24, 4, null, false],
+    ["69", "Aide à l’entrée ou au séjour irrégulier", "L823-1 CESEDA", 7900, 24, 4, null, false],
+    ["70", "Recel en bande organisée", "321-2", 8000, 24, 5, null, false],
+    ["71", "Excès de vitesse grave (50 km/h ou plus au-dessus de la limite)", "L413-1", 9800, 24, 2, M_VITESSE, false],
+    ["72", "Refus d’obtempérer aggravé", "L233-1-1", 13000, 24, 5, M_IMMO3, false],
+    ["72", "Trafic d’armes", "222-52", 16000, 24, 4, null, false],
+    ["73", "Transport illégal d’armes", "222-54", 11500, 24, 3, null, false],
+    ["74", "Blanchiment d’argent", "324-1", 30000, 24, 5, null, false],
+    ["75", "Vol avec violences sans ITT", "311-4", 8000, 24, 4, null, false],
+    ["76", "Cambriolage de domicile", "311-5", 6000, 24, 3, null, false],
+    ["77", "Vol de véhicule", "311-3", 9000, 24, 3, null, false],
+    ["78", "Vol de marchandises", "311-3", 3500, 24, 2, null, false],
+    ["79", "Recel de biens volés", "321-1", 6000, 24, 3, null, false],
+    ["80", "Détournement de fonds publics", "432-15", 28000, 24, 5, null, false],
+    ["81", "Association de malfaiteurs", "450-1", 18000, 24, 4, null, false],
+    ["82", "Vol de carburant", "311-3", 3000, 12, 1, null, false],
+    ["83", "Vol avec effraction", "311-5", 9000, 24, 4, null, false],
+    ["84", "Forçage d’un barrage de police", "L233-1", 20000, 24, 2, "Saisie du véhicule et immobilisation immédiate.", false],
+    ["85", "Détention illégale d’or", "321-1", 15000, null, null, null, false, "Possession de plus de 25 Gold Nuggets et de 2 Gold Bars.", "Totalité de l’or détenu."]
+];
+// [num, titre, article, amende, gav, prison]
+const CRIMES = [
+    ["01", "Meurtre", "221-1", 80000, 48, 5],
+    ["02", "Assassinat avec préméditation", "221-3", 95000, 48, 7],
+    ["03", "Meurtre sur agent public dans l’exercice de ses fonctions", "221-4", 70000, 48, 7],
+    ["04", "Empoisonnement", "221-5", 45000, 48, 6],
+    ["05", "Torture et actes de barbarie", "222-1", 50000, 48, 6],
+    ["08", "Enlèvement et séquestration aggravés", "224-1", 60000, 48, 5],
+    ["09", "Enlèvement avec demande de rançon", "224-1", 65000, 48, 7],
+    ["10", "Vol avec arme", "311-8", 45000, 48, 4],
+    ["11", "Vol en bande organisée avec arme", "311-9", 55000, 48, 6],
+    ["12", "Vol ayant entraîné la mort", "311-10", 55000, 48, 7],
+    ["13", "Trafic de stupéfiants en bande organisée", "222-34", 65000, 48, 7],
+    ["14", "Direction d’un réseau de trafic de stupéfiants", "222-34", 100000, 48, 7],
+    ["15", "Destruction volontaire par incendie aggravée", "322-6", 70000, 48, 5],
+    ["16", "Destruction d’un bâtiment par explosif", "322-6", 80000, 48, 6],
+    ["17", "Attentat ayant entraîné la mort", "421-3", 120000, 48, 7],
+    ["18", "Participation à une entreprise terroriste criminelle", "421-2-1", 80000, 48, 7],
+    ["19", "Prise d’otage aggravée", "224-2", 65000, 48, 7],
+    ["20", "Séquestration ayant entraîné la mort", "224-2", 75000, 48, 7],
+    ["21", "Violences ayant entraîné la mort sans intention de la donner", "222-7", 48000, 48, 6],
+    ["22", "Violences ayant entraîné une infirmité permanente", "222-9", 45000, 48, 5],
+    ["23", "Violences aggravées ayant entraîné une mutilation", "222-10", 40000, 48, 6],
+    ["24", "Violences mortelles sur agent public", "222-8", 80000, 48, 7],
+    ["25", "Proxénétisme aggravé en bande organisée", "225-7", 50000, 48, 5],
+    ["26", "Traite des êtres humains aggravée", "225-4-2", 45000, 48, 6],
+    ["27", "Réduction en esclavage", "224-1 A", 75000, 48, 7],
+    ["28", "Piraterie aérienne ou maritime", "224-6", 65000, 48, 6],
+    ["29", "Association de malfaiteurs en vue de préparer un crime", "450-1", 55000, 48, 4],
+    ["30", "Tentative de meurtre", "221-1", 45000, 48, 5],
+    ["31", "Tentative d’assassinat", "221-3", 45000, 48, 6],
+    ["32", "Tentative d’enlèvement aggravé", "224-1", 35000, 48, 5],
+    ["33", "Tentative de vol avec arme", "311-8", 30000, 48, 3],
+    ["35", "Incendie volontaire ayant exposé des personnes à un danger", "322-6", 45000, 48, 6],
+    ["36", "Destruction volontaire ayant entraîné la mort", "322-6", 110000, 48, 7],
+    ["37", "Enlèvement d’un agent public", "224-1", 85000, 48, 7],
+    ["38", "Séquestration avec actes de torture", "222-1 et 224-1", 60000, 48, 7],
+    ["39", "Violences ayant entraîné une infirmité permanente sur agent public", "222-10", 55000, 48, 7],
+    ["40", "Meurtre commis en bande organisée", "221-4", 60000, 48, 7],
+    ["41", "Assassinat commis en bande organisée", "221-3", 60000, 48, 7],
+    ["42", "Empoisonnement de plusieurs personnes", "221-5", 75000, 48, 7],
+    ["43", "Torture ayant entraîné la mort", "222-2", 75000, 48, 7],
+    ["46", "Vol avec arme ayant entraîné des blessures graves", "311-8", 40000, 48, 6],
+    ["47", "Vol avec arme ayant entraîné une infirmité permanente", "311-10", 45000, 48, 7],
+    ["48", "Destruction par incendie ayant entraîné la mort", "322-6", 100000, 48, 7],
+    ["49", "Attaque terroriste ayant entraîné des blessures graves", "421-3", 75000, 48, 7],
+    ["50", "Crime organisé ayant entraîné la mort d’une personne", "Selon les faits", 80000, 48, 7],
+    ["51", "Vol à main armée", "311-8", 35000, 24, 5],
+    ["52", "Braquage de supérette", "311-8", 30000, 24, 3],
+    ["53", "Braquage de station-service", "311-8", 28000, 24, 4],
+    ["54", "Braquage de bijouterie", "311-8", 60000, 24, 6],
+    ["55", "Braquage de banque", "311-8", 95000, 24, 7],
+    ["56", "Braquage de fourgon blindé", "311-8", 55000, 24, 8],
+    ["57", "Braquage d’armurerie", "311-8", 30000, 24, 7]
+];
+const DATA = [
+    ...CONTRAVENTIONS.map((r, i) => ({
+        id: "contra_" + i, category: "contravention",
+        num: r[0], title: r[1], article: r[2], fine: r[3],
+        gav: 0, prison: 0, measure: null, unspecified: false, condition: null, seizure: null
+    })),
+    ...DELITS.map((r, i) => ({
+        id: "delit_" + i, category: "delit",
+        num: r[0], title: r[1], article: r[2], fine: r[3],
+        gav: r[4] ?? 0, prison: r[5] ?? 0, measure: r[6], unspecified: r[7],
+        condition: r[8] ?? null, seizure: r[9] ?? null
+    })),
+    ...CRIMES.map((r, i) => ({
+        id: "crime_" + i, category: "crime",
+        num: r[0], title: r[1], article: r[2], fine: r[3],
+        gav: r[4] ?? 0, prison: r[5] ?? 0, measure: null, unspecified: false, condition: null, seizure: null
+    }))
+];
+const DATA_BY_ID = new Map(DATA.map(item => [item.id, item]));
+/* Index de recherche normalisé, calculé une seule fois pour les 239 infractions. */
+const SEARCH_HAYSTACKS = new Map();
+DATA.forEach(item => {
+    SEARCH_HAYSTACKS.set(item.id, normalizeText(item.num + " " + item.title + " " + item.article + " " + (item.measure || "") + " " + (item.condition || "") + " " + (item.seizure || "")));
+});
+/* Cache de normalisation caractère par caractère (accents → lettres simples). */
+const NORMALIZED_CHARS = new Map();
+let activeSearchTokens = [];
+const CATEGORY_META = {
+    contravention: { label: "I. Contraventions", pill: "Contravention", css: "cat-contravention" },
+    delit: { label: "II. Délits", pill: "Délit", css: "cat-delit" },
+    crime: { label: "III. Crimes", pill: "Crime", css: "cat-crime" }
+};
+/* =========================================================================
+   ETAT
+   ========================================================================= */
+const STORAGE_KEY = "imperivm_dossier_v1";
+const PV_HISTORY_KEY = "imperivm-pv-history-v1";
+const PV_HISTORY_LIMIT = 40;
+const state = {
+    filter: "all",
+    search: "",
+    selected: new Set()
+};
+const IDENTITY_FIELDS = [
+    "pvNumber", "incidentPlace", "vehicleInvolved", "controlFile",
+    "suspectName", "suspectSex", "suspectDob", "suspectAge", "suspectNationality", "suspectJob", "suspectAddress",
+    "interpellationAt", "gavStartAt", "medicalExamAt", "auditionAt", "defermentAt",
+    "rightsNotified", "rightsNotifiedAt", "prosecutorNotified", "prosecutorDetails",
+    "factsDescription", "officerName", "agentUnit"
+];
+const IDENTITY_DEFAULTS = {
+    suspectSex: "",
+    rightsNotified: "Non",
+    prosecutorNotified: "Non"
+};
+const RIGHTS_ART_63_1 = [
+    "Droit d’être informé de la nature et de la qualification des faits reprochés",
+    "Droit de se faire assister par un avocat",
+    "Droit de faire prévenir un proche ou son employeur",
+    "Droit de se faire examiner par un médecin",
+    "Droit de connaître la durée maximale de la garde à vue et ses prolongations",
+    "Droit de garder le silence et de ne pas s’auto-incriminer"
+];
+/* =========================================================================
+   DOM
+   ========================================================================= */
+function $(id) {
+    const node = document.getElementById(id);
+    if (!node)
+        throw new Error("Élément introuvable : #" + id);
+    return node;
+}
+function requireElement(root, selector) {
+    const node = root.querySelector(selector);
+    if (!node)
+        throw new Error("Élément introuvable : " + selector);
+    return node;
+}
+function isFilter(value) {
+    return value === "all" || value === "contravention" || value === "delit" || value === "crime" || value === "selected";
+}
+const catalogContainer = $("catalogContainer");
+const searchInput = $("searchInput");
+const clearSearchBtn = $("clearSearchBtn");
+const filterBar = $("filterBar");
+const countAllEl = $("countAll");
+const countContraEl = $("countContra");
+const countDelitEl = $("countDelit");
+const countCrimeEl = $("countCrime");
+const countSelectedEl = $("countSelected");
+const chefCounterBadge = $("chefCounterBadge");
+const totalFineDisplay = $("totalFineDisplay");
+const totalPrisonDisplay = $("totalPrisonDisplay");
+const maxGavDisplay = $("maxGavDisplay");
+const measuresBox = $("measuresBox");
+const measuresList = $("measuresList");
+const selectedChefsList = $("selectedChefsList");
+const uncheckAllBtn = $("uncheckAllBtn");
+const resetDossierBtn = $("resetDossierBtn");
+const copyPvBtn = $("copyPvBtn");
+const copyPvLabel = requireElement(copyPvBtn, "span:last-child");
+const pvPreviewContent = $("pvPreviewContent");
+const toastBox = $("toastBox");
+const factsDescriptionInput = $("factsDescription");
+const factsCharCount = $("factsCharCount");
+const mobileFine = $("mobileFine");
+const mobilePrison = $("mobilePrison");
+const mobileGav = $("mobileGav");
+const totalsGrid = $("totalsGrid");
+const rightsTotalCard = $("rightsTotalCard");
+const rightsScoreDisplay = $("rightsScoreDisplay");
+const totalPrisonHint = $("totalPrisonHint");
+const pvNumberInput = $("pvNumber");
+const pvNumberBadge = $("pvNumberBadge");
+const identityBadge = $("identityBadge");
+const chronoBadge = $("chronoBadge");
+const finGavAuto = $("finGavAuto");
+const rightsSectionBadge = $("rightsSectionBadge");
+const rightsChecklistScore = $("rightsChecklistScore");
+const rightsChecklistEl = $("rightsChecklist");
+const rightsNotifiedSelect = $("rightsNotified");
+const rightsNotifiedAtInput = $("rightsNotifiedAt");
+const rightsCheckboxes = Array.from(rightsChecklistEl.querySelectorAll('input[type="checkbox"][data-right-index]'));
+const factsBadge = $("factsBadge");
+const selectedChefsBadge = $("selectedChefsBadge");
+const agentBadge = $("agentBadge");
+const signaturePad = $("signaturePad");
+const signatureStatus = $("signatureStatus");
+const clearSignatureBtn = $("clearSignatureBtn");
+const pvSectionNav = $("pvSectionNav");
+const pvHistoryList = $("pvHistoryList");
+const pvHistoryCount = $("pvHistoryCount");
+const pvCompareBox = $("pvCompareBox");
+const archiveDossierBtn = $("archiveDossierBtn");
+const exportJsonBtn = $("exportJsonBtn");
+const importJsonBtn = $("importJsonBtn");
+const importJsonInput = $("importJsonInput");
+const regeneratePvNumberBtn = $("regeneratePvNumberBtn");
+/* =========================================================================
+   UTILITAIRES
+   ========================================================================= */
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className)
+        node.className = className;
+    if (text !== undefined && text !== null)
+        node.textContent = String(text);
+    return node;
+}
+const NUMBER_FORMAT_FR = new Intl.NumberFormat("fr-FR");
+function formatCurrency(value) {
+    return NUMBER_FORMAT_FR.format(Number(value || 0)) + " €";
+}
+function plural(n, singular, pluralForm) {
+    return n > 1 ? pluralForm : singular;
+}
+function normalizeText(str) {
+    return String(str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+function calculateAgeFromDob(isoDate) {
+    if (!isoDate)
+        return "";
+    const birth = new Date(isoDate);
+    if (isNaN(birth.getTime()))
+        return "";
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate()))
+        age--;
+    return age >= 0 && age < 130 ? String(age) : "";
+}
+function formatDateFr(value) {
+    const raw = String(value || "").trim();
+    const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) {
+        const date = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+        if (date.getFullYear() === Number(iso[1]) && date.getMonth() === Number(iso[2]) - 1 && date.getDate() === Number(iso[3]))
+            return iso[3] + "/" + iso[2] + "/" + iso[1];
+    }
+    const fr = raw.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+    if (fr) {
+        const day = Number(fr[1]), month = Number(fr[2]), year = Number(fr[3]);
+        const date = new Date(year, month - 1, day);
+        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day)
+            return String(day).padStart(2, "0") + "/" + String(month).padStart(2, "0") + "/" + year;
+    }
+    return "";
+}
+function pad2(value) {
+    return String(value).padStart(2, "0");
+}
+function toLocalDateTimeValue(date) {
+    return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate()) + "T" + pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+}
+function parseLocalDateTime(value) {
+    const match = String(value || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+    if (!match)
+        return null;
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]));
+    return isNaN(date.getTime()) ? null : date;
+}
+function formatDateTimeFr(value) {
+    const date = parseLocalDateTime(value);
+    if (!date)
+        return "";
+    return pad2(date.getDate()) + "/" + pad2(date.getMonth() + 1) + "/" + date.getFullYear() + " " + pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+}
+function formatIsoDateTimeFr(value) {
+    const date = new Date(value);
+    if (isNaN(date.getTime()))
+        return "";
+    return pad2(date.getDate()) + "/" + pad2(date.getMonth() + 1) + "/" + date.getFullYear() + " " + pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+}
+function formatShortDateTimeFr(value) {
+    const date = parseLocalDateTime(value);
+    return date ? pad2(date.getDate()) + "/" + pad2(date.getMonth() + 1) + " " + pad2(date.getHours()) + ":" + pad2(date.getMinutes()) : "";
+}
+function currentTimeHm() {
+    const now = new Date();
+    return pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+}
+function generatePvNumber() {
+    const now = new Date();
+    const datePart = now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate());
+    let suffix = 1000 + Math.floor(Math.random() * 9000);
+    if (window.crypto && window.crypto.getRandomValues) {
+        const values = new Uint32Array(1);
+        window.crypto.getRandomValues(values);
+        suffix = 1000 + (values[0] % 9000);
+    }
+    return "PV-" + datePart + "-" + suffix;
+}
+function irlMinutesFromDays(days) {
+    /* Conversion IRL : 1 heure de prison = 1 minute dans la vie réelle. */
+    return Math.max(0, Math.round(Number(days || 0) * 24));
+}
+let toastTimer = null;
+function showToast(message, isError) {
+    toastBox.textContent = message;
+    toastBox.className = "toast" + (isError ? " error" : "") + " show";
+    if (toastTimer !== null)
+        clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+        toastBox.classList.remove("show");
+        toastTimer = null;
+    }, 2900);
+}
+const store = {
+    read() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+            return raw && typeof raw === "object" ? raw : null;
+        }
+        catch (e) {
+            return null;
+        }
+    },
+    write(payload) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        }
+        catch (e) { /* stockage indisponible : on ignore */ }
+    }
+};
+let identityNodes = null;
+function getIdentityNodes() {
+    if (!identityNodes)
+        identityNodes = IDENTITY_FIELDS.map(id => $(id));
+    return identityNodes;
+}
+function getIdentitySnapshot() {
+    const identity = {};
+    const nodes = getIdentityNodes();
+    IDENTITY_FIELDS.forEach((id, index) => { identity[id] = nodes[index].value; });
+    return identity;
+}
+/* Sauvegarde différée : pas d'écriture localStorage à chaque frappe. */
+let saveTimer = null;
+let lastSavedPayload = "";
+function writeStateNow() {
+    if (saveTimer !== null) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+    }
+    const payload = {
+        selected: [...state.selected],
+        identity: getIdentitySnapshot(),
+        rights: rightsCheckboxes.map(box => box.checked),
+        signature: cloneSignatureStrokes(signatureStrokes),
+        signatureAt
+    };
+    const serialized = JSON.stringify(payload);
+    if (serialized === lastSavedPayload)
+        return;
+    lastSavedPayload = serialized;
+    store.write(payload);
+}
+function saveState() {
+    if (saveTimer !== null)
+        clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(writeStateNow, 380);
+}
+function flushSaveState() {
+    if (saveTimer !== null)
+        writeStateNow();
+}
+function loadState() {
+    const saved = store.read();
+    if (!saved)
+        return;
+    if (Array.isArray(saved.selected)) {
+        saved.selected.forEach((id) => {
+            if (typeof id === "string" && DATA_BY_ID.has(id))
+                state.selected.add(id);
+        });
+    }
+    if (saved.identity && typeof saved.identity === "object") {
+        IDENTITY_FIELDS.forEach((id, index) => {
+            const value = saved.identity?.[id];
+            if (typeof value !== "string")
+                return;
+            const node = getIdentityNodes()[index];
+            if (node instanceof HTMLSelectElement) {
+                if (Array.from(node.options).some(option => option.value === value))
+                    node.value = value;
+            }
+            else {
+                node.value = value;
+            }
+        });
+    }
+    if (Array.isArray(saved.rights)) {
+        const rightsRaw = saved.rights;
+        rightsCheckboxes.forEach((box, index) => { box.checked = rightsRaw[index] === true; });
+    }
+    signatureStrokes = sanitizeSignatureStrokes(saved.signature);
+    signatureAt = typeof saved.signatureAt === "string" ? saved.signatureAt : "";
+    if (signatureStrokes.length && !signatureAt)
+        signatureAt = new Date().toISOString();
+    if (!signatureStrokes.length)
+        signatureAt = "";
+}
+/* =========================================================================
+   CATALOGUE
+   ========================================================================= */
+function getFilteredItems() {
+    const tokens = normalizeText(state.search.trim()).split(/\s+/).filter(Boolean);
+    activeSearchTokens = tokens;
+    const onlySelected = state.filter === "selected";
+    const category = state.filter === "contravention" || state.filter === "delit" || state.filter === "crime" ? state.filter : null;
+    return DATA.filter(item => {
+        if (onlySelected && !state.selected.has(item.id))
+            return false;
+        if (category && item.category !== category)
+            return false;
+        if (!tokens.length)
+            return true;
+        const haystack = SEARCH_HAYSTACKS.get(item.id) || "";
+        return tokens.every(token => haystack.includes(token));
+    });
+}
+function buildBadges(item) {
+    const wrap = el("div", "infraction-badges");
+    if (item.unspecified) {
+        wrap.appendChild(el("span", "badge badge-neutral", "Peine non précisée"));
+        return wrap;
+    }
+    wrap.appendChild(el("span", "badge badge-fine", "Amende : " + formatCurrency(item.fine)));
+    if (item.gav > 0)
+        wrap.appendChild(el("span", "badge badge-gav", "GAV : " + item.gav + " h"));
+    else if (item.category === "delit")
+        wrap.appendChild(el("span", "badge badge-neutral", "GAV : Aucune"));
+    if (item.prison > 0)
+        wrap.appendChild(el("span", "badge badge-prison", "Prison : " + item.prison + " j"));
+    else if (item.category === "delit")
+        wrap.appendChild(el("span", "badge badge-neutral", "Prison : Aucune"));
+    return wrap;
+}
+function normalizeChar(character) {
+    let normalized = NORMALIZED_CHARS.get(character);
+    if (normalized === undefined) {
+        normalized = normalizeText(character);
+        NORMALIZED_CHARS.set(character, normalized);
+    }
+    return normalized;
+}
+function appendHighlightedText(container, text) {
+    const tokens = activeSearchTokens;
+    if (!tokens.length) {
+        container.textContent = text;
+        return;
+    }
+    // Cas courant : le texte ne contient aucun terme recherché, aucun surlignage à calculer.
+    const quick = normalizeText(text);
+    if (!tokens.some(token => quick.includes(token))) {
+        container.textContent = text;
+        return;
+    }
+    // Mappe chaque caractère normalisé vers sa position d'origine pour garder
+    // un surlignage juste même lorsque le texte contient des accents.
+    let normalized = "";
+    const sourceMap = [];
+    for (let i = 0; i < text.length;) {
+        const codePoint = text.codePointAt(i);
+        if (codePoint === undefined)
+            break;
+        const character = String.fromCodePoint(codePoint);
+        const part = normalizeChar(character);
+        for (const normalizedCharacter of part) {
+            normalized += normalizedCharacter;
+            sourceMap.push({ start: i, end: i + character.length });
+        }
+        i += character.length;
+    }
+    const ranges = [];
+    tokens.forEach(token => {
+        let from = 0;
+        let index;
+        while ((index = normalized.indexOf(token, from)) !== -1) {
+            const first = sourceMap[index];
+            const last = sourceMap[index + token.length - 1];
+            if (first && last)
+                ranges.push({ start: first.start, end: last.end });
+            from = index + Math.max(1, token.length);
+        }
+    });
+    if (!ranges.length) {
+        container.textContent = text;
+        return;
+    }
+    ranges.sort((a, b) => a.start - b.start || a.end - b.end);
+    const merged = [];
+    ranges.forEach(range => {
+        const previous = merged[merged.length - 1];
+        if (previous && range.start <= previous.end)
+            previous.end = Math.max(previous.end, range.end);
+        else
+            merged.push({ ...range });
+    });
+    let cursor = 0;
+    merged.forEach(range => {
+        if (range.start > cursor)
+            container.appendChild(document.createTextNode(text.slice(cursor, range.start)));
+        container.appendChild(el("mark", "search-mark", text.slice(range.start, range.end)));
+        cursor = range.end;
+    });
+    if (cursor < text.length)
+        container.appendChild(document.createTextNode(text.slice(cursor)));
+}
+function buildRow(item) {
+    const row = el("label", "infraction-row" + (state.selected.has(item.id) ? " selected" : ""));
+    row.dataset.id = item.id;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "infraction-checkbox";
+    checkbox.dataset.id = item.id;
+    checkbox.checked = state.selected.has(item.id);
+    checkbox.setAttribute("aria-label", "Sélectionner " + item.title + ", article " + item.article);
+    row.appendChild(checkbox);
+    const body = el("div", "infraction-body");
+    const top = el("div", "infraction-top");
+    const name = el("div", "infraction-name");
+    name.appendChild(el("span", "infraction-num", item.num + " –"));
+    const titleNode = el("span", null);
+    appendHighlightedText(titleNode, item.title);
+    name.appendChild(titleNode);
+    top.appendChild(name);
+    top.appendChild(el("span", "cat-pill " + item.category, CATEGORY_META[item.category].pill));
+    body.appendChild(top);
+    const article = el("div", "infraction-article");
+    appendHighlightedText(article, "Article : " + item.article);
+    body.appendChild(article);
+    body.appendChild(buildBadges(item));
+    const appendInfoLine = (label, value) => {
+        const info = el("div", "infraction-measure");
+        info.appendChild(el("strong", null, label));
+        info.appendChild(document.createTextNode(value));
+        body.appendChild(info);
+    };
+    if (item.condition)
+        appendInfoLine("Infraction : ", item.condition);
+    if (item.measure)
+        appendInfoLine("Mesure : ", item.measure);
+    if (item.seizure)
+        appendInfoLine("Saisie : ", item.seizure);
+    row.appendChild(body);
+    return row;
+}
+const CATALOG_ORDER = ["contravention", "delit", "crime"];
+const CATEGORY_ICON_PARTS = {
+    contravention: ["M12 3 4 6v5c0 5 3.4 8.3 8 10 4.6-1.7 8-5 8-10V6l-8-3Z", "m8.5 12 2.2 2.2 4.8-4.8"],
+    delit: ["M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z", "M5 10.5v5L12 20l7-4.5v-5", "M12 12v8"],
+    crime: ["M12 3 2.8 20h18.4L12 3Z", "M12 9v4", "M12 16.5v.01"]
+};
+function renderCatalog() {
+    const filtered = getFilteredItems();
+    catalogContainer.replaceChildren();
+    /* Les rendus suivants (recherche, filtres, retrait d'un chef) sont instantanés :
+       plus de rejeu des 239 animations d'entrée à chaque frappe. */
+    catalogContainer.classList.add("is-settled");
+    if (filtered.length === 0) {
+        const empty = el("div", "empty-state");
+        empty.textContent = state.search.trim() || state.filter === "selected"
+            ? "Aucune infraction trouvée pour ce filtre ou cette recherche."
+            : "Aucune infraction disponible.";
+        catalogContainer.appendChild(empty);
+        return;
+    }
+    for (const key of CATALOG_ORDER) {
+        const items = filtered.filter(i => i.category === key);
+        if (items.length === 0)
+            continue;
+        const block = el("div", "category-block " + CATEGORY_META[key].css);
+        const header = el("div", "category-header");
+        const title = el("div", "category-title");
+        const iconWrap = el("span", "category-icon");
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("aria-hidden", "true");
+        CATEGORY_ICON_PARTS[key].forEach(d => {
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", d);
+            icon.appendChild(path);
+        });
+        iconWrap.appendChild(icon);
+        title.appendChild(iconWrap);
+        title.appendChild(el("span", null, CATEGORY_META[key].label));
+        header.appendChild(title);
+        header.appendChild(el("span", "category-meta", items.length + " " + plural(items.length, "infraction", "infractions")));
+        const list = el("div", "infraction-list");
+        items.forEach(item => {
+            list.appendChild(buildRow(item));
+        });
+        block.appendChild(header);
+        block.appendChild(list);
+        catalogContainer.appendChild(block);
+    }
+}
+/* =========================================================================
+   TOTAUX & PROCÈS-VERBAL
+   ========================================================================= */
+function readPvField(id, ignoredLabels = []) {
+    const value = $(id).value.trim();
+    const normalized = normalizeText(value).replace(/\s+/g, " ").trim();
+    if (!value || ignoredLabels.includes(normalized))
+        return "";
+    return value;
+}
+const PN_ACCESS_CODES = [
+    { code: "PN-1001", grade: "Gardien de la paix stagiaire", corps: "Corps de maîtrise et d’application" },
+    { code: "PN-1002", grade: "Gardien de la paix", corps: "Corps de maîtrise et d’application" },
+    { code: "PN-1003", grade: "Sous-brigadier de police", corps: "Corps de maîtrise et d’application" },
+    { code: "PN-1004", grade: "Brigadier", corps: "Corps de maîtrise et d’application" },
+    { code: "PN-1005", grade: "Brigadier-chef", corps: "Corps de maîtrise et d’application" },
+    { code: "PN-1006", grade: "Brigadier-major", corps: "Corps de maîtrise et d’application" },
+    { code: "PN-2001", grade: "Élève lieutenant de police", corps: "Corps de commandement et d’encadrement" },
+    { code: "PN-2002", grade: "Lieutenant stagiaire", corps: "Corps de commandement et d’encadrement" },
+    { code: "PN-2003", grade: "Lieutenant", corps: "Corps de commandement et d’encadrement" },
+    { code: "PN-2004", grade: "Capitaine", corps: "Corps de commandement et d’encadrement" },
+    { code: "PN-2005", grade: "Commandant", corps: "Corps de commandement et d’encadrement" },
+    { code: "PN-3001", grade: "Commissaire de police", corps: "Corps de conception et de direction" },
+    { code: "PN-3002", grade: "Commissaire principal", corps: "Corps de conception et de direction" },
+    { code: "PN-3003", grade: "Commissaire divisionnaire", corps: "Corps de conception et de direction" },
+    { code: "PN-3004", grade: "Contrôleur général", corps: "Corps de conception et de direction" },
+    { code: "PN-3005", grade: "Inspecteur général", corps: "Corps de conception et de direction" },
+    { code: "PN-3006", grade: "Directeur des services actifs", corps: "Corps de conception et de direction" }
+];
+// Les cinq derniers grades de la liste peuvent créer des codes.
+// L'administrateur (code maître 1252) dispose également de cette permission.
+const PN_ADMIN_CODE = "1252";
+const PN_CODE_MANAGER_GRADES = new Set([
+    "Commissaire principal",
+    "Commissaire divisionnaire",
+    "Contrôleur général",
+    "Inspecteur général",
+    "Directeur des services actifs"
+]);
+const PN_DYNAMIC_CODES_KEY = "imperivm-pn-generated-codes-v1";
+const PN_REPORTS_KEY = "imperivm-pn-pv-reports-v1";
+function isRecord(value) {
+    return !!value && typeof value === "object";
+}
+function isPNReport(item) {
+    return typeof item.id === "string" && typeof item.text === "string" && typeof item.createdAt === "string";
+}
+function isPNCodeEntry(item) {
+    return typeof item.code === "string" && typeof item.grade === "string" &&
+        typeof item.corps === "string" && /^PN-\d{6}$/.test(item.code) &&
+        (item.holderName === undefined || typeof item.holderName === "string");
+}
+const PN_HOLDER_NAME_MAX = 60;
+function normalizeHolderName(value) {
+    if (typeof value !== "string")
+        return "";
+    return value
+        .replace(/[\u0000-\u001f\u007f]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, PN_HOLDER_NAME_MAX)
+        .trim();
+}
+function getPNHolderName(profile) {
+    return profile ? normalizeHolderName(profile.holderName) : "";
+}
+/* Le titulaire doit être désigné par son nom ET son prénom (au moins deux mots). */
+function isFullHolderName(value) {
+    const name = normalizeHolderName(value);
+    const parts = name.split(" ").filter(part => /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(part));
+    return parts.length >= 2 && parts.every(part => part.length >= 2) && name.length >= 5;
+}
+function loadPNReports() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PN_REPORTS_KEY) || "[]");
+        if (!Array.isArray(saved))
+            return [];
+        return saved.filter((item) => isRecord(item) && isPNReport(item));
+    }
+    catch (error) {
+        return [];
+    }
+}
+let PN_REPORTS = loadPNReports();
+function savePNReports() {
+    try {
+        localStorage.setItem(PN_REPORTS_KEY, JSON.stringify(PN_REPORTS));
+        return true;
+    }
+    catch (error) {
+        showToast("Stockage indisponible : rapport non archivé sur cet appareil.", true);
+        return false;
+    }
+}
+function archivePNReport(reportText) {
+    if (!currentPNProfile || !reportText)
+        return false;
+    if (PN_REPORTS.some(report => report.text === reportText))
+        return false;
+    const entry = {
+        id: "PV-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        text: reportText,
+        createdAt: new Date().toISOString(),
+        createdByCode: currentPNProfile.code,
+        createdByGrade: currentPNProfile.grade
+    };
+    PN_REPORTS.push(entry);
+    if (!savePNReports()) {
+        PN_REPORTS.pop();
+        return false;
+    }
+    return true;
+}
+function loadPNDynamicCodes() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PN_DYNAMIC_CODES_KEY) || "[]");
+        if (!Array.isArray(saved))
+            return [];
+        return saved.filter((item) => isRecord(item) && isPNCodeEntry(item));
+    }
+    catch (error) {
+        return [];
+    }
+}
+let PN_DYNAMIC_CODES = loadPNDynamicCodes();
+let currentPNProfile = null;
+let pvViewMode = "document";
+let lastTotalsSignature = null;
+let lastSelectionSignature = null;
+let lastPvSignature = null;
+let previewTimer = null;
+let signatureStrokes = [];
+let signatureAt = "";
+let activeSignatureStroke = null;
+let activeSignaturePointer = null;
+let signatureResizeTimer = null;
+let signatureContext = null;
+const SIGNATURE_MAX_STROKES = 80;
+const SIGNATURE_MAX_POINTS = 600;
+function sanitizeSignatureStrokes(value) {
+    if (!Array.isArray(value))
+        return [];
+    const strokes = [];
+    for (const rawStroke of value.slice(0, SIGNATURE_MAX_STROKES)) {
+        if (!Array.isArray(rawStroke))
+            continue;
+        const stroke = [];
+        for (const rawPoint of rawStroke.slice(0, SIGNATURE_MAX_POINTS)) {
+            if (!Array.isArray(rawPoint) || rawPoint.length < 2)
+                continue;
+            const x = Number(rawPoint[0]), y = Number(rawPoint[1]);
+            if (!Number.isFinite(x) || !Number.isFinite(y))
+                continue;
+            stroke.push([Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))]);
+        }
+        if (stroke.length)
+            strokes.push(stroke);
+    }
+    return strokes;
+}
+function cloneSignatureStrokes(strokes) {
+    return strokes.map(stroke => stroke.map(point => [point[0], point[1]]));
+}
+function hasSignature() {
+    return signatureStrokes.length > 0;
+}
+function isSignatureSigned() {
+    return hasSignature() && !!signatureAt && !isNaN(new Date(signatureAt).getTime());
+}
+function getSignatureDateLabel() {
+    return isSignatureSigned() ? formatIsoDateTimeFr(signatureAt) : "";
+}
+function drawSignatureStroke(ctx, stroke, width, height, color, lineWidth) {
+    if (!stroke.length)
+        return;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const points = stroke.map(point => [point[0] * width, point[1] * height]);
+    if (points.length === 1) {
+        ctx.beginPath();
+        ctx.arc(points[0][0], points[0][1], lineWidth * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length - 1; i++) {
+        const midX = (points[i][0] + points[i + 1][0]) / 2;
+        const midY = (points[i][1] + points[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(points[i][0], points[i][1], midX, midY);
+    }
+    const last = points[points.length - 1];
+    ctx.lineTo(last[0], last[1]);
+    ctx.stroke();
+}
+function redrawSignaturePad() {
+    const rect = signaturePad.getBoundingClientRect();
+    const width = Math.round(rect.width), height = Math.round(rect.height);
+    if (width < 10 || height < 10)
+        return;
+    const ratio = Math.max(1, window.devicePixelRatio || 1);
+    signaturePad.width = Math.round(width * ratio);
+    signaturePad.height = Math.round(height * ratio);
+    const ctx = signaturePad.getContext("2d");
+    if (!ctx)
+        return;
+    signatureContext = ctx;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.strokeStyle = "rgba(150,185,255,.2)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(18, height - 26);
+    ctx.lineTo(width - 18, height - 26);
+    ctx.stroke();
+    ctx.restore();
+    const lineWidth = Math.max(2.2, Math.min(4, width / 170));
+    signatureStrokes.forEach(stroke => drawSignatureStroke(ctx, stroke, width, height, "#eaf3ff", lineWidth));
+}
+function renderSignatureDataUrl() {
+    if (!hasSignature())
+        return "";
+    const offscreen = document.createElement("canvas");
+    offscreen.width = 640;
+    offscreen.height = 200;
+    const ctx = offscreen.getContext("2d");
+    if (!ctx)
+        return "";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 640, 200);
+    signatureStrokes.forEach(stroke => drawSignatureStroke(ctx, stroke, 640, 200, "#0e2a52", 6));
+    return offscreen.toDataURL("image/jpeg", 0.86);
+}
+function signatureDataUrlToBytes(dataUrl) {
+    const base64 = dataUrl.split(",")[1];
+    if (!base64)
+        return null;
+    try {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++)
+            bytes[i] = binary.charCodeAt(i);
+        return bytes;
+    }
+    catch (error) {
+        return null;
+    }
+}
+function signatureDataUrlToBinary(dataUrl) {
+    const base64 = dataUrl.split(",")[1];
+    if (!base64)
+        return "";
+    try {
+        return atob(base64);
+    }
+    catch (error) {
+        return "";
+    }
+}
+function updateSignatureMeta() {
+    const signed = isSignatureSigned();
+    const dateLabel = getSignatureDateLabel();
+    setNodeText(signatureStatus, signed ? "Signature : Signée (" + dateLabel + ")" : "Signature : Non signée");
+    signatureStatus.classList.toggle("is-signed", signed);
+    signaturePad.classList.toggle("is-signed", signed);
+    clearSignatureBtn.disabled = !hasSignature();
+    setNodeText(agentBadge, signed ? "Signée" : "Non signée");
+    agentBadge.classList.toggle("is-signed", signed);
+}
+function signaturePointFromEvent(event) {
+    const rect = signaturePad.getBoundingClientRect();
+    const x = rect.width ? (event.clientX - rect.left) / rect.width : 0;
+    const y = rect.height ? (event.clientY - rect.top) / rect.height : 0;
+    return [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))];
+}
+function initSignaturePad() {
+    signaturePad.addEventListener("pointerdown", event => {
+        if (event.pointerType === "mouse" && event.button !== 0)
+            return;
+        event.preventDefault();
+        if (signatureStrokes.length >= SIGNATURE_MAX_STROKES) {
+            showToast("Signature saturée : effacez-la pour recommencer.", true);
+            return;
+        }
+        const stroke = [signaturePointFromEvent(event)];
+        signatureStrokes.push(stroke);
+        activeSignatureStroke = stroke;
+        activeSignaturePointer = event.pointerId;
+        if (!signatureAt)
+            signatureAt = new Date().toISOString();
+        try {
+            signaturePad.setPointerCapture(event.pointerId);
+        }
+        catch (error) { /* pointeur déjà relâché */ }
+        redrawSignaturePad();
+        updateSignatureMeta();
+    });
+    signaturePad.addEventListener("pointermove", event => {
+        if (activeSignaturePointer !== event.pointerId || !activeSignatureStroke)
+            return;
+        event.preventDefault();
+        const stroke = activeSignatureStroke;
+        const samples = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [event];
+        let changed = false;
+        for (const sample of samples.length ? samples : [event]) {
+            if (stroke.length >= SIGNATURE_MAX_POINTS)
+                break;
+            const point = signaturePointFromEvent(sample);
+            const prev = stroke[stroke.length - 1];
+            const dx = (point[0] - prev[0]) * signaturePad.clientWidth;
+            const dy = (point[1] - prev[1]) * signaturePad.clientHeight;
+            if (Math.hypot(dx, dy) >= 1.1) {
+                stroke.push(point);
+                changed = true;
+            }
+        }
+        if (changed)
+            redrawSignaturePad();
+    });
+    const finishStroke = (event) => {
+        if (activeSignaturePointer !== event.pointerId)
+            return;
+        activeSignaturePointer = null;
+        activeSignatureStroke = null;
+        try {
+            signaturePad.releasePointerCapture(event.pointerId);
+        }
+        catch (error) { /* déjà relâché */ }
+        redrawSignaturePad();
+        updateSignatureMeta();
+        saveState();
+        schedulePvPreview();
+    };
+    signaturePad.addEventListener("pointerup", finishStroke);
+    signaturePad.addEventListener("pointercancel", finishStroke);
+    clearSignatureBtn.addEventListener("click", () => {
+        if (!hasSignature() && !signatureAt)
+            return;
+        signatureStrokes = [];
+        signatureAt = "";
+        activeSignatureStroke = null;
+        activeSignaturePointer = null;
+        redrawSignaturePad();
+        updateSignatureMeta();
+        saveState();
+        schedulePvPreview();
+        showToast("Signature effacée.", false);
+    });
+    if (typeof ResizeObserver === "function") {
+        const observer = new ResizeObserver(() => {
+            if (signatureResizeTimer !== null)
+                window.clearTimeout(signatureResizeTimer);
+            signatureResizeTimer = window.setTimeout(() => {
+                signatureResizeTimer = null;
+                redrawSignaturePad();
+            }, 60);
+        });
+        observer.observe(signaturePad);
+    }
+    window.addEventListener("resize", () => {
+        if (signatureResizeTimer !== null)
+            window.clearTimeout(signatureResizeTimer);
+        signatureResizeTimer = window.setTimeout(() => {
+            signatureResizeTimer = null;
+            redrawSignaturePad();
+        }, 160);
+    });
+    redrawSignaturePad();
+    updateSignatureMeta();
+}
+const PV_FIELD_LABELS = {
+    pvNumber: "N° Procédure / PV",
+    incidentPlace: "Lieu des faits",
+    vehicleInvolved: "Véhicule impliqué",
+    controlFile: "Contrôle / Fichier",
+    suspectName: "Nom & Prénom",
+    suspectSex: "Sexe",
+    suspectDob: "Date de naissance",
+    suspectAge: "Âge",
+    suspectNationality: "Nationalité",
+    suspectJob: "Métier / Profession",
+    suspectAddress: "Adresse",
+    interpellationAt: "Interpellation",
+    gavStartAt: "Début GAV",
+    medicalExamAt: "Examen médical",
+    auditionAt: "Audition",
+    defermentAt: "Déferrement",
+    rightsNotified: "Droits notifiés ?",
+    rightsNotifiedAt: "Moment / Heure",
+    prosecutorNotified: "Procureur prévenu ?",
+    prosecutorDetails: "Précisions Parquet",
+    factsDescription: "Description des faits",
+    officerName: "Grade & Nom",
+    agentUnit: "Matricule / Unité"
+};
+const PV_DATETIME_FIELDS = new Set([
+    "interpellationAt", "gavStartAt", "medicalExamAt", "auditionAt", "defermentAt"
+]);
+function createPvHistoryId() {
+    return "pv-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+}
+function snapshotFromCurrentState() {
+    return {
+        identity: getIdentitySnapshot(),
+        selected: [...state.selected].filter(id => DATA_BY_ID.has(id)),
+        rights: rightsCheckboxes.map(box => box.checked),
+        signature: cloneSignatureStrokes(signatureStrokes),
+        signatureAt
+    };
+}
+function computeSnapshotStats(snapshot) {
+    let totalFine = 0, totalPrison = 0, maxGav = 0;
+    for (const id of snapshot.selected) {
+        const item = DATA_BY_ID.get(id);
+        if (!item)
+            continue;
+        totalFine += item.fine || 0;
+        totalPrison += item.prison || 0;
+        if ((item.gav || 0) > maxGav)
+            maxGav = item.gav;
+    }
+    const rightsCount = snapshot.rights.reduce((count, checked) => count + (checked ? 1 : 0), 0);
+    return { totalFine, totalPrison, maxGav, rightsCount };
+}
+function sanitizeSnapshot(value) {
+    if (!isRecord(value))
+        return null;
+    const identity = {};
+    const identitySource = isRecord(value.identity) ? value.identity : {};
+    IDENTITY_FIELDS.forEach(id => {
+        const raw = identitySource[id];
+        if (typeof raw === "string")
+            identity[id] = raw.slice(0, 12000);
+    });
+    const selected = Array.isArray(value.selected)
+        ? Array.from(new Set(value.selected.filter((id) => typeof id === "string" && DATA_BY_ID.has(id))))
+        : [];
+    const rights = RIGHTS_ART_63_1.map((_, index) => Array.isArray(value.rights) && value.rights[index] === true);
+    const signature = sanitizeSignatureStrokes(value.signature);
+    let signatureAt = typeof value.signatureAt === "string" && !isNaN(new Date(value.signatureAt).getTime()) ? value.signatureAt : "";
+    if (signature.length && !signatureAt)
+        signatureAt = new Date().toISOString();
+    if (!signature.length)
+        signatureAt = "";
+    return { identity, selected, rights, signature, signatureAt };
+}
+function buildHistoryEntry(snapshot, meta = {}) {
+    const stats = computeSnapshotStats(snapshot);
+    const createdAt = meta.createdAt && !isNaN(new Date(meta.createdAt).getTime()) ? meta.createdAt : new Date().toISOString();
+    return {
+        id: meta.id || createPvHistoryId(),
+        createdAt,
+        pvNumber: snapshot.identity.pvNumber || "",
+        holderName: snapshot.identity.suspectName || "",
+        totalFine: stats.totalFine,
+        totalPrison: stats.totalPrison,
+        maxGav: stats.maxGav,
+        rightsCount: stats.rightsCount,
+        snapshot
+    };
+}
+function loadPvHistory() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(PV_HISTORY_KEY) || "[]");
+        if (!Array.isArray(raw))
+            return [];
+        const entries = [];
+        raw.forEach(item => {
+            if (!isRecord(item))
+                return;
+            const snapshot = sanitizeSnapshot(item.snapshot);
+            if (!snapshot)
+                return;
+            entries.push(buildHistoryEntry(snapshot, {
+                id: typeof item.id === "string" && item.id ? item.id : undefined,
+                createdAt: typeof item.createdAt === "string" ? item.createdAt : undefined
+            }));
+        });
+        return entries.slice(0, PV_HISTORY_LIMIT);
+    }
+    catch (error) {
+        return [];
+    }
+}
+let PV_HISTORY = loadPvHistory();
+function savePvHistory() {
+    try {
+        localStorage.setItem(PV_HISTORY_KEY, JSON.stringify(PV_HISTORY));
+        return true;
+    }
+    catch (error) {
+        showToast("Stockage saturé : impossible d'enregistrer l'historique.", true);
+        return false;
+    }
+}
+function formatHistorySubline(entry) {
+    return formatCurrency(entry.totalFine) + " • " + entry.totalPrison + " j (" + irlMinutesFromDays(entry.totalPrison) + " min IRL)";
+}
+let comparedHistoryId = null;
+function hidePvCompare() {
+    comparedHistoryId = null;
+    pvCompareBox.hidden = true;
+    pvCompareBox.replaceChildren();
+    pvHistoryList.querySelectorAll(".pv-history-btn.is-cmp.is-active").forEach(btn => btn.classList.remove("is-active"));
+}
+function showPvCompare(entry) {
+    pvCompareBox.replaceChildren();
+    pvCompareBox.hidden = false;
+    const head = el("div", "pv-compare-head");
+    head.appendChild(el("strong", null, "Comparaison — archive " + (entry.pvNumber || "sans numéro") + " → dossier actuel"));
+    const close = el("button", "pv-compare-close", "✕");
+    close.type = "button";
+    close.setAttribute("aria-label", "Fermer la comparaison");
+    close.addEventListener("click", hidePvCompare);
+    head.appendChild(close);
+    pvCompareBox.appendChild(head);
+    const diffs = computeHistoryDiff(entry);
+    if (!diffs.length) {
+        pvCompareBox.appendChild(el("p", "pv-compare-same", "Aucune différence : le dossier actuel est identique à cette archive."));
+    }
+    else {
+        const list = el("ul", "pv-compare-list");
+        diffs.slice(0, 16).forEach(line => list.appendChild(el("li", null, line)));
+        pvCompareBox.appendChild(list);
+        if (diffs.length > 16)
+            pvCompareBox.appendChild(el("p", "pv-compare-more", "+ " + (diffs.length - 16) + " autre(s) différence(s)"));
+    }
+    if (typeof pvCompareBox.scrollIntoView === "function")
+        pvCompareBox.scrollIntoView({ block: "nearest" });
+}
+function formatDiffValue(id, raw) {
+    const value = raw.trim();
+    if (!value)
+        return "—";
+    if (PV_DATETIME_FIELDS.has(id))
+        return formatShortDateTimeFr(value) || value;
+    if (id === "suspectDob")
+        return formatDateFr(value) || value;
+    const flat = value.replace(/\s+/g, " ");
+    return flat.length > 72 ? flat.slice(0, 70).replace(/\s+\S*$/, "") + "…" : flat;
+}
+function computeHistoryDiff(entry) {
+    const diffs = [];
+    const current = snapshotFromCurrentState();
+    const beforeSnap = entry.snapshot;
+    IDENTITY_FIELDS.forEach(id => {
+        const before = beforeSnap.identity[id] || "";
+        const after = current.identity[id] || "";
+        if (before.trim() !== after.trim())
+            diffs.push(PV_FIELD_LABELS[id] + " : « " + formatDiffValue(id, before) + " » → « " + formatDiffValue(id, after) + " »");
+    });
+    const beforeSet = new Set(beforeSnap.selected);
+    const afterSet = new Set(current.selected);
+    const labelOf = (id) => {
+        const item = DATA_BY_ID.get(id);
+        return item ? item.num + " – " + item.title : id;
+    };
+    const added = current.selected.filter(id => !beforeSet.has(id));
+    const removed = beforeSnap.selected.filter(id => !afterSet.has(id));
+    if (added.length)
+        diffs.push("Chefs ajoutés (" + added.length + ") : " + added.map(labelOf).join(" ; "));
+    if (removed.length)
+        diffs.push("Chefs retirés (" + removed.length + ") : " + removed.map(labelOf).join(" ; "));
+    const beforeRights = beforeSnap.rights.reduce((n, checked) => n + (checked ? 1 : 0), 0);
+    const afterRights = current.rights.reduce((n, checked) => n + (checked ? 1 : 0), 0);
+    if (beforeSnap.rights.join("|") !== current.rights.join("|"))
+        diffs.push("Droits art. 63-1 : " + beforeRights + " / 6 → " + afterRights + " / 6");
+    const beforeSigned = beforeSnap.signature.length > 0 && !!beforeSnap.signatureAt;
+    const afterSigned = current.signature.length > 0 && !!current.signatureAt;
+    if (beforeSigned !== afterSigned || (beforeSigned && JSON.stringify(beforeSnap.signature) !== JSON.stringify(current.signature)))
+        diffs.push("Signature : " + (beforeSigned ? "signée" : "non signée") + " → " + (afterSigned ? "signée (" + formatIsoDateTimeFr(current.signatureAt) + ")" : "non signée"));
+    return diffs;
+}
+function scrollDossierToTop() {
+    const scroller = dossierPanel.querySelector(".dossier-scroll");
+    if (scroller)
+        scroller.scrollTo({ top: 0, behavior: "smooth" });
+}
+function applySnapshotToDossier(snapshot) {
+    cancelPendingPreview();
+    state.selected.clear();
+    snapshot.selected.forEach(id => {
+        if (DATA_BY_ID.has(id))
+            state.selected.add(id);
+    });
+    const nodes = getIdentityNodes();
+    IDENTITY_FIELDS.forEach((id, index) => {
+        const value = snapshot.identity[id];
+        nodes[index].value = typeof value === "string" ? value : "";
+    });
+    applyIdentitySelectDefaults();
+    rightsCheckboxes.forEach((box, index) => { box.checked = snapshot.rights[index] === true; });
+    signatureStrokes = sanitizeSignatureStrokes(snapshot.signature);
+    signatureAt = signatureStrokes.length ? (snapshot.signatureAt || new Date().toISOString()) : "";
+    activeSignatureStroke = null;
+    activeSignaturePointer = null;
+    const dobInput = $("suspectDob");
+    const ageInput = $("suspectAge");
+    if (!ageInput.value && dobInput.value) {
+        const age = calculateAgeFromDob(dobInput.value);
+        if (age !== "")
+            ageInput.value = age;
+    }
+    redrawSignaturePad();
+    updateSignatureMeta();
+    if (state.filter === "selected")
+        renderCatalog();
+    else
+        syncCatalogSelection();
+    updatePanel();
+    saveState();
+}
+function archiveCurrentPv() {
+    const snapshot = sanitizeSnapshot(snapshotFromCurrentState());
+    if (!snapshot)
+        return false;
+    const entry = buildHistoryEntry(snapshot);
+    const previous = PV_HISTORY.slice();
+    PV_HISTORY.unshift(entry);
+    if (PV_HISTORY.length > PV_HISTORY_LIMIT)
+        PV_HISTORY.length = PV_HISTORY_LIMIT;
+    if (!savePvHistory()) {
+        PV_HISTORY = previous;
+        return false;
+    }
+    renderPvHistory();
+    return true;
+}
+function renderPvHistory() {
+    pvHistoryList.replaceChildren();
+    setNodeText(pvHistoryCount, String(PV_HISTORY.length));
+    pvHistoryCount.title = PV_HISTORY.length + (PV_HISTORY.length > 1 ? " dossiers archivés" : " dossier archivé");
+    if (!PV_HISTORY.length) {
+        pvHistoryList.appendChild(el("p", "pv-history-empty", "Aucun dossier archivé. Utilisez « Archiver » pour conserver une copie du PV."));
+        return;
+    }
+    PV_HISTORY.forEach(entry => {
+        const item = el("article", "pv-history-item");
+        item.dataset.historyId = entry.id;
+        const info = el("div", "pv-history-info");
+        const title = (entry.pvNumber || "Sans numéro") + (entry.holderName ? " — " + entry.holderName : "");
+        info.appendChild(el("strong", "pv-history-title", title));
+        info.appendChild(el("span", "pv-history-sub", formatHistorySubline(entry)));
+        const created = new Date(entry.createdAt);
+        const dateLabel = isNaN(created.getTime()) ? "" : created.toLocaleString("fr-FR", {
+            day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+        info.appendChild(el("span", "pv-history-date", (dateLabel ? "Archivé le " + dateLabel + " · " : "") + "Droits " + entry.rightsCount + " / 6"));
+        const actions = el("div", "pv-history-actions");
+        const loadBtn = el("button", "pv-history-btn is-load", "Charger");
+        loadBtn.type = "button";
+        loadBtn.title = "Recharger ce dossier dans le formulaire";
+        loadBtn.addEventListener("click", () => {
+            const snapshot = sanitizeSnapshot(entry.snapshot);
+            if (!snapshot) {
+                showToast("Archive illisible.", true);
+                return;
+            }
+            hidePvCompare();
+            applySnapshotToDossier(snapshot);
+            showToast("Dossier « " + (entry.pvNumber || "sans numéro") + " » chargé.", false);
+            scrollDossierToTop();
+        });
+        const cmpBtn = el("button", "pv-history-btn is-cmp" + (comparedHistoryId === entry.id ? " is-active" : ""), "Cmp");
+        cmpBtn.type = "button";
+        cmpBtn.title = "Comparer cette archive avec le dossier actuel";
+        cmpBtn.setAttribute("aria-label", "Comparer l'archive " + (entry.pvNumber || "sans numéro") + " avec le dossier actuel");
+        cmpBtn.addEventListener("click", () => {
+            if (comparedHistoryId === entry.id && !pvCompareBox.hidden) {
+                hidePvCompare();
+                return;
+            }
+            comparedHistoryId = entry.id;
+            pvHistoryList.querySelectorAll(".pv-history-btn.is-cmp").forEach(btn => btn.classList.remove("is-active"));
+            cmpBtn.classList.add("is-active");
+            showPvCompare(entry);
+        });
+        actions.append(loadBtn, cmpBtn);
+        item.append(info, actions);
+        pvHistoryList.appendChild(item);
+    });
+}
+function buildDossierJsonPayload() {
+    const snapshot = sanitizeSnapshot(snapshotFromCurrentState()) || snapshotFromCurrentState();
+    return JSON.stringify({
+        app: "Imperivm PV",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        dossier: snapshot,
+        history: PV_HISTORY
+    }, null, 2);
+}
+function buildJsonExportFilename() {
+    const number = ($("pvNumber").value.trim() || "dossier").replace(/[^A-Za-z0-9_-]+/g, "_");
+    const now = new Date();
+    return "Imperivm_" + number + "_" + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + "_" + pad2(now.getHours()) + "h" + pad2(now.getMinutes()) + ".json";
+}
+function sanitizeImportedEntries(source) {
+    const entries = [];
+    source.forEach(raw => {
+        if (!isRecord(raw))
+            return;
+        const rawSnapshot = isRecord(raw.snapshot) ? raw.snapshot : raw;
+        const snapshot = sanitizeSnapshot(rawSnapshot);
+        if (!snapshot)
+            return;
+        entries.push(buildHistoryEntry(snapshot, {
+            id: typeof raw.id === "string" && raw.id ? raw.id : undefined,
+            createdAt: typeof raw.createdAt === "string" ? raw.createdAt : undefined
+        }));
+    });
+    return entries.slice(0, PV_HISTORY_LIMIT);
+}
+function applyImportedJson(rawText) {
+    let parsed;
+    try {
+        parsed = JSON.parse(rawText);
+    }
+    catch (error) {
+        showToast("Fichier JSON invalide : lecture impossible.", true);
+        return false;
+    }
+    let importedEntries = [];
+    let importedSnapshot = null;
+    if (Array.isArray(parsed)) {
+        importedEntries = sanitizeImportedEntries(parsed);
+    }
+    else if (isRecord(parsed)) {
+        if (Array.isArray(parsed.history))
+            importedEntries = sanitizeImportedEntries(parsed.history);
+        if (isRecord(parsed.dossier))
+            importedSnapshot = sanitizeSnapshot(parsed.dossier);
+        else if (isRecord(parsed.identity) || Array.isArray(parsed.selected))
+            importedSnapshot = sanitizeSnapshot(parsed);
+    }
+    if (!importedSnapshot && !importedEntries.length) {
+        showToast("Aucun dossier ni historique exploitable dans ce fichier JSON.", true);
+        return false;
+    }
+    let added = 0;
+    if (importedEntries.length) {
+        const known = new Set(PV_HISTORY.map(entry => entry.id));
+        const fresh = [];
+        importedEntries.forEach(entry => {
+            if (known.has(entry.id))
+                return;
+            known.add(entry.id);
+            fresh.push(entry);
+        });
+        if (fresh.length) {
+            const previous = PV_HISTORY.slice();
+            PV_HISTORY = [...fresh, ...PV_HISTORY].slice(0, PV_HISTORY_LIMIT);
+            if (!savePvHistory()) {
+                PV_HISTORY = previous;
+                return false;
+            }
+            added = fresh.length;
+        }
+    }
+    if (importedSnapshot) {
+        hidePvCompare();
+        applySnapshotToDossier(importedSnapshot);
+    }
+    renderPvHistory();
+    const summary = [];
+    if (importedSnapshot)
+        summary.push("dossier restauré");
+    if (added)
+        summary.push(added + (added > 1 ? " archives ajoutées" : " archive ajoutée"));
+    else if (importedEntries.length)
+        summary.push("archives déjà présentes");
+    showToast("Import JSON réussi : " + summary.join(" et ") + ".", false);
+    return true;
+}
+function readFileText(file) {
+    if (typeof file.text === "function")
+        return file.text();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(reader.error || new Error("Lecture impossible"));
+        reader.readAsText(file);
+    });
+}
+const PV_PREVIEW_CATEGORY_CLASS = {
+    CONTRAVENTION: "cat-contravention",
+    "DÉLIT": "cat-delit",
+    CRIME: "cat-crime"
+};
+const PV_PREVIEW_HALF_FIELDS = new Set(["Article", "Amende", "Prison", "Garde à vue"]);
+const PV_PREVIEW_FULL_FIELDS = new Set(["Nom et prénom"]);
+function pvPreviewFieldValueClass(label) {
+    if (label === "Amende")
+        return " is-fine";
+    if (label === "Prison" || label === "Sanction")
+        return " is-prison";
+    if (label === "Garde à vue")
+        return " is-gav";
+    if (label === "Article")
+        return " is-article";
+    return "";
+}
+function pvPreviewFieldCell(field, className) {
+    const cell = el("div", className);
+    cell.appendChild(el("span", "pv-doc-label", field.label));
+    const value = field.value || "—";
+    const valueClass = "pv-doc-value" + pvPreviewFieldValueClass(field.label) + (isPlaceholderValue(value) ? " is-placeholder" : "");
+    cell.appendChild(el("strong", valueClass, value));
+    return cell;
+}
+function renderPvDocument(text) {
+    const rawLines = text.split("\n");
+    const metaFields = [];
+    rawLines.forEach((raw, index) => {
+        if (classifyPvLine(raw, index) === "meta")
+            metaFields.push(splitPvFieldLine(raw.trim()));
+    });
+    const dateHeure = metaFields.find(field => field.label === "Date et heure")?.value || "";
+    const pvNumberMeta = metaFields.find(field => field.label === "N° Procédure")?.value || "";
+    const reference = pvNumberMeta && !isPlaceholderValue(pvNumberMeta) ? pvNumberMeta : buildPvReference(dateHeure);
+    const sections = [];
+    let currentSection = null;
+    let currentOffence = null;
+    const openSection = (title) => {
+        const block = { title, fields: [], paragraphs: [], notes: [], offences: [], measures: [], totals: [] };
+        sections.push(block);
+        return block;
+    };
+    rawLines.forEach((raw, index) => {
+        const kind = classifyPvLine(raw, index);
+        const trimmed = raw.trim();
+        if (kind === "title" || kind === "subtitle" || kind === "blank" || kind === "separator" || kind === "meta")
+            return;
+        if (kind === "section") {
+            currentSection = openSection(trimmed);
+            currentOffence = null;
+            return;
+        }
+        if (!currentSection)
+            currentSection = openSection("");
+        const section = currentSection;
+        if (kind === "offence") {
+            const match = trimmed.match(/^(\d+)\.\s+(CONTRAVENTION|DÉLIT|CRIME)\s+n°\s*([^\s—]+)\s+—\s+(.*)$/);
+            if (match) {
+                currentOffence = { index: match[1], category: match[2], num: match[3], title: match[4], fields: [] };
+            }
+            else {
+                const loose = trimmed.match(/^(\d+)\.\s+(.*)$/);
+                currentOffence = { index: loose ? loose[1] : "•", category: "DÉLIT", num: "", title: loose ? loose[2] : trimmed, fields: [] };
+            }
+            section.offences.push(currentOffence);
+            return;
+        }
+        if (kind === "field") {
+            const field = splitPvFieldLine(trimmed);
+            if (currentOffence && PV_OFFENCE_FIELD_LABELS.has(field.label)) {
+                currentOffence.fields.push(field);
+                return;
+            }
+            currentOffence = null;
+            section.fields.push(field);
+            return;
+        }
+        if (kind === "measure") {
+            currentOffence = null;
+            section.measures.push(trimmed);
+            return;
+        }
+        if (kind === "total") {
+            currentOffence = null;
+            section.totals.push(splitPvFieldLine(trimmed));
+            return;
+        }
+        if (kind === "note") {
+            currentOffence = null;
+            section.notes.push(trimmed);
+            return;
+        }
+        currentOffence = null;
+        section.paragraphs.push(trimmed);
+    });
+    const paper = el("article", "pv-paper");
+    const watermark = el("div", "pv-doc-watermark", "IMPERIVM");
+    watermark.setAttribute("aria-hidden", "true");
+    paper.appendChild(watermark);
+    /* En-tête */
+    const hero = el("header", "pv-doc-hero");
+    const heroMain = el("div", "pv-doc-hero-main");
+    const emblem = el("span", "pv-doc-emblem");
+    emblem.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.4 2.9 7.7 7 9 4.1-1.3 7-4.6 7-9V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.2 10"/></svg>';
+    heroMain.appendChild(emblem);
+    const heroText = el("div", "pv-doc-hero-text");
+    heroText.appendChild(el("span", "pv-doc-kicker", "POLICE NATIONALE · IMPERIVM"));
+    heroText.appendChild(el("h3", "pv-doc-title", "Procès-verbal"));
+    heroText.appendChild(el("span", "pv-doc-subtitle", "CODE PÉNAL IMPERIVM — BUREAU PÉNAL"));
+    heroMain.appendChild(heroText);
+    hero.appendChild(heroMain);
+    const heroSide = el("div", "pv-doc-hero-side");
+    heroSide.appendChild(el("span", "pv-doc-badge", "Document officiel"));
+    heroSide.appendChild(el("span", "pv-doc-ref", "Réf. " + reference));
+    if (dateHeure)
+        heroSide.appendChild(el("span", "pv-doc-hero-date", dateHeure));
+    hero.appendChild(heroSide);
+    paper.appendChild(hero);
+    /* Carte des métadonnées */
+    if (metaFields.length) {
+        const metaGrid = el("div", "pv-doc-meta-grid");
+        metaFields.forEach(field => {
+            const chip = el("div", "pv-doc-meta-chip");
+            chip.appendChild(el("span", "pv-doc-meta-label", field.label));
+            chip.appendChild(el("strong", "pv-doc-meta-value", field.value || "—"));
+            metaGrid.appendChild(chip);
+        });
+        paper.appendChild(metaGrid);
+    }
+    const appendSectionHeading = (rawTitle) => {
+        const match = rawTitle.match(/^([IVX]+)\.\s+(.*)$/);
+        const heading = el("h4", "pv-doc-section");
+        if (match) {
+            heading.appendChild(el("span", "pv-doc-section-num", match[1]));
+            heading.appendChild(el("span", "pv-doc-section-label", match[2]));
+        }
+        else {
+            heading.appendChild(el("span", "pv-doc-section-label", rawTitle));
+        }
+        paper.appendChild(heading);
+    };
+    const appendIdentity = (fields) => {
+        if (!fields.length)
+            return;
+        const grid = el("div", "pv-doc-id-grid");
+        for (let i = 0; i < fields.length;) {
+            const field = fields[i];
+            const full = PV_PREVIEW_FULL_FIELDS.has(field.label);
+            if (!full && i + 1 < fields.length && !PV_PREVIEW_FULL_FIELDS.has(fields[i + 1].label)) {
+                grid.appendChild(pvPreviewFieldCell(field, "pv-doc-id-cell is-half"));
+                grid.appendChild(pvPreviewFieldCell(fields[i + 1], "pv-doc-id-cell is-half"));
+                i += 2;
+            }
+            else {
+                grid.appendChild(pvPreviewFieldCell(field, "pv-doc-id-cell is-full"));
+                i++;
+            }
+        }
+        paper.appendChild(grid);
+    };
+    const appendFacts = (paragraphs) => {
+        const content = paragraphs.join(" ").trim();
+        if (!content)
+            return;
+        const panel = el("div", "pv-doc-facts-panel");
+        panel.appendChild(el("p", "pv-doc-facts", content));
+        paper.appendChild(panel);
+    };
+    const appendNote = (value) => {
+        paper.appendChild(el("p", "pv-doc-note", value));
+    };
+    const appendOffence = (offence) => {
+        const card = el("div", "pv-doc-offence-card " + (PV_PREVIEW_CATEGORY_CLASS[offence.category] || "cat-delit"));
+        const head = el("div", "pv-doc-offence-head");
+        head.appendChild(el("span", "pv-doc-offence-index", offence.index));
+        const titleWrap = el("div", "pv-doc-offence-titlewrap");
+        const tags = el("div", "pv-doc-offence-tags");
+        tags.appendChild(el("span", "pv-doc-pill", offence.category));
+        if (offence.num)
+            tags.appendChild(el("span", "pv-doc-num", "n°" + offence.num));
+        titleWrap.appendChild(tags);
+        titleWrap.appendChild(el("strong", "pv-doc-offence-title", offence.title));
+        head.appendChild(titleWrap);
+        card.appendChild(head);
+        if (offence.fields.length) {
+            const grid = el("div", "pv-doc-offence-fields");
+            for (let i = 0; i < offence.fields.length;) {
+                const field = offence.fields[i];
+                if (PV_PREVIEW_HALF_FIELDS.has(field.label) && i + 1 < offence.fields.length && PV_PREVIEW_HALF_FIELDS.has(offence.fields[i + 1].label)) {
+                    grid.appendChild(pvPreviewFieldCell(field, "pv-doc-offence-field is-half"));
+                    grid.appendChild(pvPreviewFieldCell(offence.fields[i + 1], "pv-doc-offence-field is-half"));
+                    i += 2;
+                }
+                else {
+                    grid.appendChild(pvPreviewFieldCell(field, "pv-doc-offence-field is-full"));
+                    i++;
+                }
+            }
+            card.appendChild(grid);
+        }
+        paper.appendChild(card);
+    };
+    const appendMeasures = (measures) => {
+        if (!measures.length)
+            return;
+        const panel = el("div", "pv-doc-measures-panel");
+        measures.forEach(raw => {
+            const body = raw.replace(/^•\s*/, "");
+            const match = body.match(/^\[([^\]]+)\]\s*(.*)$/);
+            const item = el("div", "pv-doc-measure");
+            item.appendChild(el("span", "pv-doc-measure-dot"));
+            const textWrap = el("p", "pv-doc-measure-text");
+            if (match) {
+                textWrap.appendChild(el("strong", "pv-doc-measure-num", "[" + match[1] + "] "));
+                textWrap.appendChild(document.createTextNode(match[2]));
+            }
+            else {
+                textWrap.appendChild(document.createTextNode(body));
+            }
+            item.appendChild(textWrap);
+            panel.appendChild(item);
+        });
+        paper.appendChild(panel);
+    };
+    const appendTotals = (totals) => {
+        if (!totals.length)
+            return;
+        const grid = el("div", "pv-doc-totals");
+        totals.forEach(total => {
+            const label = total.label.toUpperCase();
+            const isFine = label.includes("AMENDE");
+            const isPrison = label.includes("PRISON");
+            const isRights = label.includes("DROITS");
+            const kind = isFine ? "is-fine" : isPrison ? "is-prison" : isRights ? "is-rights" : "is-gav";
+            const hint = isFine ? "Cumul des amendes" : isPrison ? "1 h = 1 min IRL" : isRights ? "Garanties notifiées" : "Maximum non cumulable";
+            const card = el("div", "pv-doc-total-card " + kind);
+            card.appendChild(el("span", "pv-doc-total-label", label));
+            card.appendChild(el("strong", "pv-doc-total-value", total.value || "—"));
+            card.appendChild(el("span", "pv-doc-total-hint", hint));
+            grid.appendChild(card);
+        });
+        paper.appendChild(grid);
+    };
+    sections.forEach(section => {
+        const flat = normalizeText(section.title);
+        if (section.title)
+            appendSectionHeading(section.title);
+        if (flat.includes("identification")) {
+            appendIdentity(section.fields);
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("faits")) {
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("chefs")) {
+            section.offences.forEach(appendOffence);
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("mesures")) {
+            appendMeasures(section.measures);
+            section.paragraphs.forEach(appendNote);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("recapitulatif")) {
+            appendTotals(section.totals);
+            section.paragraphs.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("agent")) {
+            appendIdentity(section.fields);
+            const signatureField = section.fields.find(field => field.label === "Signature");
+            if (signatureField && /^Signée/i.test(signatureField.value) && hasSignature()) {
+                const sigWrap = el("div", "pv-doc-signature");
+                sigWrap.appendChild(el("span", "pv-doc-label", "Signature de l’agent"));
+                const img = document.createElement("img");
+                img.className = "pv-doc-signature-img";
+                img.src = renderSignatureDataUrl();
+                img.alt = "Signature de l’agent";
+                sigWrap.appendChild(img);
+                paper.appendChild(sigWrap);
+            }
+            section.offences.forEach(appendOffence);
+            appendMeasures(section.measures);
+            appendTotals(section.totals);
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        appendIdentity(section.fields);
+        section.offences.forEach(appendOffence);
+        appendMeasures(section.measures);
+        appendTotals(section.totals);
+        appendFacts(section.paragraphs);
+        section.notes.forEach(appendNote);
+    });
+    paper.appendChild(el("div", "pv-doc-end", "FIN DU PROCÈS-VERBAL"));
+    pvPreviewContent.replaceChildren(paper);
+}
+function renderPvPreview(text) {
+    if (pvViewMode === "raw") {
+        pvPreviewContent.classList.remove("rendered");
+        pvPreviewContent.textContent = text;
+    }
+    else {
+        pvPreviewContent.classList.add("rendered");
+        renderPvDocument(text);
+    }
+}
+function getRightsCheckedCount() {
+    return rightsCheckboxes.reduce((count, box) => count + (box.checked ? 1 : 0), 0);
+}
+function getSelectedGavDuration(selectedItems) {
+    if (!selectedItems.length)
+        return 24;
+    let maxGav = 0;
+    for (const item of selectedItems) {
+        if ((item.gav || 0) > maxGav)
+            maxGav = item.gav;
+    }
+    return maxGav;
+}
+function getFinGavInfo(selectedItems) {
+    const hours = getSelectedGavDuration(selectedItems);
+    if (hours <= 0)
+        return { text: "Non applicable (infractions sans GAV)", endLabel: "Non applicable", hours };
+    const start = parseLocalDateTime($("gavStartAt").value);
+    if (!start)
+        return { text: "Renseignez le début GAV", endLabel: "Non renseignée", hours };
+    const end = new Date(start.getTime() + hours * 3600000);
+    const endLabel = pad2(end.getDate()) + "/" + pad2(end.getMonth() + 1) + "/" + end.getFullYear() + " " + pad2(end.getHours()) + ":" + pad2(end.getMinutes());
+    return { text: endLabel + " (+" + hours + " h)", endLabel, hours };
+}
+function buildPv() {
+    const selectedItems = DATA.filter(i => state.selected.has(i.id));
+    const suspect = readPvField("suspectName", ["nom prenom", "nom et prenom", "nom & prenom", "ex ex"]);
+    const sex = readPvField("suspectSex", ["sexe"]);
+    const dobRaw = $("suspectDob").value.trim();
+    const dob = formatDateFr(dobRaw);
+    const ageRaw = readPvField("suspectAge", ["age", "ans"]);
+    const age = /^\d{1,3}$/.test(ageRaw) && Number(ageRaw) < 130 ? ageRaw : "";
+    const nationality = readPvField("suspectNationality", ["nationalite", "natiianalite", "nationalite du mis en cause"]);
+    const job = readPvField("suspectJob", ["metier", "profession", "metier profession"]);
+    const address = readPvField("suspectAddress", ["adresse", "non adresse", "non renseigne", "non renseignee"]);
+    const pvNumber = readPvField("pvNumber", ["n° procedure / pv", "n° procedure", "n° pv"]);
+    const place = readPvField("incidentPlace", ["lieu des faits"]);
+    const vehicle = readPvField("vehicleInvolved", ["vehicule implique"]);
+    const controlFile = readPvField("controlFile", ["controle / fichier"]);
+    const interpellation = formatDateTimeFr($("interpellationAt").value);
+    const gavStart = formatDateTimeFr($("gavStartAt").value);
+    const finGav = getFinGavInfo(selectedItems);
+    const medicalExam = formatDateTimeFr($("medicalExamAt").value);
+    const audition = formatDateTimeFr($("auditionAt").value);
+    const deferment = formatDateTimeFr($("defermentAt").value);
+    const rightsNotified = readPvField("rightsNotified", ["droits notifies ?", "droits notifies"]);
+    const rightsNotifiedAt = readPvField("rightsNotifiedAt", ["moment / heure"]);
+    const prosecutorNotified = readPvField("prosecutorNotified", ["procureur prevenu ?", "procureur prevenu"]);
+    const prosecutorDetails = readPvField("prosecutorDetails", ["precisions parquet"]);
+    const facts = readPvField("factsDescription", ["description", "description des faits", "rapport des faits"]);
+    const officer = readPvField("officerName", ["grade & nom", "grade et nom", "agent verbalisateur"]);
+    const agentUnit = readPvField("agentUnit", ["matricule / unite", "matricule / unité"]);
+    const rightsCount = getRightsCheckedCount();
+    const rightsLines = RIGHTS_ART_63_1
+        .filter((_, index) => !!rightsCheckboxes[index]?.checked)
+        .map(label => "• Droit art. 63-1 : " + label);
+    const signed = isSignatureSigned();
+    const signatureLabel = signed ? "Signée le " + getSignatureDateLabel() : "Non signée";
+    const separator = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━";
+    const thinSeparator = "──────────────────────────────────────────";
+    let totalFine = 0;
+    let totalPrison = 0;
+    let maxGav = 0;
+    const measures = [];
+    const blocks = selectedItems.map((item, idx) => {
+        totalFine += item.fine || 0;
+        totalPrison += item.prison || 0;
+        if ((item.gav || 0) > maxGav)
+            maxGav = item.gav;
+        if (item.measure) {
+            const line = "• [" + item.num + "] " + item.title + " : " + item.measure;
+            if (!measures.includes(line))
+                measures.push(line);
+        }
+        if (item.seizure) {
+            const line = "• [" + item.num + "] " + item.title + " — Saisie : " + item.seizure;
+            if (!measures.includes(line))
+                measures.push(line);
+        }
+        const categoryLabel = item.category === "contravention" ? "CONTRAVENTION"
+            : item.category === "delit" ? "DÉLIT" : "CRIME";
+        const lines = [
+            (idx + 1) + ". " + categoryLabel + " n°" + item.num + " — " + item.title,
+            "Article : " + item.article
+        ];
+        if (item.condition)
+            lines.push("Infraction : " + item.condition);
+        if (item.unspecified) {
+            lines.push("Sanction : Peine non précisée");
+        }
+        else {
+            lines.push("Amende : " + formatCurrency(item.fine));
+            if (item.prison > 0)
+                lines.push("Prison : " + item.prison + " " + plural(item.prison, "jour", "jours"));
+            if (item.gav > 0)
+                lines.push("Garde à vue : " + item.gav + " h");
+        }
+        if (item.measure)
+            lines.push("Mesure complémentaire : " + item.measure);
+        if (item.seizure)
+            lines.push("Saisie : " + item.seizure);
+        return lines.join("\n");
+    });
+    const irlMinutes = irlMinutesFromDays(totalPrison);
+    const nowStr = new Date().toLocaleString("fr-FR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+    });
+    const lines = [
+        "⚖️ PROCÈS-VERBAL",
+        "CODE PÉNAL IMPERIVM",
+        "Date et heure : " + nowStr,
+        "N° Procédure : " + (pvNumber || "Non renseigné")
+    ];
+    if (currentPNProfile?.grade)
+        lines.push("Grade de l’agent : " + currentPNProfile.grade);
+    if (officer)
+        lines.push("Agent verbalisateur : " + officer);
+    lines.push("", separator, "I. IDENTIFICATION DU MIS EN CAUSE", "Nom et prénom : " + (suspect || "Non renseigné"), "Sexe : " + (sex || "Non renseigné"), "Date de naissance : " + (dob || "Non renseignée"), "Âge : " + (age ? age + " ans" : "Non renseigné"), "Nationalité : " + (nationality || "Non renseignée"), "Métier / Profession : " + (job || "Non renseigné"), "Adresse : " + (address || "Non renseignée"), "", separator, "II. CADRE DE L’INTERPELLATION", "Lieu des faits : " + (place || "Non renseigné"), "Véhicule impliqué : " + (vehicle || "Non renseigné"), "Contrôle / Fichier : " + (controlFile || "Non renseigné"), "Interpellation : " + (interpellation || "Non renseignée"), "Début GAV : " + (gavStart || "Non renseigné"), "Fin GAV max : " + finGav.endLabel + (finGav.hours > 0 ? " (" + finGav.hours + " h)" : ""), "Examen médical : " + (medicalExam || "Non renseigné"), "Audition : " + (audition || "Non renseignée"), "Déferrement : " + (deferment || "Non renseigné"), "", separator, "III. PROCÉDURE & GARANTIES LÉGALES", "Droits notifiés : " + rightsNotified, "Moment / Heure : " + (rightsNotifiedAt || "Non renseigné"), "Procureur prévenu : " + prosecutorNotified, "Précisions Parquet : " + (prosecutorDetails || "Non renseignées"), "Droits art. 63-1 : " + rightsCount + " / 6", ...(rightsLines.length ? rightsLines : ["Aucun droit notifié."]), "", separator, "IV. DESCRIPTION DES FAITS", facts || "Aucune description des faits renseignée.", "", separator, "V. CHEFS D'INFRACTION RETENUS (" + selectedItems.length + ")", "");
+    lines.push(blocks.length ? blocks.join("\n" + thinSeparator + "\n") : "Aucune infraction retenue.");
+    lines.push("", separator, "VI. MESURES COMPLÉMENTAIRES", ...(measures.length ? measures : ["Aucune mesure complémentaire."]), "", separator, "VII. AGENT RÉDACTEUR & SIGNATURE", "Grade & Nom : " + (officer || "Non renseigné"), "Matricule / Unité : " + (agentUnit || "Non renseigné"), "Signature : " + signatureLabel, "", separator, "VIII. RÉCAPITULATIF DES SANCTIONS", "TOTAL AMENDE : " + formatCurrency(totalFine), "PEINE DE PRISON (CUMUL) : " + totalPrison + " " + plural(totalPrison, "jour", "jours") + " (" + irlMinutes + " min IRL)", "GARDE À VUE (MAX NON CUMULABLE) : " + maxGav + " h", "DROITS ART. 63-1 : " + rightsCount + " / 6", separator);
+    return { text: lines.join("\n"), selectedItems, totalFine, totalPrison, maxGav, measures };
+}
+const PV_OFFENCE_FIELD_LABELS = new Set(["Article", "Infraction", "Amende", "Prison", "Garde à vue", "Sanction", "Mesure complémentaire", "Saisie"]);
+function classifyPvLine(line, index) {
+    const trimmed = line.trim();
+    if (!trimmed)
+        return "blank";
+    if (index === 0)
+        return "title";
+    if (index === 1)
+        return "subtitle";
+    if (/^[━─-]{8,}$/.test(trimmed))
+        return "separator";
+    if (/^[IVX]+\.\s/.test(trimmed))
+        return "section";
+    if (/^\d+\.\s(?:CONTRAVENTION|DÉLIT|CRIME)/.test(trimmed))
+        return "offence";
+    if (/^(TOTAL AMENDE|PEINE DE PRISON|GARDE À VUE|DROITS ART\. 63-1)/.test(trimmed))
+        return "total";
+    if (trimmed.startsWith("•"))
+        return "measure";
+    if (/^(Nom et prénom|Sexe|Date de naissance|Âge|Nationalité|Métier \/ Profession|Adresse|Lieu des faits|Véhicule impliqué|Contrôle \/ Fichier|Interpellation|Début GAV|Fin GAV max|Examen médical|Audition|Déferrement|Droits notifiés|Moment \/ Heure|Procureur prévenu|Précisions Parquet|Droits art\. 63-1|Grade & Nom|Matricule \/ Unité|Signature|Article|Infraction|Amende|Prison|Garde à vue|Sanction|Mesure complémentaire|Saisie)\s*:/.test(trimmed))
+        return "field";
+    if (/^(Date et heure|N° Procédure|Grade de l’agent|Agent verbalisateur)\s*:/.test(trimmed))
+        return "meta";
+    if (/^Aucun(e)?\s/.test(trimmed))
+        return "note";
+    return "facts";
+}
+function splitPvFieldLine(line) {
+    const at = line.indexOf(":");
+    if (at < 0)
+        return { label: "", value: line.trim() };
+    return { label: line.slice(0, at).trim(), value: line.slice(at + 1).trim() };
+}
+function nextNonBlankKind(lines, start) {
+    for (let i = start; i < lines.length; i++) {
+        if (lines[i].trim())
+            return classifyPvLine(lines[i], i);
+    }
+    return null;
+}
+function buildPvFilename(format) {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return "PV_Imperivm_" + now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) +
+        "_" + pad(now.getHours()) + "h" + pad(now.getMinutes()) + "." + format;
+}
+function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.rel = "noopener";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+/* ---------- Encodage WinAnsi + métriques Helvetica pour le PDF ---------- */
+const PV_WINANSI_SPECIAL = {
+    "€": 0x80, "‚": 0x82, "ƒ": 0x83, "„": 0x84, "…": 0x85, "†": 0x86, "‡": 0x87,
+    "ˆ": 0x88, "‰": 0x89, "Š": 0x8A, "‹": 0x8B, "Œ": 0x8C, "Ž": 0x8E,
+    "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97,
+    "˜": 0x98, "™": 0x99, "š": 0x9A, "›": 0x9B, "œ": 0x9C, "ž": 0x9E, "Ÿ": 0x9F,
+    "\u00a0": 0x20, "\u202f": 0x20, "\u2011": 0x2D
+};
+const PV_WIDTH_FOLD = {
+    "€": "E", "‚": ",", "ƒ": "f", "„": "\"", "…": ".", "†": "+", "‡": "+", "ˆ": "^", "‰": "%",
+    "Š": "S", "‹": "<", "Œ": "O", "Ž": "Z", "‘": "'", "’": "'", "“": "\"", "”": "\"",
+    "•": "*", "–": "-", "—": "-", "˜": "~", "™": "T", "š": "s", "›": ">", "œ": "o", "ž": "z", "Ÿ": "Y"
+};
+const HELVETICA_WIDTHS = [
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584
+];
+const HELVETICA_BOLD_WIDTHS = [
+    278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
+    975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
+    333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+    611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584
+];
+function pvToWinAnsi(value) {
+    let out = "";
+    for (const ch of Array.from(value.normalize("NFC"))) {
+        const code = ch.codePointAt(0) || 0;
+        if (code === 10 || code === 13 || code === 9) {
+            out += " ";
+            continue;
+        }
+        if ((code >= 32 && code <= 126) || (code >= 160 && code <= 255)) {
+            out += ch;
+            continue;
+        }
+        const mapped = PV_WINANSI_SPECIAL[ch];
+        if (mapped !== undefined) {
+            out += String.fromCharCode(mapped);
+            continue;
+        }
+        if (ch === "⚖" || ch === "\ufe0f" || ch === "\u200d" || (code >= 0x1F000 && code <= 0x1FAFF)) {
+            continue;
+        }
+        if (ch === "→") {
+            out += "->";
+            continue;
+        }
+        if (ch === "≤") {
+            out += "<=";
+            continue;
+        }
+        if (ch === "≥") {
+            out += ">=";
+            continue;
+        }
+        if (ch === "✓") {
+            out += "v";
+            continue;
+        }
+        if (ch === "✕" || ch === "✗") {
+            out += "x";
+            continue;
+        }
+        const folded = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (folded && folded !== ch) {
+            for (const part of Array.from(folded)) {
+                const pc = part.codePointAt(0) || 0;
+                if ((pc >= 32 && pc <= 126) || (pc >= 160 && pc <= 255))
+                    out += part;
+            }
+            continue;
+        }
+        out += "?";
+    }
+    return out;
+}
+function pvCharWidth(ch, bold) {
+    const table = bold ? HELVETICA_BOLD_WIDTHS : HELVETICA_WIDTHS;
+    const code = ch.charCodeAt(0);
+    if (code >= 32 && code <= 126)
+        return table[code - 32];
+    const folded = PV_WIDTH_FOLD[ch] || ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0) || "?";
+    const fc = folded.charCodeAt(0);
+    if (fc >= 32 && fc <= 126)
+        return table[fc - 32];
+    return 556;
+}
+function pvTextWidth(value, size, bold = false) {
+    let total = 0;
+    for (const ch of Array.from(pvToWinAnsi(value))) {
+        total += pvCharWidth(ch, bold);
+    }
+    return total * size / 1000;
+}
+function pvWrapWords(words, maxWidth, size, bold) {
+    const lines = [];
+    let current = "";
+    for (const word of words) {
+        const candidate = current ? current + " " + word : word;
+        if (pvTextWidth(candidate, size, bold) <= maxWidth) {
+            current = candidate;
+            continue;
+        }
+        if (current) {
+            lines.push(current);
+            current = "";
+        }
+        if (pvTextWidth(word, size, bold) <= maxWidth) {
+            current = word;
+            continue;
+        }
+        let chunk = "";
+        for (const ch of Array.from(word)) {
+            if (chunk && pvTextWidth(chunk + ch, size, bold) > maxWidth) {
+                lines.push(chunk);
+                chunk = ch;
+            }
+            else {
+                chunk += ch;
+            }
+        }
+        current = chunk;
+    }
+    if (current)
+        lines.push(current);
+    return lines.length ? lines : [""];
+}
+function pvWrapText(value, maxWidth, size, bold = false) {
+    const words = value.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+    return pvWrapWords(words, maxWidth, size, bold);
+}
+function latin1Bytes(text) {
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++)
+        bytes[i] = text.charCodeAt(i) & 0xFF;
+    return bytes;
+}
+function concatBytes(parts) {
+    let total = 0;
+    for (const part of parts)
+        total += part.length;
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const part of parts) {
+        out.set(part, offset);
+        offset += part.length;
+    }
+    return out;
+}
+const PDF_RGB = {
+    deep: [0.027, 0.071, 0.169],
+    navyPanel: [0.042, 0.105, 0.245],
+    accent: [0.239, 0.49, 1],
+    accentLight: [0.56, 0.74, 1],
+    accentSoft: [0.90, 0.935, 1],
+    ink: [0.08, 0.115, 0.18],
+    muted: [0.38, 0.43, 0.52],
+    line: [0.80, 0.84, 0.91],
+    border: [0.85, 0.89, 0.95],
+    soft: [0.957, 0.97, 0.99],
+    white: [1, 1, 1],
+    gold: [0.72, 0.54, 0.13],
+    lightText: [0.78, 0.85, 0.97],
+    green: [0.04, 0.55, 0.42],
+    greenSoft: [0.925, 0.985, 0.97],
+    red: [0.80, 0.17, 0.34],
+    redSoft: [1, 0.945, 0.958],
+    amber: [0.64, 0.43, 0.03],
+    amberSoft: [1, 0.968, 0.885],
+    rights: [0.10, 0.34, 0.82],
+    rightsSoft: [0.925, 0.952, 1],
+    water: [0.925, 0.945, 0.978],
+    shadow: [0.90, 0.925, 0.965],
+    ringA: [0.11, 0.22, 0.44],
+    ringB: [0.09, 0.18, 0.37],
+    pillNavy: [0.11, 0.24, 0.50],
+    barLight: [0.60, 0.80, 1]
+};
+const PDF_CATEGORY = {
+    CONTRAVENTION: { main: [0.239, 0.49, 1], soft: [0.925, 0.955, 1], dark: [0.11, 0.31, 0.74] },
+    "DÉLIT": { main: [0.86, 0.61, 0.06], soft: [1, 0.965, 0.875], dark: [0.53, 0.36, 0.02] },
+    CRIME: { main: [0.88, 0.24, 0.38], soft: [1, 0.94, 0.955], dark: [0.68, 0.11, 0.25] }
+};
+function pdfRgb(color) {
+    return color[0] + " " + color[1] + " " + color[2];
+}
+function escapePdfString(value) {
+    return value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/\r?\n/g, " ");
+}
+function pdfTextCommand(x, y, text, size, bold, color, charSpacing = 0) {
+    const safe = pvToWinAnsi(text);
+    if (!safe)
+        return "";
+    const spacing = charSpacing ? " " + charSpacing + " Tc" : "";
+    const reset = charSpacing ? " 0 Tc" : "";
+    return "BT /" + (bold ? "F2" : "F1") + " " + size + " Tf" + spacing + " " + pdfRgb(color) + " rg 1 0 0 1 " +
+        x.toFixed(2) + " " + y.toFixed(2) + " Tm (" + escapePdfString(safe) + ") Tj" + reset + " ET";
+}
+function pdfRectCommand(x, y, width, height, color) {
+    return pdfRgb(color) + " rg " + x.toFixed(2) + " " + y.toFixed(2) + " " + width.toFixed(2) + " " + height.toFixed(2) + " re f";
+}
+function pdfLineCommand(x1, y1, x2, y2, width, color, dash = null) {
+    return (dash ? "[" + dash + "] 0 d" : "[] 0 d") + " " + width + " w " + pdfRgb(color) + " RG " +
+        x1.toFixed(2) + " " + y1.toFixed(2) + " m " + x2.toFixed(2) + " " + y2.toFixed(2) + " l S";
+}
+function pdfRoundRectCommand(x, y, width, height, radius, fill, stroke = null, lineWidth = 0.6) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const k = r * 0.5523;
+    const fmt = (value) => value.toFixed(2);
+    const path = [
+        fmt(x + r) + " " + fmt(y) + " m",
+        fmt(x + width - r) + " " + fmt(y) + " l",
+        fmt(x + width - r + k) + " " + fmt(y) + " " + fmt(x + width) + " " + fmt(y + r - k) + " " + fmt(x + width) + " " + fmt(y + r) + " c",
+        fmt(x + width) + " " + fmt(y + height - r) + " l",
+        fmt(x + width) + " " + fmt(y + height - r + k) + " " + fmt(x + width - r + k) + " " + fmt(y + height) + " " + fmt(x + width - r) + " " + fmt(y + height) + " c",
+        fmt(x + r) + " " + fmt(y + height) + " l",
+        fmt(x + r - k) + " " + fmt(y + height) + " " + fmt(x) + " " + fmt(y + height - r + k) + " " + fmt(x) + " " + fmt(y + height - r) + " c",
+        fmt(x) + " " + fmt(y + r) + " l",
+        fmt(x) + " " + fmt(y + r - k) + " " + fmt(x + r - k) + " " + fmt(y) + " " + fmt(x + r) + " " + fmt(y) + " c",
+        "h"
+    ].join(" ");
+    let colors;
+    let op;
+    if (fill && stroke) {
+        colors = pdfRgb(fill) + " rg " + pdfRgb(stroke) + " RG " + lineWidth + " w";
+        op = "B";
+    }
+    else if (fill) {
+        colors = pdfRgb(fill) + " rg";
+        op = "f";
+    }
+    else if (stroke) {
+        colors = pdfRgb(stroke) + " RG " + lineWidth + " w";
+        op = "S";
+    }
+    else {
+        return "";
+    }
+    return "q " + colors + " " + path + " " + op + " Q";
+}
+function pdfCirclePath(cx, cy, r) {
+    const k = r * 0.5523;
+    const fmt = (value) => value.toFixed(2);
+    return [
+        fmt(cx + r) + " " + fmt(cy) + " m",
+        fmt(cx + r) + " " + fmt(cy + k) + " " + fmt(cx + k) + " " + fmt(cy + r) + " " + fmt(cx) + " " + fmt(cy + r) + " c",
+        fmt(cx - k) + " " + fmt(cy + r) + " " + fmt(cx - r) + " " + fmt(cy + k) + " " + fmt(cx - r) + " " + fmt(cy) + " c",
+        fmt(cx - r) + " " + fmt(cy - k) + " " + fmt(cx - k) + " " + fmt(cy - r) + " " + fmt(cx) + " " + fmt(cy - r) + " c",
+        fmt(cx + k) + " " + fmt(cy - r) + " " + fmt(cx + r) + " " + fmt(cy - k) + " " + fmt(cx + r) + " " + fmt(cy) + " c",
+        "h"
+    ].join(" ");
+}
+function pdfCircleCommand(cx, cy, r, fill) {
+    return "q " + pdfRgb(fill) + " rg " + pdfCirclePath(cx, cy, r) + " f Q";
+}
+function pdfCircleStrokeCommand(cx, cy, r, width, color) {
+    return "q " + pdfRgb(color) + " RG " + width + " w " + pdfCirclePath(cx, cy, r) + " S Q";
+}
+function pdfShieldCommand(cx, top, width, height, fill, stroke, lineWidth) {
+    const fmt = (value) => value.toFixed(2);
+    const left = cx - width / 2, right = cx + width / 2;
+    const shoulder = top + height * 0.14;
+    const mid = top + height * 0.56;
+    const tip = top + height;
+    const path = [
+        fmt(cx) + " " + fmt(top) + " m",
+        fmt(right) + " " + fmt(shoulder) + " l",
+        fmt(right) + " " + fmt(mid) + " l",
+        fmt(right) + " " + fmt(mid + (tip - mid) * 0.58) + " " + fmt(cx + width * 0.30) + " " + fmt(tip - height * 0.05) + " " + fmt(cx) + " " + fmt(tip) + " c",
+        fmt(cx - width * 0.30) + " " + fmt(tip - height * 0.05) + " " + fmt(left) + " " + fmt(mid + (tip - mid) * 0.58) + " " + fmt(left) + " " + fmt(mid) + " c",
+        fmt(left) + " " + fmt(shoulder) + " l",
+        "h"
+    ].join(" ");
+    return "q " + pdfRgb(fill) + " rg " + pdfRgb(stroke) + " RG " + lineWidth + " w 1 J 1 j " + path + " B Q";
+}
+function pdfShieldCheckCommand(cx, top, width, height, color, lineWidth) {
+    const fmt = (value) => value.toFixed(2);
+    const x1 = cx - width * 0.20, y1 = top + height * 0.47;
+    const x2 = cx - width * 0.04, y2 = top + height * 0.63;
+    const x3 = cx + width * 0.24, y3 = top + height * 0.34;
+    return "q " + pdfRgb(color) + " RG " + lineWidth + " w 1 J 1 j " + fmt(x1) + " " + fmt(y1) + " m " + fmt(x2) + " " + fmt(y2) + " l " + fmt(x3) + " " + fmt(y3) + " l S Q";
+}
+function pdfWatermarkCommand(text, pageW, pageH, size, color) {
+    const safe = pvToWinAnsi(text);
+    if (!safe)
+        return "";
+    const angle = -32 * Math.PI / 180;
+    const a = Math.cos(angle), b = Math.sin(angle), c = -Math.sin(angle), d = Math.cos(angle);
+    const width = pvTextWidth(text, size, true);
+    const lx = width / 2, ly = size * 0.33;
+    const cx = pageW / 2, cy = pageH / 2 + 24;
+    const e = cx - (a * lx + c * ly);
+    const f = cy - (b * lx + d * ly);
+    return "q " + a.toFixed(4) + " " + b.toFixed(4) + " " + c.toFixed(4) + " " + d.toFixed(4) + " " + e.toFixed(2) + " " + f.toFixed(2) +
+        " cm BT /F2 " + size + " Tf " + pdfRgb(color) + " rg 0 0 Td (" + escapePdfString(safe) + ") Tj ET Q";
+}
+function isPlaceholderValue(value) {
+    return /^Non renseign/i.test(value.trim());
+}
+function buildPvReference(dateHeure) {
+    const match = dateHeure.match(/(\d{2})\/(\d{2})\/(\d{4})\D+(\d{2}):(\d{2})/);
+    if (match)
+        return "PV-" + match[3] + match[2] + match[1] + "-" + match[4] + match[5];
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return "PV-" + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + "-" + pad(now.getHours()) + pad(now.getMinutes());
+}
+function pdfFitText(value, maxWidth, size, bold, minSize = 6.5) {
+    const clean = value.replace(/\s+/g, " ").trim();
+    if (pvTextWidth(clean, size, bold) <= maxWidth)
+        return { text: clean, size };
+    let current = size;
+    while (current > minSize && pvTextWidth(clean, current, bold) > maxWidth)
+        current -= 0.25;
+    if (pvTextWidth(clean, current, bold) <= maxWidth)
+        return { text: clean, size: current };
+    let cut = clean;
+    while (cut.length > 1 && pvTextWidth(cut + "…", current, bold) > maxWidth)
+        cut = cut.slice(0, -1);
+    return { text: cut.trimEnd() + "…", size: current };
+}
+function buildPvPdf(text) {
+    const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 48, RIGHT = PAGE_W - 48, CONTENT_W = RIGHT - LEFT, BOTTOM = 62;
+    const pages = [];
+    let ops = [];
+    let y = 0;
+    const signatureAsset = { binary: null };
+    const push = (op) => {
+        if (op)
+            ops.push(op);
+    };
+    /* ---- Pré-analyse : métadonnées, référence et sections du PV ---- */
+    const rawLines = text.split("\n");
+    const metaFields = [];
+    rawLines.forEach((raw, index) => {
+        if (classifyPvLine(raw, index) === "meta")
+            metaFields.push(splitPvFieldLine(raw.trim()));
+    });
+    const dateHeure = metaFields.find(field => field.label === "Date et heure")?.value || "";
+    const reference = buildPvReference(dateHeure);
+    const sections = [];
+    let currentSection = null;
+    let currentOffence = null;
+    const openSection = (title) => {
+        const block = { title, fields: [], paragraphs: [], notes: [], offences: [], measures: [], totals: [] };
+        sections.push(block);
+        return block;
+    };
+    rawLines.forEach((raw, index) => {
+        const kind = classifyPvLine(raw, index);
+        const trimmed = raw.trim();
+        if (kind === "title" || kind === "subtitle" || kind === "blank" || kind === "separator" || kind === "meta")
+            return;
+        if (kind === "section") {
+            currentSection = openSection(trimmed);
+            currentOffence = null;
+            return;
+        }
+        if (!currentSection)
+            currentSection = openSection("");
+        const section = currentSection;
+        if (kind === "offence") {
+            const match = trimmed.match(/^(\d+)\.\s+(CONTRAVENTION|DÉLIT|CRIME)\s+n°\s*([^\s—]+)\s+—\s+(.*)$/);
+            if (match) {
+                currentOffence = { index: match[1], category: match[2], num: match[3], title: match[4], fields: [] };
+            }
+            else {
+                const loose = trimmed.match(/^(\d+)\.\s+(.*)$/);
+                currentOffence = { index: loose ? loose[1] : "•", category: "DÉLIT", num: "", title: loose ? loose[2] : trimmed, fields: [] };
+            }
+            section.offences.push(currentOffence);
+            return;
+        }
+        if (kind === "field") {
+            const field = splitPvFieldLine(trimmed);
+            if (currentOffence && PV_OFFENCE_FIELD_LABELS.has(field.label)) {
+                currentOffence.fields.push(field);
+                return;
+            }
+            currentOffence = null;
+            section.fields.push(field);
+            return;
+        }
+        if (kind === "measure") {
+            currentOffence = null;
+            section.measures.push(trimmed);
+            return;
+        }
+        if (kind === "total") {
+            currentOffence = null;
+            section.totals.push(splitPvFieldLine(trimmed));
+            return;
+        }
+        if (kind === "note") {
+            currentOffence = null;
+            section.notes.push(trimmed);
+            return;
+        }
+        currentOffence = null;
+        section.paragraphs.push(trimmed);
+    });
+    /* ---- Habillage des pages ---- */
+    const drawFirstHeader = () => {
+        push(pdfRectCommand(0, PAGE_H - 126, PAGE_W, 126, PDF_RGB.deep));
+        push(pdfRectCommand(PAGE_W - 150, PAGE_H - 126, 150, 126, PDF_RGB.navyPanel));
+        push(pdfCircleStrokeCommand(PAGE_W - 40, PAGE_H - 6, 96, 1.1, PDF_RGB.ringA));
+        push(pdfCircleStrokeCommand(PAGE_W - 40, PAGE_H - 6, 70, 1.0, PDF_RGB.ringB));
+        push(pdfShieldCommand(70, PAGE_H - 97, 40, 46, PDF_RGB.accent, PDF_RGB.white, 1.1));
+        push(pdfShieldCheckCommand(70, PAGE_H - 97, 40, 46, PDF_RGB.white, 2.2));
+        push(pdfTextCommand(104, PAGE_H - 45, "POLICE NATIONALE · IMPERIVM", 7.2, true, PDF_RGB.accentLight, 1.5));
+        push(pdfTextCommand(104, PAGE_H - 77, "PROCÈS-VERBAL", 26, true, PDF_RGB.white));
+        push(pdfTextCommand(104, PAGE_H - 96, "CODE PÉNAL IMPERIVM — BUREAU PÉNAL", 7.6, true, PDF_RGB.lightText, 1.6));
+        const pillLabel = "DOCUMENT OFFICIEL";
+        const pillW = pvTextWidth(pillLabel, 6.6, true) + 18;
+        push(pdfRoundRectCommand(RIGHT - pillW, PAGE_H - 53, pillW, 17, 8.5, PDF_RGB.pillNavy, PDF_RGB.accent, 0.6));
+        push(pdfTextCommand(RIGHT - pillW + 9, PAGE_H - 47, pillLabel, 6.6, true, PDF_RGB.white, 0.9));
+        const refLine = "Réf. " + reference;
+        push(pdfTextCommand(RIGHT - pvTextWidth(refLine, 8.4, true), PAGE_H - 78, refLine, 8.4, true, PDF_RGB.white));
+        if (dateHeure) {
+            const fit = pdfFitText(dateHeure, 160, 7.2, false, 6);
+            push(pdfTextCommand(RIGHT - pvTextWidth(fit.text, fit.size, false), PAGE_H - 94, fit.text, fit.size, false, PDF_RGB.lightText));
+        }
+        push(pdfRectCommand(0, PAGE_H - 129, PAGE_W, 3, PDF_RGB.accent));
+        push(pdfRectCommand(0, PAGE_H - 129, 150, 3, PDF_RGB.barLight));
+    };
+    const drawMetaCard = () => {
+        if (!metaFields.length) {
+            y = PAGE_H - 126 - 26;
+            return;
+        }
+        const cardTop = PAGE_H - 144, cardH = 52, cardBottom = cardTop - cardH;
+        push(pdfRoundRectCommand(LEFT + 1, cardBottom - 2, CONTENT_W, cardH, 11, PDF_RGB.shadow));
+        push(pdfRoundRectCommand(LEFT, cardBottom, CONTENT_W, cardH, 11, PDF_RGB.white, PDF_RGB.border, 0.7));
+        push(pdfRoundRectCommand(LEFT, cardBottom, 4, cardH, 2, PDF_RGB.accent));
+        const count = metaFields.length;
+        const colW = CONTENT_W / count;
+        metaFields.forEach((field, index) => {
+            const x = LEFT + index * colW + 16;
+            if (index > 0)
+                push(pdfLineCommand(LEFT + index * colW, cardBottom + 12, LEFT + index * colW, cardTop - 12, 0.6, PDF_RGB.border));
+            push(pdfTextCommand(x, cardTop - 17, field.label.toUpperCase(), 6.4, true, PDF_RGB.muted, 0.8));
+            const fit = pdfFitText(field.value || "—", colW - 28, 9.2, true, 6.8);
+            push(pdfTextCommand(x, cardTop - 35, fit.text, fit.size, true, PDF_RGB.deep));
+        });
+        y = cardBottom - 22;
+    };
+    const drawNextHeader = () => {
+        push(pdfRectCommand(0, PAGE_H - 34, PAGE_W, 34, PDF_RGB.deep));
+        push(pdfRectCommand(0, PAGE_H - 36, PAGE_W, 2, PDF_RGB.accent));
+        push(pdfShieldCommand(LEFT + 6.5, PAGE_H - 26, 13, 15, PDF_RGB.accent, PDF_RGB.white, 0.6));
+        push(pdfTextCommand(LEFT + 20, PAGE_H - 20.5, "PROCÈS-VERBAL — CODE PÉNAL IMPERIVM", 7.2, true, PDF_RGB.white, 0.9));
+        const refLabel = "Réf. " + reference;
+        push(pdfTextCommand(RIGHT - pvTextWidth(refLabel, 7.2, true), PAGE_H - 20.5, refLabel, 7.2, true, PDF_RGB.lightText));
+    };
+    const beginPage = (first) => {
+        if (ops.length)
+            pages.push(ops);
+        ops = [];
+        push(pdfWatermarkCommand("IMPERIVM", PAGE_W, PAGE_H, 58, PDF_RGB.water));
+        if (first) {
+            drawFirstHeader();
+            drawMetaCard();
+        }
+        else {
+            drawNextHeader();
+            y = PAGE_H - 36 - 26;
+        }
+    };
+    const ensure = (space) => {
+        if (y - space < BOTTOM)
+            beginPage(false);
+    };
+    /* ---- Titres de section ---- */
+    const drawSection = (rawTitle, minFollow = 0) => {
+        ensure(54 + minFollow);
+        y -= 10;
+        const match = rawTitle.match(/^([IVX]+)\.\s+(.*)$/);
+        const numeral = match ? match[1] : "";
+        const label = match ? match[2] : rawTitle;
+        const top = y;
+        if (numeral) {
+            push(pdfRoundRectCommand(LEFT, top - 22, 22, 22, 6, PDF_RGB.deep));
+            push(pdfTextCommand(LEFT + 11 - pvTextWidth(numeral, 7.8, true) / 2, top - 14.4, numeral, 7.8, true, PDF_RGB.white));
+        }
+        const labelX = numeral ? LEFT + 31 : LEFT;
+        const fit = pdfFitText(label, RIGHT - labelX - 36, 10.4, true, 8.2);
+        push(pdfTextCommand(labelX, top - 15, fit.text, fit.size, true, PDF_RGB.deep, 0.5));
+        const textEnd = labelX + pvTextWidth(fit.text, fit.size, true) + fit.text.length * 0.5;
+        if (textEnd + 18 < RIGHT)
+            push(pdfLineCommand(textEnd + 12, top - 11, RIGHT, top - 11, 0.8, PDF_RGB.line));
+        y = top - 22 - 13;
+    };
+    /* ---- Grille d'identité du mis en cause ---- */
+    const drawIdentityGrid = (fields) => {
+        if (!fields.length)
+            return;
+        const GAP = 8;
+        const halfW = (CONTENT_W - GAP) / 2;
+        const fullLabels = new Set(["Nom et prénom", "Adresse"]);
+        const rows = [];
+        for (let i = 0; i < fields.length;) {
+            const field = fields[i];
+            if (fullLabels.has(field.label)) {
+                rows.push([{ field, x: LEFT, w: CONTENT_W }]);
+                i++;
+            }
+            else if (i + 1 < fields.length && !fullLabels.has(fields[i + 1].label)) {
+                rows.push([{ field, x: LEFT, w: halfW }, { field: fields[i + 1], x: LEFT + halfW + GAP, w: halfW }]);
+                i += 2;
+            }
+            else {
+                rows.push([{ field, x: LEFT, w: CONTENT_W }]);
+                i++;
+            }
+        }
+        for (const row of rows) {
+            const prepared = row.map(cell => {
+                const value = cell.field.value || "—";
+                const placeholder = isPlaceholderValue(value);
+                const lines = pvWrapText(value, cell.w - 20, 9.8, true);
+                const height = Math.max(40, 31 + lines.length * 12.4);
+                return { cell, placeholder, lines, height };
+            });
+            const rowH = Math.max(...prepared.map(item => item.height));
+            ensure(rowH + 2);
+            for (const item of prepared) {
+                const top = y, bottom = y - rowH;
+                push(pdfRoundRectCommand(item.cell.x, bottom, item.cell.w, rowH, 7, PDF_RGB.soft, PDF_RGB.border, 0.6));
+                push(pdfTextCommand(item.cell.x + 10, top - 14.5, item.cell.field.label.toUpperCase(), 6.5, true, PDF_RGB.muted, 0.8));
+                item.lines.forEach((line, lineIndex) => {
+                    push(pdfTextCommand(item.cell.x + 10, top - 28.5 - lineIndex * 12.4, line, 9.8, true, item.placeholder ? PDF_RGB.muted : PDF_RGB.deep));
+                });
+            }
+            y -= rowH + GAP;
+        }
+        y -= 2;
+    };
+    /* ---- Paragraphe encadré (faits, notes) ---- */
+    const drawNoteBox = (value) => {
+        const fit = pvWrapText(value, CONTENT_W - 34, 9.2, false);
+        const lineH = 13.2, padY = 10;
+        const boxH = padY * 2 + fit.length * lineH - 2;
+        ensure(boxH + 4);
+        const top = y, bottom = top - boxH;
+        push(pdfRoundRectCommand(LEFT, bottom, CONTENT_W, boxH, 8, PDF_RGB.soft, PDF_RGB.border, 0.6));
+        push(pdfCircleCommand(LEFT + 16, top - padY - 4, 2.2, PDF_RGB.accent));
+        fit.forEach((line, lineIndex) => {
+            push(pdfTextCommand(LEFT + 26, top - padY - 7.4 - lineIndex * lineH, line, 9.2, false, PDF_RGB.muted));
+        });
+        y = bottom - 8;
+    };
+    const drawFacts = (value) => {
+        const content = value.trim();
+        if (!content)
+            return;
+        const lines = pvWrapText(content, CONTENT_W - 34, 9.6, false);
+        const LINE_H = 14, PAD_Y = 12, PAD_X = 16;
+        let cursor = 0;
+        while (cursor < lines.length) {
+            ensure(PAD_Y * 2 + LINE_H + 4);
+            const maxLines = Math.max(1, Math.floor((y - BOTTOM - PAD_Y * 2) / LINE_H));
+            const take = Math.min(lines.length - cursor, maxLines);
+            const boxH = PAD_Y * 2 + take * LINE_H - 2;
+            const top = y, bottom = top - boxH;
+            push(pdfRoundRectCommand(LEFT, bottom, CONTENT_W, boxH, 8, PDF_RGB.soft, PDF_RGB.border, 0.6));
+            push(pdfRectCommand(LEFT, bottom + 2, 3.2, boxH - 4, PDF_RGB.accent));
+            for (let lineIndex = 0; lineIndex < take; lineIndex++) {
+                push(pdfTextCommand(LEFT + PAD_X + 2, top - PAD_Y - 8.6 - lineIndex * LINE_H, lines[cursor + lineIndex], 9.6, false, PDF_RGB.ink));
+            }
+            cursor += take;
+            y = bottom - 8;
+            if (cursor < lines.length)
+                beginPage(false);
+        }
+    };
+    /* ---- Fiches d'infraction (cartes colorées par catégorie) ---- */
+    const OFFENCE_HALF_FIELDS = new Set(["Article", "Amende", "Prison", "Garde à vue"]);
+    const offenceValueStyle = (label) => {
+        if (label === "Amende")
+            return { color: PDF_RGB.green, bold: true };
+        if (label === "Prison")
+            return { color: PDF_RGB.red, bold: true };
+        if (label === "Garde à vue")
+            return { color: PDF_RGB.amber, bold: true };
+        if (label === "Article")
+            return { color: PDF_RGB.deep, bold: true };
+        if (label === "Sanction")
+            return { color: PDF_RGB.red, bold: true };
+        return { color: PDF_RGB.ink, bold: false };
+    };
+    const drawOffenceCard = (offence) => {
+        const cat = PDF_CATEGORY[offence.category] || PDF_CATEGORY["DÉLIT"];
+        const PAD = 12, PAD_L = 16, GAP_X = 10, GAP_Y = 6;
+        const innerX = LEFT + PAD_L;
+        const innerW = CONTENT_W - PAD_L - PAD;
+        const halfW = (innerW - GAP_X) / 2;
+        const badgeSize = 24;
+        const pillLabel = offence.category;
+        const pillW = pvTextWidth(pillLabel, 6.4, true) + pillLabel.length * 0.7 + 16;
+        const numLabel = offence.num ? "n°" + offence.num : "";
+        const numW = numLabel ? pvTextWidth(numLabel, 8.8, true) : 0;
+        const headerTextX = innerX + badgeSize + 10;
+        const headerMaxW = RIGHT - PAD - headerTextX;
+        const title = offence.title.replace(/\s+/g, " ").trim();
+        const titleFirstMax = headerMaxW - pillW - 8 - (numLabel ? numW + 8 : 0);
+        const words = title.split(" ").filter(Boolean);
+        let titleLines = [];
+        let sameLine = false;
+        if (titleFirstMax >= 130) {
+            let used = 0, first = "";
+            while (used < words.length) {
+                const candidate = first ? first + " " + words[used] : words[used];
+                if (pvTextWidth(candidate, 9.8, true) <= titleFirstMax) {
+                    first = candidate;
+                    used++;
+                }
+                else {
+                    break;
+                }
+            }
+            if (first) {
+                titleLines.push(first);
+                if (used < words.length)
+                    titleLines.push(...pvWrapWords(words.slice(used), headerMaxW, 9.8, true));
+                sameLine = true;
+            }
+        }
+        if (!sameLine)
+            titleLines = pvWrapWords(words, headerMaxW, 9.8, true);
+        const firstBaselineRel = sameLine ? -15.5 : -28.7;
+        const lastBaselineRel = firstBaselineRel - Math.max(0, titleLines.length - 1) * 12.8;
+        const headerContentBottomRel = Math.min(-badgeSize, lastBaselineRel - 3.2);
+        const dividerRel = headerContentBottomRel - 9;
+        const headerBlockH = -dividerRel;
+        const buildCell = (field, width) => {
+            const style = offenceValueStyle(field.label);
+            const lines = pvWrapText(field.value || "—", width - 16, 8.9, style.bold);
+            return { field, w: width, lines, color: style.color, bold: style.bold };
+        };
+        const rows = [];
+        for (let i = 0; i < offence.fields.length;) {
+            const field = offence.fields[i];
+            if (OFFENCE_HALF_FIELDS.has(field.label) && i + 1 < offence.fields.length && OFFENCE_HALF_FIELDS.has(offence.fields[i + 1].label)) {
+                const leftCell = buildCell(field, halfW);
+                const rightCell = buildCell(offence.fields[i + 1], halfW);
+                const maxLines = Math.max(leftCell.lines.length, rightCell.lines.length);
+                rows.push({ cells: [leftCell, rightCell], height: 24 + maxLines * 11.8 });
+                i += 2;
+            }
+            else {
+                const cell = buildCell(field, innerW);
+                rows.push({ cells: [cell], height: 24 + cell.lines.length * 11.8 });
+                i++;
+            }
+        }
+        const rowsBodyH = rows.reduce((sum, row) => sum + row.height + GAP_Y, 0);
+        const cardH = PAD + headerBlockH + 9 + Math.max(0, rowsBodyH - GAP_Y) + PAD;
+        const maxPageH = PAGE_H - 36 - 26 - BOTTOM;
+        const drawSegment = (group, continued) => {
+            const groupBodyH = group.reduce((sum, row) => sum + row.height + GAP_Y, 0);
+            const segH = PAD + headerBlockH + 9 + Math.max(0, groupBodyH - GAP_Y) + PAD;
+            const top = y, bottom = top - segH;
+            const badgeTop = top - PAD;
+            push(pdfRoundRectCommand(LEFT + 1, bottom - 2, CONTENT_W, segH, 10, PDF_RGB.shadow));
+            push(pdfRoundRectCommand(LEFT, bottom, CONTENT_W, segH, 10, PDF_RGB.white, PDF_RGB.border, 0.7));
+            push(pdfRoundRectCommand(LEFT, bottom, 4, segH, 2, cat.main));
+            push(pdfRoundRectCommand(innerX, badgeTop - badgeSize, badgeSize, badgeSize, 7, cat.main));
+            const indexFit = pdfFitText(continued ? "+" : offence.index, badgeSize - 6, 9.6, true, 7);
+            push(pdfTextCommand(innerX + badgeSize / 2 - pvTextWidth(indexFit.text, indexFit.size, true) / 2, badgeTop - 15.6, indexFit.text, indexFit.size, true, PDF_RGB.white));
+            push(pdfRoundRectCommand(headerTextX, badgeTop - 19.5, pillW, 15, 7.5, cat.soft, cat.main, 0.5));
+            push(pdfTextCommand(headerTextX + 8, badgeTop - 14.9, pillLabel, 6.4, true, cat.dark, 0.7));
+            if (numLabel)
+                push(pdfTextCommand(headerTextX + pillW + 6, badgeTop - 15.4, numLabel, 8.8, true, cat.dark));
+            if (sameLine && titleLines.length) {
+                push(pdfTextCommand(headerTextX + pillW + 8 + (numLabel ? numW + 8 : 0), badgeTop - 15.5, titleLines[0], 9.8, true, PDF_RGB.deep));
+            }
+            for (let lineIndex = sameLine ? 1 : 0; lineIndex < titleLines.length; lineIndex++) {
+                const baseline = badgeTop + firstBaselineRel - lineIndex * 12.8;
+                push(pdfTextCommand(headerTextX, baseline, titleLines[lineIndex], 9.8, true, PDF_RGB.deep));
+            }
+            const dividerY = badgeTop + dividerRel;
+            push(pdfLineCommand(innerX, dividerY, RIGHT - PAD, dividerY, 0.6, PDF_RGB.border));
+            let rowTop = dividerY - 9;
+            for (const row of group) {
+                let cellX = innerX;
+                for (const cell of row.cells) {
+                    push(pdfRoundRectCommand(cellX, rowTop - row.height, cell.w, row.height, 6, PDF_RGB.soft));
+                    push(pdfTextCommand(cellX + 8, rowTop - 10.5, cell.field.label.toUpperCase(), 6.3, true, PDF_RGB.muted, 0.7));
+                    cell.lines.forEach((line, lineIndex) => {
+                        push(pdfTextCommand(cellX + 8, rowTop - 22.4 - lineIndex * 11.8, line, 8.9, cell.bold, cell.color));
+                    });
+                    cellX += cell.w + GAP_X;
+                }
+                rowTop -= row.height + GAP_Y;
+            }
+            y = bottom - 9;
+        };
+        if (cardH <= maxPageH) {
+            if (y - cardH < BOTTOM)
+                beginPage(false);
+            drawSegment(rows, false);
+            return;
+        }
+        /* Carte exceptionnellement longue : découpage propre sur plusieurs pages. */
+        let remaining = rows.slice();
+        let continued = false;
+        while (remaining.length) {
+            if (y - (PAD + headerBlockH + 9 + PAD + 20) < BOTTOM)
+                beginPage(false);
+            const available = y - BOTTOM;
+            let usedH = PAD + headerBlockH + 9 + PAD - GAP_Y;
+            const group = [];
+            while (remaining.length) {
+                const nextH = remaining[0].height + GAP_Y;
+                if (group.length && usedH + nextH > available)
+                    break;
+                group.push(remaining[0]);
+                usedH += nextH;
+                remaining = remaining.slice(1);
+            }
+            drawSegment(group, continued);
+            continued = true;
+            if (remaining.length)
+                beginPage(false);
+        }
+    };
+    /* ---- Mesures complémentaires ---- */
+    const drawMeasures = (measures) => {
+        if (!measures.length)
+            return;
+        const avail = CONTENT_W - 46;
+        const prepared = measures.map(raw => {
+            const body = raw.replace(/^•\s*/, "");
+            const match = body.match(/^\[([^\]]+)\]\s*(.*)$/);
+            const prefix = match ? "[" + match[1] + "] " : "";
+            const rest = (match ? match[2] : body).replace(/\s+/g, " ").trim();
+            const prefixW = prefix ? pvTextWidth(prefix, 8.9, true) : 0;
+            const words = rest.split(" ").filter(Boolean);
+            const lines = [];
+            let first = "", used = 0;
+            while (used < words.length) {
+                const candidate = first ? first + " " + words[used] : words[used];
+                if (pvTextWidth(candidate, 8.9, false) <= Math.max(70, avail - prefixW)) {
+                    first = candidate;
+                    used++;
+                }
+                else {
+                    break;
+                }
+            }
+            if (first)
+                lines.push(first);
+            if (used < words.length)
+                lines.push(...pvWrapWords(words.slice(used), avail, 8.9, false));
+            if (!lines.length)
+                lines.push("");
+            return { prefix, prefixW, lines, height: lines.length * 12.6 };
+        });
+        const PAD = 12, PAD_L = 18, GAP_ITEM = 5;
+        let cursor = 0;
+        while (cursor < prepared.length) {
+            ensure(PAD * 2 + prepared[cursor].height + 4);
+            const available = y - BOTTOM - PAD * 2;
+            let usedH = 0;
+            const groupStart = cursor;
+            while (cursor < prepared.length) {
+                const nextH = prepared[cursor].height + (cursor > groupStart ? GAP_ITEM : 0);
+                if (cursor > groupStart && usedH + nextH > available)
+                    break;
+                usedH += nextH;
+                cursor++;
+            }
+            const boxH = PAD * 2 + usedH - 2;
+            const top = y, bottom = top - boxH;
+            push(pdfRoundRectCommand(LEFT, bottom, CONTENT_W, boxH, 8, PDF_RGB.soft, PDF_RGB.border, 0.6));
+            push(pdfRectCommand(LEFT, bottom + 2, 3.2, boxH - 4, PDF_RGB.accent));
+            let lineY = top - PAD - 9.2;
+            for (let i = groupStart; i < cursor; i++) {
+                const item = prepared[i];
+                push(pdfCircleCommand(LEFT + PAD_L, lineY + 3.2, 2.2, PDF_RGB.accent));
+                if (item.prefix)
+                    push(pdfTextCommand(LEFT + 26, lineY, item.prefix, 8.9, true, PDF_RGB.accent));
+                item.lines.forEach((line, lineIndex) => {
+                    const x = LEFT + 26 + (lineIndex === 0 ? item.prefixW : 0);
+                    push(pdfTextCommand(x, lineY, line, 8.9, false, PDF_RGB.ink));
+                    if (lineIndex < item.lines.length - 1)
+                        lineY -= 12.6;
+                });
+                lineY -= 12.6 + GAP_ITEM;
+            }
+            y = bottom - 8;
+            if (cursor < prepared.length)
+                beginPage(false);
+        }
+    };
+    /* ---- Récapitulatif des sanctions en trois cartes ---- */
+    const drawTotals = (totals) => {
+        if (!totals.length)
+            return;
+        const GAP = 10;
+        const cardW = (CONTENT_W - GAP * (totals.length - 1)) / totals.length;
+        const cardH = 76;
+        ensure(cardH + 6);
+        const top = y, bottom = top - cardH;
+        totals.forEach((total, index) => {
+            const x = LEFT + index * (cardW + GAP);
+            const label = total.label.toUpperCase();
+            const isFine = label.includes("AMENDE");
+            const isPrison = label.includes("PRISON");
+            const isRights = label.includes("DROITS");
+            const accent = isFine ? PDF_RGB.green : isPrison ? PDF_RGB.red : isRights ? PDF_RGB.rights : PDF_RGB.amber;
+            const tint = isFine ? PDF_RGB.greenSoft : isPrison ? PDF_RGB.redSoft : isRights ? PDF_RGB.rightsSoft : PDF_RGB.amberSoft;
+            const hint = isFine ? "Cumul des amendes" : isPrison ? "1 h = 1 min IRL" : isRights ? "Garanties notifiées" : "Maximum non cumulable";
+            push(pdfRoundRectCommand(x + 1, bottom - 2, cardW, cardH, 9, PDF_RGB.shadow));
+            push(pdfRoundRectCommand(x, bottom, cardW, cardH, 9, tint, PDF_RGB.border, 0.7));
+            push(pdfRoundRectCommand(x, top - 4, cardW, 4, 2, accent));
+            const labelLines = pvWrapWords(label.split(" ").filter(Boolean), cardW - 20, 6.6, true);
+            labelLines.slice(0, 2).forEach((line, lineIndex) => {
+                push(pdfTextCommand(x + 10, top - 17 - lineIndex * 9.2, line, 6.6, true, PDF_RGB.muted, 0.6));
+            });
+            const valueFit = pdfFitText(total.value || "—", cardW - 20, 15.5, true, 7.2);
+            push(pdfTextCommand(x + 10, top - 50, valueFit.text, valueFit.size, true, accent));
+            push(pdfTextCommand(x + 10, top - 64, hint, 6.6, false, PDF_RGB.muted));
+        });
+        y = bottom - 8;
+    };
+    /* ---- Encadré de signature manuscrite (image JPEG intégrée) ---- */
+    const drawSignatureBox = (caption) => {
+        if (typeof document === "undefined" || typeof hasSignature !== "function" || !hasSignature())
+            return;
+        let binary = "";
+        try {
+            const dataUrl = renderSignatureDataUrl();
+            binary = dataUrl ? signatureDataUrlToBinary(dataUrl) : "";
+        }
+        catch (error) {
+            binary = "";
+        }
+        if (!binary)
+            return;
+        signatureAsset.binary = binary;
+        const boxH = 108;
+        ensure(boxH + 8);
+        const top = y, bottom = top - boxH;
+        push(pdfRoundRectCommand(LEFT, bottom, CONTENT_W, boxH, 8, PDF_RGB.white, PDF_RGB.border, 0.7));
+        push(pdfRoundRectCommand(LEFT, bottom, 4, boxH, 2, PDF_RGB.accent));
+        push(pdfTextCommand(LEFT + 16, top - 15, "SIGNATURE DE L'AGENT", 6.6, true, PDF_RGB.muted, 0.8));
+        const imgW = 220, imgH = 68.75;
+        const imgX = LEFT + 16, imgY = bottom + 10;
+        push("q " + imgW + " 0 0 " + imgH + " " + imgX + " " + imgY + " cm /Sig1 Do Q");
+        const capX = imgX + imgW + 18;
+        const capW = Math.max(70, RIGHT - 14 - capX);
+        const fit = pdfFitText(caption || "Signée", capW, 8.6, true, 6.6);
+        push(pdfTextCommand(capX, top - 44, fit.text, fit.size, true, PDF_RGB.deep));
+        push(pdfTextCommand(capX, top - 60, "Signature électronique", 7.2, false, PDF_RGB.muted));
+        push(pdfTextCommand(capX, top - 72, "Imperivm · Bureau pénal", 7.2, false, PDF_RGB.muted));
+        y = bottom - 8;
+    };
+    /* ---- Rendu séquentiel des sections ---- */
+    beginPage(true);
+    sections.forEach(section => {
+        const title = section.title;
+        const flat = normalizeText(title);
+        let follow = 0;
+        if (flat.includes("identification"))
+            follow = 56;
+        else if (flat.includes("faits"))
+            follow = 64;
+        else if (flat.includes("chefs"))
+            follow = section.offences.length ? 200 : 56;
+        else if (flat.includes("mesures"))
+            follow = 64;
+        else if (flat.includes("recapitulatif"))
+            follow = 80;
+        if (title)
+            drawSection(title, follow);
+        if (flat.includes("identification")) {
+            drawIdentityGrid(section.fields);
+            if (section.paragraphs.length)
+                drawFacts(section.paragraphs.join(" "));
+            section.notes.forEach(drawNoteBox);
+            return;
+        }
+        if (flat.includes("faits")) {
+            if (section.paragraphs.length)
+                drawFacts(section.paragraphs.join(" "));
+            section.notes.forEach(drawNoteBox);
+            return;
+        }
+        if (flat.includes("chefs")) {
+            section.offences.forEach(drawOffenceCard);
+            if (section.paragraphs.length)
+                drawFacts(section.paragraphs.join(" "));
+            section.notes.forEach(drawNoteBox);
+            return;
+        }
+        if (flat.includes("mesures")) {
+            drawMeasures(section.measures);
+            section.paragraphs.forEach(drawNoteBox);
+            section.notes.forEach(drawNoteBox);
+            return;
+        }
+        if (flat.includes("recapitulatif")) {
+            drawTotals(section.totals);
+            section.paragraphs.forEach(drawNoteBox);
+            return;
+        }
+        if (flat.includes("agent")) {
+            drawIdentityGrid(section.fields);
+            const signatureField = section.fields.find(field => field.label === "Signature");
+            if (signatureField && /^Signée/i.test(signatureField.value))
+                drawSignatureBox(signatureField.value);
+            section.offences.forEach(drawOffenceCard);
+            drawMeasures(section.measures);
+            drawTotals(section.totals);
+            if (section.paragraphs.length)
+                drawFacts(section.paragraphs.join(" "));
+            section.notes.forEach(drawNoteBox);
+            return;
+        }
+        drawIdentityGrid(section.fields);
+        section.offences.forEach(drawOffenceCard);
+        drawMeasures(section.measures);
+        drawTotals(section.totals);
+        if (section.paragraphs.length)
+            drawFacts(section.paragraphs.join(" "));
+        section.notes.forEach(drawNoteBox);
+    });
+    /* ---- Fin du document ---- */
+    if (y - 18 < 47)
+        beginPage(false);
+    y -= 6;
+    push(pdfLineCommand(LEFT, y, RIGHT, y, 0.6, PDF_RGB.line));
+    y -= 12;
+    const endLabel = "FIN DU PROCÈS-VERBAL";
+    const endSpacing = 1.4;
+    const endWidth = pvTextWidth(endLabel, 7, true) + endLabel.length * endSpacing;
+    push(pdfTextCommand(PAGE_W / 2 - endWidth / 2, y, endLabel, 7, true, PDF_RGB.muted, endSpacing));
+    if (ops.length)
+        pages.push(ops);
+    const pageCount = pages.length;
+    pages.forEach((pageOps, index) => {
+        pageOps.push(pdfLineCommand(LEFT, 44, RIGHT, 44, 0.6, PDF_RGB.border));
+        pageOps.push(pdfTextCommand(LEFT, 31, "Imperivm • Bureau pénal — Document confidentiel", 7.2, false, PDF_RGB.muted));
+        const centerLabel = "Réf. " + reference;
+        const centerW = pvTextWidth(centerLabel, 7, true);
+        pageOps.push(pdfTextCommand(PAGE_W / 2 - centerW / 2, 31, centerLabel, 7, true, PDF_RGB.muted));
+        const pageLabel = "Page " + (index + 1) + " / " + pageCount;
+        pageOps.push(pdfTextCommand(RIGHT - pvTextWidth(pageLabel, 7.6, true), 31, pageLabel, 7.6, true, PDF_RGB.deep));
+    });
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    const pdfDate = "D:" + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    const kids = pages.map((_, idx) => (6 + idx * 2) + " 0 R").join(" ");
+    const objs = [];
+    objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+    objs[2] = "<< /Type /Pages /Kids [" + kids + "] /Count " + pageCount + " >>";
+    objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+    objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+    objs[5] = "<< /Title (" + escapePdfString(pvToWinAnsi("Procès-verbal " + reference + " - Imperivm")) + ") /Author (Imperivm) /Subject (Code pénal Imperivm) /Creator (Imperivm) /Producer (Imperivm PDF) /CreationDate (" + pdfDate + ") >>";
+    const signatureBinary = signatureAsset.binary;
+    const signatureObjId = signatureBinary ? 6 + pageCount * 2 : 0;
+    const xobjectResources = signatureBinary ? " /XObject << /Sig1 " + signatureObjId + " 0 R >>" : "";
+    pages.forEach((pageOps, idx) => {
+        const pageId = 6 + idx * 2;
+        const contentId = pageId + 1;
+        const stream = pageOps.join("\n");
+        objs[pageId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PAGE_W + " " + PAGE_H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>" + xobjectResources + " >> /Contents " + contentId + " 0 R >>";
+        objs[contentId] = "<< /Length " + latin1Bytes(stream).length + " >>\nstream\n" + stream + "\nendstream";
+    });
+    if (signatureBinary) {
+        objs[signatureObjId] = "<< /Type /XObject /Subtype /Image /Width 640 /Height 200 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + signatureBinary.length + " >>\nstream\n" + signatureBinary + "\nendstream";
+    }
+    let pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+    const offsets = [];
+    for (let id = 1; id < objs.length; id++) {
+        const obj = objs[id];
+        if (obj === undefined)
+            throw new Error("Objet PDF manquant : " + id);
+        offsets[id] = pdf.length;
+        pdf += id + " 0 obj\n" + obj + "\nendobj\n";
+    }
+    const xrefOffset = pdf.length;
+    pdf += "xref\n0 " + objs.length + "\n0000000000 65535 f \n";
+    for (let id = 1; id < objs.length; id++)
+        pdf += String(offsets[id]).padStart(10, "0") + " 00000 n \n";
+    pdf += "trailer\n<< /Size " + objs.length + " /Root 1 0 R /Info 5 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF";
+    return latin1Bytes(pdf);
+}
+/* ---------- Générateur Word (.docx) : ZIP stocké + XML Office Open XML ---------- */
+let pvCrcTable = null;
+function getPvCrcTable() {
+    if (pvCrcTable)
+        return pvCrcTable;
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++)
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n] = c >>> 0;
+    }
+    pvCrcTable = table;
+    return table;
+}
+function pvCrc32(bytes) {
+    const table = getPvCrcTable();
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++)
+        crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function createStoredZip(files) {
+    const encoder = new TextEncoder();
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+    const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const localChunks = [];
+    const centralChunks = [];
+    let offset = 0;
+    for (const file of files) {
+        const nameBytes = encoder.encode(file.name);
+        const crc = pvCrc32(file.data);
+        const local = new Uint8Array(30 + nameBytes.length + file.data.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, file.data.length, true);
+        lv.setUint32(22, file.data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        local.set(file.data, 30 + nameBytes.length);
+        localChunks.push(local);
+        const central = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, file.data.length, true);
+        cv.setUint32(24, file.data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        central.set(nameBytes, 46);
+        centralChunks.push(central);
+        offset += local.length;
+    }
+    const centralOffset = offset;
+    let centralSize = 0;
+    for (const chunk of centralChunks)
+        centralSize += chunk.length;
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, centralOffset, true);
+    ev.setUint16(20, 0, true);
+    return concatBytes([...localChunks, ...centralChunks, end]);
+}
+function escapeXml(value) {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function docxRun(text, style = {}) {
+    const props = [];
+    if (style.bold)
+        props.push("<w:b/>");
+    if (style.italic)
+        props.push("<w:i/>");
+    if (style.caps)
+        props.push("<w:caps/>");
+    if (style.color)
+        props.push("<w:color w:val=\"" + style.color + "\"/>");
+    if (style.spacing !== undefined)
+        props.push("<w:spacing w:val=\"" + style.spacing + "\"/>");
+    if (style.size !== undefined)
+        props.push("<w:sz w:val=\"" + Math.round(style.size * 2) + "\"/><w:szCs w:val=\"" + Math.round(style.size * 2) + "\"/>");
+    return "<w:r>" + (props.length ? "<w:rPr>" + props.join("") + "</w:rPr>" : "") + "<w:t xml:space=\"preserve\">" + escapeXml(text) + "</w:t></w:r>";
+}
+function docxParagraph(runs, style = {}) {
+    const props = [];
+    if (style.keepNext)
+        props.push("<w:keepNext/>");
+    if (style.bottomBorder || style.leftBorder) {
+        const borders = [];
+        if (style.leftBorder)
+            borders.push("<w:left w:val=\"single\" w:sz=\"24\" w:space=\"8\" w:color=\"" + style.leftBorder + "\"/>");
+        if (style.bottomBorder)
+            borders.push("<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"" + style.bottomBorder + "\"/>");
+        props.push("<w:pBdr>" + borders.join("") + "</w:pBdr>");
+    }
+    if (style.shading)
+        props.push("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"" + style.shading + "\"/>");
+    const spacing = [];
+    if (style.before !== undefined)
+        spacing.push("w:before=\"" + style.before + "\"");
+    if (style.after !== undefined)
+        spacing.push("w:after=\"" + style.after + "\"");
+    if (style.line !== undefined)
+        spacing.push("w:line=\"" + style.line + "\" w:lineRule=\"auto\"");
+    if (spacing.length)
+        props.push("<w:spacing " + spacing.join(" ") + "/>");
+    if (style.indent !== undefined || style.hanging !== undefined) {
+        props.push("<w:ind" + (style.indent !== undefined ? " w:left=\"" + style.indent + "\"" : "") + (style.hanging !== undefined ? " w:hanging=\"" + style.hanging + "\"" : "") + "/>");
+    }
+    if (style.align)
+        props.push("<w:jc w:val=\"" + style.align + "\"/>");
+    return "<w:p>" + (props.length ? "<w:pPr>" + props.join("") + "</w:pPr>" : "") + runs + "</w:p>";
+}
+function buildPvDocx(text) {
+    const encoder = new TextEncoder();
+    const body = [];
+    const TABLE_W = 9638;
+    const HALF_W = 4819;
+    let signatureJpeg = null;
+    const SIG_EMU_W = 2926080, SIG_EMU_H = 914400;
+    const DOCX_CATEGORY = {
+        CONTRAVENTION: { main: "3D7DFF", soft: "EAF2FF", dark: "1F4E9C" },
+        "DÉLIT": { main: "D99A0B", soft: "FFF6E0", dark: "8A5A00" },
+        CRIME: { main: "E03E5E", soft: "FDEDF1", dark: "A8163A" }
+    };
+    const docxFieldColor = (label) => {
+        if (label === "Amende")
+            return "0B7A5A";
+        if (label === "Prison" || label === "Sanction")
+            return "C4234F";
+        if (label === "Garde à vue")
+            return "B07A06";
+        if (label === "Article")
+            return "0E2A52";
+        return "1B2436";
+    };
+    const spacer = (twips = 120) => "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"" + twips + "\" w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"4\"/><w:szCs w:val=\"4\"/></w:rPr></w:pPr></w:p>";
+    const docxCell = (paragraphs, opts) => {
+        const tcPr = ["<w:tcW w:w=\"" + opts.width + "\" w:type=\"dxa\"/>"];
+        if (opts.span && opts.span > 1)
+            tcPr.push("<w:gridSpan w:val=\"" + opts.span + "\"/>");
+        const borders = [];
+        if (opts.topBorder)
+            borders.push("<w:top w:val=\"single\" w:sz=\"24\" w:space=\"0\" w:color=\"" + opts.topBorder + "\"/>");
+        if (opts.leftBorder)
+            borders.push("<w:left w:val=\"single\" w:sz=\"24\" w:space=\"0\" w:color=\"" + opts.leftBorder + "\"/>");
+        if (opts.bottomBorder)
+            borders.push("<w:bottom w:val=\"single\" w:sz=\"24\" w:space=\"0\" w:color=\"" + opts.bottomBorder + "\"/>");
+        if (borders.length)
+            tcPr.push("<w:tcBorders>" + borders.join("") + "</w:tcBorders>");
+        if (opts.fill)
+            tcPr.push("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"" + opts.fill + "\"/>");
+        tcPr.push("<w:vAlign w:val=\"" + (opts.valign || "center") + "\"/>");
+        return "<w:tc><w:tcPr>" + tcPr.join("") + "</w:tcPr>" + paragraphs + "</w:tc>";
+    };
+    const docxTable = (cols, rows, opts = {}) => {
+        const total = cols.reduce((sum, width) => sum + width, 0);
+        const borderColor = opts.border || "D5DEEE";
+        const border = (side) => "<w:" + side + " w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"" + borderColor + "\"/>";
+        const cellMar = opts.cellMar === undefined ? 100 : opts.cellMar;
+        const sideMar = opts.sideMar === undefined ? 140 : opts.sideMar;
+        return "<w:tbl><w:tblPr><w:tblW w:w=\"" + total + "\" w:type=\"dxa\"/>" +
+            "<w:tblBorders>" + border("top") + border("left") + border("bottom") + border("right") + border("insideH") + border("insideV") + "</w:tblBorders>" +
+            "<w:tblLayout w:type=\"fixed\"/>" +
+            "<w:tblCellMar><w:top w:w=\"" + cellMar + "\" w:type=\"dxa\"/><w:left w:w=\"" + sideMar + "\" w:type=\"dxa\"/><w:bottom w:w=\"" + cellMar + "\" w:type=\"dxa\"/><w:right w:w=\"" + sideMar + "\" w:type=\"dxa\"/></w:tblCellMar>" +
+            "</w:tblPr><w:tblGrid>" + cols.map(width => "<w:gridCol w:w=\"" + width + "\"/>").join("") + "</w:tblGrid>" +
+            rows.map(cells => "<w:tr><w:trPr><w:cantSplit/></w:trPr>" + cells + "</w:tr>").join("") + "</w:tbl>";
+    };
+    /* ---- Pré-analyse du PV ---- */
+    const rawLines = text.split("\n");
+    const metaFields = [];
+    rawLines.forEach((raw, index) => {
+        if (classifyPvLine(raw, index) === "meta")
+            metaFields.push(splitPvFieldLine(raw.trim()));
+    });
+    const dateHeure = metaFields.find(field => field.label === "Date et heure")?.value || "";
+    const reference = buildPvReference(dateHeure);
+    const sections = [];
+    let currentSection = null;
+    let currentOffence = null;
+    const openSection = (title) => {
+        const block = { title, fields: [], paragraphs: [], notes: [], offences: [], measures: [], totals: [] };
+        sections.push(block);
+        return block;
+    };
+    rawLines.forEach((raw, index) => {
+        const kind = classifyPvLine(raw, index);
+        const trimmed = raw.trim();
+        if (kind === "title" || kind === "subtitle" || kind === "blank" || kind === "separator" || kind === "meta")
+            return;
+        if (kind === "section") {
+            currentSection = openSection(trimmed);
+            currentOffence = null;
+            return;
+        }
+        if (!currentSection)
+            currentSection = openSection("");
+        const section = currentSection;
+        if (kind === "offence") {
+            const match = trimmed.match(/^(\d+)\.\s+(CONTRAVENTION|DÉLIT|CRIME)\s+n°\s*([^\s—]+)\s+—\s+(.*)$/);
+            if (match) {
+                currentOffence = { index: match[1], category: match[2], num: match[3], title: match[4], fields: [] };
+            }
+            else {
+                const loose = trimmed.match(/^(\d+)\.\s+(.*)$/);
+                currentOffence = { index: loose ? loose[1] : "•", category: "DÉLIT", num: "", title: loose ? loose[2] : trimmed, fields: [] };
+            }
+            section.offences.push(currentOffence);
+            return;
+        }
+        if (kind === "field") {
+            const field = splitPvFieldLine(trimmed);
+            if (currentOffence && PV_OFFENCE_FIELD_LABELS.has(field.label)) {
+                currentOffence.fields.push(field);
+                return;
+            }
+            currentOffence = null;
+            section.fields.push(field);
+            return;
+        }
+        if (kind === "measure") {
+            currentOffence = null;
+            section.measures.push(trimmed);
+            return;
+        }
+        if (kind === "total") {
+            currentOffence = null;
+            section.totals.push(splitPvFieldLine(trimmed));
+            return;
+        }
+        if (kind === "note") {
+            currentOffence = null;
+            section.notes.push(trimmed);
+            return;
+        }
+        currentOffence = null;
+        section.paragraphs.push(trimmed);
+    });
+    /* ---- Bandeau d'en-tête ---- */
+    const headerParagraphs = docxParagraph(docxRun("POLICE NATIONALE · IMPERIVM", { bold: true, color: "6FA0FF", size: 8, spacing: 30 }), { after: 40, line: 240 }) +
+        docxParagraph(docxRun("PROCÈS-VERBAL", { bold: true, color: "FFFFFF", size: 26 }), { after: 20, line: 300 }) +
+        docxParagraph(docxRun("CODE PÉNAL IMPERIVM — BUREAU PÉNAL", { bold: true, color: "C7D9F5", size: 8.5, spacing: 30 }), { after: 80, line: 260 }) +
+        "<w:p><w:pPr><w:tabs><w:tab w:val=\"right\" w:pos=\"9260\"/></w:tabs><w:spacing w:before=\"0\" w:after=\"20\" w:line=\"260\" w:lineRule=\"auto\"/></w:pPr>" +
+        docxRun("DOCUMENT OFFICIEL", { bold: true, color: "FFFFFF", size: 7.5, spacing: 24 }) +
+        "<w:r><w:tab/></w:r>" +
+        docxRun("Réf. " + reference, { bold: true, color: "FFFFFF", size: 8.5 }) + "</w:p>" +
+        (dateHeure
+            ? docxParagraph(docxRun(dateHeure, { color: "C7D9F5", size: 8.5 }), { after: 0, line: 240, align: "right" })
+            : "");
+    const headerCell = docxCell(headerParagraphs, { width: TABLE_W, fill: "071731", bottomBorder: "3D7DFF", valign: "center" });
+    body.push(docxTable([TABLE_W], [headerCell], { border: "0B2148", cellMar: 240, sideMar: 340 }), spacer(140));
+    /* ---- Carte des métadonnées ---- */
+    if (metaFields.length) {
+        const count = metaFields.length;
+        const baseW = Math.floor(TABLE_W / count);
+        const cols = metaFields.map((_, index) => index === count - 1 ? TABLE_W - baseW * (count - 1) : baseW);
+        const cells = metaFields.map((field, index) => docxCell(docxParagraph(docxRun(field.label.toUpperCase(), { bold: true, color: "52627C", size: 6.8, spacing: 14 }), { after: 20, line: 220 }) +
+            docxParagraph(docxRun(field.value || "—", { bold: true, color: "0E2A52", size: 10 }), { after: 0, line: 260 }), { width: cols[index], fill: "F1F6FF", leftBorder: "3D7DFF" }));
+        body.push(docxTable(cols, [cells.join("")], { border: "D5DEEE", cellMar: 90 }), spacer(140));
+    }
+    const fieldCell = (field, width, span) => {
+        const value = field.value || "—";
+        const placeholder = isPlaceholderValue(value);
+        const paragraphs = docxParagraph(docxRun(field.label.toUpperCase(), { bold: true, color: "52627C", size: 6.8, spacing: 14 }), { after: 20, line: 220 }) +
+            docxParagraph(docxRun(value, { bold: !placeholder, italic: placeholder, color: placeholder ? "6B7A94" : docxFieldColor(field.label), size: 9.5 }), { after: 0, line: 260 });
+        return docxCell(paragraphs, { width, span, fill: "F7F9FD", valign: "top" });
+    };
+    const sectionHeading = (rawTitle) => {
+        const match = rawTitle.match(/^([IVX]+)\.\s+(.*)$/);
+        const runs = match
+            ? docxRun(match[1] + "  ", { bold: true, color: "3D7DFF", size: 12 }) + docxRun(match[2], { bold: true, color: "0E2A52", size: 11.5, spacing: 10 })
+            : docxRun(rawTitle, { bold: true, color: "0E2A52", size: 11.5, spacing: 10 });
+        return docxParagraph(runs, { before: 220, after: 90, line: 280, shading: "EAF2FF", leftBorder: "3D7DFF", indent: 140, keepNext: true });
+    };
+    const boxedParagraph = (paragraph) => {
+        const cell = docxCell(paragraph, { width: TABLE_W, fill: "F4F7FC", leftBorder: "3D7DFF", valign: "top" });
+        return docxTable([TABLE_W], [cell], { border: "D5DEEE", cellMar: 110, sideMar: 180 });
+    };
+    const appendIdentity = (fields) => {
+        if (!fields.length)
+            return;
+        const rows = [];
+        for (let i = 0; i < fields.length;) {
+            const field = fields[i];
+            const full = PV_PREVIEW_FULL_FIELDS.has(field.label);
+            if (!full && i + 1 < fields.length && !PV_PREVIEW_FULL_FIELDS.has(fields[i + 1].label)) {
+                rows.push(fieldCell(field, HALF_W, 1) + fieldCell(fields[i + 1], HALF_W, 1));
+                i += 2;
+            }
+            else {
+                rows.push(fieldCell(field, TABLE_W, 2));
+                i++;
+            }
+        }
+        body.push(docxTable([HALF_W, HALF_W], rows, { border: "D5DEEE", cellMar: 90 }), spacer(140));
+    };
+    const appendFacts = (paragraphs) => {
+        const content = paragraphs.join(" ").trim();
+        if (!content)
+            return;
+        body.push(boxedParagraph(docxParagraph(docxRun(content, { color: "1B2436", size: 9.5 }), { after: 0, line: 300, align: "both" })), spacer(140));
+    };
+    const appendNote = (value) => {
+        body.push(docxParagraph(docxRun(value, { italic: true, color: "52627C", size: 9.5 }), { after: 70, line: 280, align: "both" }));
+    };
+    const appendOffence = (offence) => {
+        const cat = DOCX_CATEGORY[offence.category] || DOCX_CATEGORY["DÉLIT"];
+        const tag = offence.category + (offence.num ? " n°" + offence.num : "");
+        const headParagraphs = docxParagraph(docxRun(tag, { bold: true, color: cat.dark, size: 8, spacing: 24 }), { after: 20, line: 230, keepNext: true }) +
+            docxParagraph(docxRun(offence.title, { bold: true, color: "0E2A52", size: 10.5 }), { after: 0, line: 270, keepNext: true });
+        const rows = [docxCell(headParagraphs, { width: TABLE_W, span: 2, fill: cat.soft, leftBorder: cat.main, valign: "center" })];
+        for (let i = 0; i < offence.fields.length;) {
+            const field = offence.fields[i];
+            if (PV_PREVIEW_HALF_FIELDS.has(field.label) && i + 1 < offence.fields.length && PV_PREVIEW_HALF_FIELDS.has(offence.fields[i + 1].label)) {
+                rows.push(fieldCell(field, HALF_W, 1) + fieldCell(offence.fields[i + 1], HALF_W, 1));
+                i += 2;
+            }
+            else {
+                rows.push(fieldCell(field, TABLE_W, 2));
+                i++;
+            }
+        }
+        body.push(docxTable([HALF_W, HALF_W], rows, { border: "D5DEEE", cellMar: 85 }), spacer(160));
+    };
+    const measureParagraph = (raw) => {
+        const content = raw.replace(/^•\s*/, "");
+        const match = content.match(/^\[([^\]]+)\]\s*(.*)$/);
+        const runs = match
+            ? docxRun("•  ", { bold: true, color: "3D7DFF", size: 9.5 }) + docxRun("[" + match[1] + "] ", { bold: true, color: "1F4E9C", size: 9.5 }) + docxRun(match[2], { color: "1B2436", size: 9.5 })
+            : docxRun("•  ", { bold: true, color: "3D7DFF", size: 9.5 }) + docxRun(content, { color: "1B2436", size: 9.5 });
+        return docxParagraph(runs, { after: 30, line: 270, indent: 180, hanging: 180 });
+    };
+    const appendMeasures = (measures) => {
+        if (!measures.length)
+            return;
+        const paragraphs = measures.map(measureParagraph).join("");
+        body.push(boxedParagraph(paragraphs), spacer(140));
+    };
+    const appendTotals = (totals) => {
+        if (!totals.length)
+            return;
+        const count = totals.length;
+        const baseW = Math.floor(TABLE_W / count);
+        const cols = totals.map((_, index) => index === count - 1 ? TABLE_W - baseW * (count - 1) : baseW);
+        const cells = totals.map((total, index) => {
+            const label = total.label.toUpperCase();
+            const isFine = label.includes("AMENDE");
+            const isPrison = label.includes("PRISON");
+            const isRights = label.includes("DROITS");
+            const accent = isFine ? "0B8A66" : isPrison ? "C4234F" : isRights ? "1F5FCC" : "B07A06";
+            const fill = isFine ? "EAF8F3" : isPrison ? "FDEEF2" : isRights ? "EAF2FF" : "FFF6E0";
+            const hint = isFine ? "Cumul des amendes" : isPrison ? "1 h = 1 min IRL" : isRights ? "Garanties notifiées" : "Maximum non cumulable";
+            const paragraphs = docxParagraph(docxRun(label, { bold: true, color: "52627C", size: 6.8, spacing: 14 }), { after: 20, line: 220 }) +
+                docxParagraph(docxRun(total.value || "—", { bold: true, color: accent, size: 14 }), { after: 10, line: 280 }) +
+                docxParagraph(docxRun(hint, { color: "52627C", size: 7.5 }), { after: 0, line: 220 });
+            return docxCell(paragraphs, { width: cols[index], fill, topBorder: accent });
+        });
+        body.push(docxTable(cols, [cells.join("")], { border: "D5DEEE", cellMar: 110 }), spacer(140));
+    };
+    const appendSignatureImage = (caption) => {
+        if (typeof document === "undefined" || typeof hasSignature !== "function" || !hasSignature())
+            return;
+        let bytes = null;
+        try {
+            const dataUrl = renderSignatureDataUrl();
+            bytes = dataUrl ? signatureDataUrlToBytes(dataUrl) : null;
+        }
+        catch (error) {
+            bytes = null;
+        }
+        if (!bytes || !bytes.length)
+            return;
+        signatureJpeg = bytes;
+        const labelParagraph = docxParagraph(docxRun("SIGNATURE DE L'AGENT", { bold: true, color: "52627C", size: 7.5, spacing: 20 }), { before: 80, after: 30, line: 220, keepNext: true });
+        const captionParagraph = docxParagraph(docxRun(caption || "Signée", { bold: true, color: "0E2A52", size: 9.5 }), { before: 30, after: 0, line: 240 });
+        const imageParagraph = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"60\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:drawing>" +
+            "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
+            "<wp:extent cx=\"" + SIG_EMU_W + "\" cy=\"" + SIG_EMU_H + "\"/>" +
+            "<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>" +
+            "<wp:docPr id=\"1\" name=\"Signature de l'agent\" descr=\"Signature de l'agent\"/>" +
+            "<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>" +
+            "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+            "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">" +
+            "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">" +
+            "<pic:nvPicPr><pic:cNvPr id=\"0\" name=\"signature.jpeg\" descr=\"Signature de l'agent\"/><pic:cNvPicPr/></pic:nvPicPr>" +
+            "<pic:blipFill><a:blip r:embed=\"rIdSig1\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>" +
+            "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + SIG_EMU_W + "\" cy=\"" + SIG_EMU_H + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>" +
+            "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
+        body.push(labelParagraph, imageParagraph, captionParagraph, spacer(120));
+    };
+    /* ---- Rendu séquentiel des sections ---- */
+    sections.forEach(section => {
+        const flat = normalizeText(section.title);
+        if (section.title)
+            body.push(sectionHeading(section.title));
+        if (flat.includes("identification")) {
+            appendIdentity(section.fields);
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("faits")) {
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("chefs")) {
+            section.offences.forEach(appendOffence);
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("mesures")) {
+            appendMeasures(section.measures);
+            section.paragraphs.forEach(appendNote);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("recapitulatif")) {
+            appendTotals(section.totals);
+            section.paragraphs.forEach(appendNote);
+            return;
+        }
+        if (flat.includes("agent")) {
+            appendIdentity(section.fields);
+            const signatureField = section.fields.find(field => field.label === "Signature");
+            if (signatureField && /^Signée/i.test(signatureField.value))
+                appendSignatureImage(signatureField.value);
+            section.offences.forEach(appendOffence);
+            appendMeasures(section.measures);
+            appendTotals(section.totals);
+            appendFacts(section.paragraphs);
+            section.notes.forEach(appendNote);
+            return;
+        }
+        appendIdentity(section.fields);
+        section.offences.forEach(appendOffence);
+        appendMeasures(section.measures);
+        appendTotals(section.totals);
+        appendFacts(section.paragraphs);
+        section.notes.forEach(appendNote);
+    });
+    body.push(docxParagraph(docxRun("FIN DU PROCÈS-VERBAL", { bold: true, color: "52627C", size: 8, spacing: 40 }), {
+        before: 120, after: 0, line: 240, align: "center", bottomBorder: "D5DEEE"
+    }));
+    const sectPr = "<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rId2\"/>" +
+        "<w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>";
+    const documentXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">" +
+        "<w:body>" + body.join("") + sectPr + "</w:body></w:document>";
+    const stylesXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+        "<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii=\"Calibri\" w:hAnsi=\"Calibri\" w:eastAsia=\"Calibri\" w:cs=\"Calibri\"/>" +
+        "<w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/><w:lang w:val=\"fr-FR\" w:eastAsia=\"fr-FR\" w:bidi=\"ar-SA\"/></w:rPr></w:rPrDefault>" +
+        "<w:pPrDefault><w:pPr><w:spacing w:after=\"100\" w:line=\"276\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault></w:docDefaults>" +
+        "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/><w:qFormat/></w:style>" +
+        "</w:styles>";
+    const footerParagraph = "<w:p><w:pPr><w:pBdr><w:top w:val=\"single\" w:sz=\"6\" w:space=\"6\" w:color=\"B9C9E6\"/></w:pBdr>" +
+        "<w:tabs><w:tab w:val=\"center\" w:pos=\"4819\"/><w:tab w:val=\"right\" w:pos=\"9638\"/></w:tabs>" +
+        "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
+        docxRun("Imperivm • Bureau pénal — document confidentiel", { color: "52627C", size: 7.5 }) +
+        "<w:r><w:tab/></w:r>" +
+        docxRun("Réf. " + reference, { bold: true, color: "52627C", size: 7.5 }) +
+        "<w:r><w:tab/></w:r>" +
+        docxRun("Page ", { bold: true, color: "52627C", size: 7.5 }) +
+        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+        docxRun("1", { bold: true, color: "0E2A52", size: 7.5 }) +
+        "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>" +
+        docxRun(" / ", { bold: true, color: "52627C", size: 7.5 }) +
+        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> NUMPAGES </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+        docxRun("1", { bold: true, color: "0E2A52", size: 7.5 }) +
+        "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
+    const footerXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<w:ftr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" + footerParagraph + "</w:ftr>";
+    const jpegContentType = signatureJpeg
+        ? "<Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/>"
+        : "";
+    const contentTypesXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+        "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+        "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+        jpegContentType +
+        "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>" +
+        "<Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>" +
+        "<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>" +
+        "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>" +
+        "<Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.extended-properties+xml\"/></Types>";
+    const rootRelsXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+        "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>" +
+        "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/>" +
+        "<Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties\" Target=\"docProps/app.xml\"/>" +
+        "</Relationships>";
+    const signatureRel = signatureJpeg
+        ? "<Relationship Id=\"rIdSig1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/signature.jpeg\"/>"
+        : "";
+    const documentRelsXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+        "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>" +
+        "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer\" Target=\"footer1.xml\"/>" +
+        signatureRel +
+        "</Relationships>";
+    const iso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    const coreXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:dcmitype=\"http://purl.org/dc/dcmitype/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">" +
+        "<dc:title>Procès-verbal " + escapeXml(reference) + " — Imperivm</dc:title><dc:creator>Imperivm</dc:creator><cp:lastModifiedBy>Imperivm</cp:lastModifiedBy>" +
+        "<dcterms:created xsi:type=\"dcterms:W3CDTF\">" + iso + "</dcterms:created><dcterms:modified xsi:type=\"dcterms:W3CDTF\">" + iso + "</dcterms:modified></cp:coreProperties>";
+    const appXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\" xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">" +
+        "<Application>Imperivm</Application><DocSecurity>0</DocSecurity><ScaleCrop>false</ScaleCrop><Company>Imperivm</Company><AppVersion>1.0</AppVersion></Properties>";
+    const zipFiles = [
+        { name: "[Content_Types].xml", data: encoder.encode(contentTypesXml) },
+        { name: "_rels/.rels", data: encoder.encode(rootRelsXml) },
+        { name: "docProps/core.xml", data: encoder.encode(coreXml) },
+        { name: "docProps/app.xml", data: encoder.encode(appXml) },
+        { name: "word/document.xml", data: encoder.encode(documentXml) },
+        { name: "word/styles.xml", data: encoder.encode(stylesXml) },
+        { name: "word/_rels/document.xml.rels", data: encoder.encode(documentRelsXml) },
+        { name: "word/footer1.xml", data: encoder.encode(footerXml) }
+    ];
+    if (signatureJpeg)
+        zipFiles.push({ name: "word/media/signature.jpeg", data: signatureJpeg });
+    return createStoredZip(zipFiles);
+}
+function buildPvExport(text, format) {
+    const filename = buildPvFilename(format);
+    if (format === "pdf") {
+        return { blob: new Blob([buildPvPdf(text)], { type: "application/pdf" }), filename };
+    }
+    if (format === "docx") {
+        return {
+            blob: new Blob([buildPvDocx(text)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }),
+            filename
+        };
+    }
+    const txt = "\ufeff" + text.replace(/\r?\n/g, "\r\n");
+    return { blob: new Blob([txt], { type: "text/plain;charset=utf-8" }), filename };
+}
+function exportPvText(text, format, archive, button) {
+    if (button) {
+        if (button.classList.contains("is-busy"))
+            return;
+        button.classList.add("is-busy");
+        button.disabled = true;
+    }
+    try {
+        const { blob, filename } = buildPvExport(text, format);
+        downloadBlob(blob, filename);
+        const archived = archive ? archivePNReport(text) : false;
+        const label = format === "pdf" ? "PDF" : format === "docx" ? "Word (.docx)" : "TXT";
+        showToast("Procès-verbal exporté en " + label + (archived ? " et archivé." : "."), false);
+    }
+    catch (error) {
+        showToast("Export " + format.toUpperCase() + " impossible sur ce navigateur.", true);
+    }
+    finally {
+        if (button) {
+            button.classList.remove("is-busy");
+            button.disabled = false;
+        }
+    }
+}
+function getDossierExportText() {
+    const { text, selectedItems } = buildPv();
+    const hasIdentity = $("suspectName").value.trim() || factsDescriptionInput.value.trim();
+    if (selectedItems.length === 0 && !hasIdentity) {
+        showToast("Renseignez le dossier ou cochez une infraction avant d'exporter.", true);
+        return null;
+    }
+    return text;
+}
+const exportPdfBtn = $("exportPdfBtn");
+const exportDocxBtn = $("exportDocxBtn");
+const exportTxtBtn = $("exportTxtBtn");
+exportPdfBtn.addEventListener("click", () => {
+    const text = getDossierExportText();
+    if (text)
+        exportPvText(text, "pdf", true, exportPdfBtn);
+});
+exportDocxBtn.addEventListener("click", () => {
+    const text = getDossierExportText();
+    if (text)
+        exportPvText(text, "docx", true, exportDocxBtn);
+});
+exportTxtBtn.addEventListener("click", () => {
+    const text = getDossierExportText();
+    if (text)
+        exportPvText(text, "txt", true, exportTxtBtn);
+});
+function renderSelectedList(selectedItems) {
+    selectedChefsList.classList.add("is-settled");
+    selectedChefsList.replaceChildren();
+    if (selectedItems.length === 0) {
+        const empty = el("div", "empty-chefs", "Aucune infraction sélectionnée. Cliquez sur une ligne à gauche pour l'ajouter.");
+        selectedChefsList.appendChild(empty);
+        return;
+    }
+    selectedItems.forEach(item => {
+        const row = el("div", "selected-chef-item");
+        const info = el("div", "selected-chef-info");
+        info.appendChild(el("div", "selected-chef-title", item.num + " – " + item.title));
+        const catShort = item.category === "contravention" ? "Contrav." : item.category === "delit" ? "Délit" : "Crime";
+        let details;
+        if (item.unspecified) {
+            details = "Peine non précisée";
+        }
+        else {
+            details = formatCurrency(item.fine);
+            if (item.prison > 0)
+                details += " • " + item.prison + "j prison";
+            if (item.gav > 0)
+                details += " • GAV " + item.gav + "h";
+        }
+        info.appendChild(el("div", "selected-chef-meta", catShort + " (Art. " + item.article + ") • " + details));
+        const remove = el("button", "btn-remove-chef", "✕");
+        remove.type = "button";
+        remove.dataset.removeId = item.id;
+        remove.title = "Retirer ce chef";
+        remove.setAttribute("aria-label", "Retirer " + item.title + " du dossier");
+        row.appendChild(info);
+        row.appendChild(remove);
+        selectedChefsList.appendChild(row);
+    });
+}
+function setNodeText(node, value) {
+    if (node.textContent !== value)
+        node.textContent = value;
+}
+function updateFactsCount() {
+    const factsLength = factsDescriptionInput.value.length;
+    setNodeText(factsCharCount, factsLength + " caractère" + (factsLength > 1 ? "s" : ""));
+    setNodeText(factsBadge, factsLength + " car.");
+}
+function getSelectedItems() {
+    return DATA.filter(item => state.selected.has(item.id));
+}
+function collectMeasures(selectedItems) {
+    const measures = [];
+    for (const item of selectedItems) {
+        if (item.measure) {
+            const line = "• [" + item.num + "] " + item.title + " : " + item.measure;
+            if (!measures.includes(line))
+                measures.push(line);
+        }
+        if (item.seizure) {
+            const line = "• [" + item.num + "] " + item.title + " — Saisie : " + item.seizure;
+            if (!measures.includes(line))
+                measures.push(line);
+        }
+    }
+    return measures;
+}
+function renderPvFromState(force = false) {
+    const text = buildPv().text;
+    if (!force && text === lastPvSignature)
+        return;
+    lastPvSignature = text;
+    renderPvPreview(text);
+}
+function cancelPendingPreview() {
+    if (previewTimer !== null) {
+        clearTimeout(previewTimer);
+        previewTimer = null;
+    }
+}
+/* Aperçu du PV différé pendant la saisie : le texte et l'identité restent fluides. */
+function schedulePvPreview() {
+    cancelPendingPreview();
+    previewTimer = window.setTimeout(() => {
+        previewTimer = null;
+        renderPvFromState();
+    }, 110);
+}
+/* Synchronise le libellé du bouton mobile et la barre de progression du dossier. */
+let lastSelectedCount = 0;
+function syncOpenDossierLabel(count) {
+    const btn = document.getElementById("openDossierBtn");
+    const panel = document.getElementById("dossierPanel");
+    if (btn) {
+        const open = !!panel && panel.classList.contains("open");
+        const next = open ? "Fermer" : (count > 0 ? "Ouvrir · " + count : "Ouvrir");
+        if (btn.textContent !== next)
+            btn.textContent = next;
+    }
+    const fill = document.getElementById("mobileProgressFill");
+    if (fill) {
+        const pct = Math.max(0, Math.min(100, (count / Math.max(1, DATA.length)) * 100));
+        fill.style.width = pct.toFixed(1) + "%";
+    }
+}
+/* Valeurs par défaut des listes déroulantes (après reset, import ou stockage ancien). */
+function applyIdentitySelectDefaults() {
+    const nodes = getIdentityNodes();
+    IDENTITY_FIELDS.forEach((id, index) => {
+        const node = nodes[index];
+        if (!(node instanceof HTMLSelectElement))
+            return;
+        const fallback = IDENTITY_DEFAULTS[id] ?? "";
+        const valid = Array.from(node.options).some(option => option.value === node.value);
+        if (!valid)
+            node.value = fallback;
+    });
+}
+/* Fin GAV maximale calculée : début GAV + plus haute durée de GAV parmi les chefs cochés. */
+function updateChronoAuto(selectedItems = getSelectedItems()) {
+    const info = getFinGavInfo(selectedItems);
+    setNodeText(finGavAuto, info.text);
+    finGavAuto.classList.toggle("is-empty", info.text.startsWith("Renseignez"));
+    finGavAuto.classList.toggle("is-off", info.hours <= 0);
+}
+/* Pastilles de synthèse des sections (numéro, identité, chrono, droits, faits, chefs). */
+function refreshSectionBadges() {
+    const pvNumber = pvNumberInput.value.trim();
+    setNodeText(pvNumberBadge, pvNumber || "PV-…");
+    const suspect = $("suspectName").value.trim();
+    setNodeText(identityBadge, suspect || "—");
+    const interpellation = $("interpellationAt").value;
+    setNodeText(chronoBadge, interpellation ? (formatShortDateTimeFr(interpellation) || "—") : "—");
+    const rightsCount = getRightsCheckedCount();
+    setNodeText(rightsSectionBadge, rightsCount + " / " + RIGHTS_ART_63_1.length);
+    rightsSectionBadge.classList.toggle("is-complete", rightsCount === RIGHTS_ART_63_1.length);
+    const factsLength = factsDescriptionInput.value.length;
+    setNodeText(factsBadge, factsLength + " car.");
+}
+/* Mise à jour complète du dossier (sélection, totaux, mesures, chefs, aperçu). */
+function updatePanel() {
+    cancelPendingPreview();
+    const selectedItems = getSelectedItems();
+    let totalFine = 0, totalPrison = 0, maxGav = 0;
+    for (const item of selectedItems) {
+        totalFine += item.fine || 0;
+        totalPrison += item.prison || 0;
+        if ((item.gav || 0) > maxGav)
+            maxGav = item.gav;
+    }
+    const count = selectedItems.length;
+    lastSelectedCount = count;
+    syncOpenDossierLabel(count);
+    setNodeText(countSelectedEl, String(count));
+    setNodeText(chefCounterBadge, count + " chef" + (count > 1 ? "s" : ""));
+    const uncheckDisplay = count > 0 ? "inline-block" : "none";
+    if (uncheckAllBtn.style.display !== uncheckDisplay)
+        uncheckAllBtn.style.display = uncheckDisplay;
+    const fineShort = formatCurrency(totalFine);
+    const prisonLong = totalPrison + " " + plural(totalPrison, "jour", "jours");
+    const gavShort = maxGav + " h";
+    setNodeText(totalFineDisplay, fineShort);
+    setNodeText(totalPrisonDisplay, prisonLong);
+    setNodeText(totalPrisonHint, irlMinutesFromDays(totalPrison) + " min IRL");
+    setNodeText(selectedChefsBadge, String(count));
+    setNodeText(maxGavDisplay, gavShort);
+    setNodeText(mobileFine, fineShort);
+    setNodeText(mobilePrison, totalPrison + " j");
+    setNodeText(mobileGav, gavShort);
+    const rightsCount = getRightsCheckedCount();
+    const rightsLabel = rightsCount + " / " + RIGHTS_ART_63_1.length;
+    const rightsComplete = rightsCount === RIGHTS_ART_63_1.length;
+    setNodeText(rightsScoreDisplay, rightsLabel);
+    setNodeText(rightsChecklistScore, rightsLabel);
+    rightsTotalCard.classList.toggle("is-complete", rightsComplete);
+    rightsTotalCard.classList.toggle("has-progress", rightsCount > 0 && !rightsComplete);
+    rightsChecklistEl.classList.toggle("is-complete", rightsComplete);
+    rightsChecklistScore.classList.toggle("is-complete", rightsComplete);
+    const totalsSignature = [totalFine, totalPrison, maxGav, rightsCount].join("|");
+    if (totalsSignature !== lastTotalsSignature) {
+        /* Un seul reflow pour les quatre compteurs et les cartes, uniquement quand un total change. */
+        const values = [totalFineDisplay, totalPrisonDisplay, maxGavDisplay, rightsScoreDisplay];
+        const cards = document.querySelectorAll(".total-card");
+        values.forEach(node => node.classList.remove("bump"));
+        cards.forEach(card => card.classList.remove("total-refresh"));
+        void totalFineDisplay.offsetWidth;
+        values.forEach(node => node.classList.add("bump"));
+        cards.forEach(card => card.classList.add("total-refresh"));
+        lastTotalsSignature = totalsSignature;
+    }
+    updateFactsCount();
+    updateChronoAuto(selectedItems);
+    refreshSectionBadges();
+    const measures = collectMeasures(selectedItems);
+    if (measures.length) {
+        measuresBox.classList.add("visible");
+        measuresList.replaceChildren(...measures.map(m => el("li", null, m.replace(/^•\s*/, ""))));
+    }
+    else {
+        measuresBox.classList.remove("visible");
+        if (measuresList.childElementCount)
+            measuresList.replaceChildren();
+    }
+    const selectionSignature = selectedItems.map(item => item.id).join("|");
+    if (selectionSignature !== lastSelectionSignature) {
+        renderSelectedList(selectedItems);
+        lastSelectionSignature = selectionSignature;
+    }
+    renderPvFromState();
+}
+/* =========================================================================
+   EVENEMENTS
+   ========================================================================= */
+/* Synchronise les lignes affichées sans reconstruire tout le catalogue. */
+function syncCatalogSelection() {
+    catalogContainer.querySelectorAll(".infraction-row").forEach(row => {
+        const selected = !!row.dataset.id && state.selected.has(row.dataset.id);
+        row.classList.toggle("selected", selected);
+        const checkbox = row.querySelector(".infraction-checkbox");
+        if (checkbox && checkbox.checked !== selected)
+            checkbox.checked = selected;
+    });
+}
+catalogContainer.addEventListener("change", event => {
+    const checkbox = event.target instanceof HTMLInputElement && event.target.classList.contains("infraction-checkbox")
+        ? event.target : null;
+    if (!checkbox)
+        return;
+    const id = checkbox.dataset.id;
+    if (!id)
+        return;
+    if (checkbox.checked)
+        state.selected.add(id);
+    else
+        state.selected.delete(id);
+    const row = checkbox.closest(".infraction-row");
+    if (row)
+        row.classList.toggle("selected", checkbox.checked);
+    if (state.filter === "selected")
+        renderCatalog();
+    updatePanel();
+    saveState();
+});
+selectedChefsList.addEventListener("click", event => {
+    const btn = event.target instanceof Element
+        ? event.target.closest("[data-remove-id]") : null;
+    const removeId = btn?.dataset.removeId;
+    if (!removeId)
+        return;
+    state.selected.delete(removeId);
+    if (state.filter === "selected")
+        renderCatalog();
+    else
+        syncCatalogSelection();
+    updatePanel();
+    saveState();
+});
+uncheckAllBtn.addEventListener("click", () => {
+    state.selected.clear();
+    if (state.filter === "selected")
+        renderCatalog();
+    else
+        syncCatalogSelection();
+    updatePanel();
+    saveState();
+    showToast("Toutes les infractions ont été décochées.", false);
+});
+resetDossierBtn.addEventListener("click", () => {
+    const hasContent = state.selected.size > 0
+        || IDENTITY_FIELDS.some(id => $(id).value.trim())
+        || hasSignature()
+        || rightsCheckboxes.some(box => box.checked);
+    if (!hasContent) {
+        showToast("Le dossier est déjà vide.", false);
+        return;
+    }
+    if (!confirm("Réinitialiser l'identité, les faits, les droits et toutes les infractions du dossier ?"))
+        return;
+    state.selected.clear();
+    IDENTITY_FIELDS.forEach(id => { $(id).value = ""; });
+    applyIdentitySelectDefaults();
+    rightsCheckboxes.forEach(box => { box.checked = false; });
+    signatureStrokes = [];
+    signatureAt = "";
+    activeSignatureStroke = null;
+    activeSignaturePointer = null;
+    hidePvCompare();
+    pvNumberInput.value = generatePvNumber();
+    redrawSignaturePad();
+    updateSignatureMeta();
+    if (state.filter === "selected")
+        renderCatalog();
+    else
+        syncCatalogSelection();
+    updatePanel();
+    saveState();
+    showToast("Nouveau dossier initialisé.", false);
+});
+/* Recherche différée (70 ms) : on évite de reconstruire 239 lignes à chaque frappe. */
+let searchTimer = null;
+function runCatalogRender() {
+    if (searchTimer !== null) {
+        clearTimeout(searchTimer);
+        searchTimer = null;
+    }
+    renderCatalog();
+}
+searchInput.addEventListener("input", () => {
+    state.search = searchInput.value;
+    clearSearchBtn.classList.toggle("visible", state.search.length > 0);
+    if (searchTimer !== null)
+        clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => {
+        searchTimer = null;
+        renderCatalog();
+    }, 70);
+});
+clearSearchBtn.addEventListener("click", () => {
+    state.search = "";
+    searchInput.value = "";
+    clearSearchBtn.classList.remove("visible");
+    runCatalogRender();
+    searchInput.focus();
+});
+filterBar.addEventListener("click", event => {
+    const btn = event.target instanceof Element ? event.target.closest(".tab-btn") : null;
+    if (!btn)
+        return;
+    const filter = btn.dataset.filter;
+    if (!isFilter(filter))
+        return;
+    filterBar.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+    });
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    state.filter = filter;
+    runCatalogRender();
+});
+$("suspectDob").addEventListener("change", event => {
+    const target = event.target;
+    const age = calculateAgeFromDob(target.value);
+    if (age !== "") {
+        const ageInput = $("suspectAge");
+        if (ageInput.value !== age)
+            ageInput.value = age;
+    }
+    cancelPendingPreview();
+    renderPvFromState();
+    saveState();
+});
+/* Saisie (identité, faits, agent) : seuls le compteur de caractères et un aperçu
+   différé sont mis à jour ; les totaux et la liste des chefs ne bougent pas. */
+factsDescriptionInput.addEventListener("input", () => {
+    updateFactsCount();
+    schedulePvPreview();
+    saveState();
+});
+IDENTITY_FIELDS.forEach(id => {
+    const node = $(id);
+    if (id === "factsDescription")
+        return;
+    node.addEventListener("input", () => {
+        refreshSectionBadges();
+        updateChronoAuto();
+        schedulePvPreview();
+        saveState();
+    });
+});
+addEventListener("pagehide", flushSaveState);
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden)
+        flushSaveState();
+});
+function showPvCopied() {
+    copyPvBtn.classList.add("copied");
+    copyPvLabel.textContent = "Copié ✓";
+    setTimeout(() => {
+        copyPvBtn.classList.remove("copied");
+        copyPvLabel.textContent = "Copier le Procès-Verbal complet";
+    }, 2200);
+}
+copyPvBtn.addEventListener("click", async () => {
+    const { text, selectedItems } = buildPv();
+    const hasIdentity = $("suspectName").value.trim() || factsDescriptionInput.value.trim();
+    if (selectedItems.length === 0 && !hasIdentity) {
+        showToast("Renseignez le dossier ou cochez une infraction avant de copier.", true);
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        const archived = archivePNReport(text);
+        showToast(archived ? "Procès-Verbal complet copié et archivé !" : "Procès-Verbal complet copié !", false);
+        showPvCopied();
+    }
+    catch (err) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            const copied = document.execCommand("copy");
+            if (!copied)
+                throw new Error("Copie refusée");
+            const archived = archivePNReport(text);
+            showToast(archived ? "Procès-Verbal complet copié et archivé !" : "Procès-Verbal complet copié !", false);
+            showPvCopied();
+        }
+        catch (err2) {
+            showToast("Impossible de copier automatiquement. Utilisez l'aperçu ci-dessous.", true);
+        }
+        document.body.removeChild(textarea);
+    }
+});
+// Raccourcis clavier : / ou Ctrl/Cmd+K ouvre la recherche ; Échap ferme le tiroir.
+document.addEventListener("keydown", event => {
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const tag = (target?.tagName || "").toLowerCase();
+    const editing = !!target?.isContentEditable || ["input", "textarea", "select"].includes(tag);
+    if (((event.key === "/" && !event.ctrlKey && !event.metaKey) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) && !editing) {
+        event.preventDefault();
+        searchInput.focus();
+    }
+    if (event.key === "Escape" && dossierPanel.classList.contains("open")) {
+        event.preventDefault();
+        setDossierOpen(false);
+        openDossierBtn?.focus();
+    }
+});
+// Modes d'affichage du PV et tiroir dossier mobile
+document.querySelectorAll(".pv-view-btn").forEach(button => {
+    button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        document.querySelectorAll(".pv-view-btn").forEach(btn => btn.classList.remove("active"));
+        button.classList.add("active");
+        const mode = button.dataset.pvMode;
+        if (mode === "document" || mode === "raw") {
+            pvViewMode = mode;
+            cancelPendingPreview();
+            renderPvFromState(true);
+        }
+    });
+});
+const openDossierBtn = $("openDossierBtn");
+const dossierPanel = $("dossierPanel");
+const dossierBackdrop = $("dossierBackdrop");
+const dossierGrab = $("dossierGrab");
+function setDossierOpen(open) {
+    const compact = window.matchMedia("(max-width: 1100px)").matches;
+    if (!compact) {
+        dossierPanel.classList.remove("open");
+        dossierPanel.removeAttribute("aria-hidden");
+        dossierPanel.inert = false;
+        dossierBackdrop.classList.remove("visible");
+        document.body.classList.remove("drawer-open");
+        openDossierBtn.setAttribute("aria-expanded", "false");
+        openDossierBtn.textContent = lastSelectedCount > 0 ? "Ouvrir · " + lastSelectedCount : "Ouvrir";
+        return;
+    }
+    dossierPanel.classList.toggle("open", open);
+    dossierPanel.setAttribute("aria-hidden", String(!open));
+    dossierPanel.inert = !open;
+    dossierBackdrop.classList.toggle("visible", open);
+    document.body.classList.toggle("drawer-open", open);
+    openDossierBtn.setAttribute("aria-expanded", String(open));
+    openDossierBtn.textContent = open ? "Fermer" : (lastSelectedCount > 0 ? "Ouvrir · " + lastSelectedCount : "Ouvrir");
+}
+function syncDossierMode() {
+    const compact = window.matchMedia("(max-width: 1100px)").matches;
+    if (compact) {
+        const open = dossierPanel.classList.contains("open");
+        dossierPanel.setAttribute("aria-hidden", String(!open));
+        dossierPanel.inert = !open;
+        document.body.classList.toggle("drawer-open", open);
+    }
+    else {
+        setDossierOpen(false);
+    }
+}
+openDossierBtn.addEventListener("click", () => setDossierOpen(!dossierPanel.classList.contains("open")));
+dossierBackdrop.addEventListener("click", () => setDossierOpen(false));
+dossierGrab?.addEventListener("click", () => setDossierOpen(false));
+window.addEventListener("resize", syncDossierMode);
+window.addEventListener("orientationchange", () => window.setTimeout(syncDossierMode, 120));
+syncDossierMode();
+/* Placeholder de recherche adapté aux petits écrans. */
+const searchCompact = window.matchMedia("(max-width: 700px)");
+function syncSearchPlaceholder() {
+    const next = searchCompact.matches
+        ? "Rechercher une infraction…"
+        : "Rechercher une infraction, un numéro ou un article…";
+    if (searchInput.placeholder !== next)
+        searchInput.placeholder = next;
+}
+if (typeof searchCompact.addEventListener === "function")
+    searchCompact.addEventListener("change", syncSearchPlaceholder);
+syncSearchPlaceholder();
+/* AUTHENTIFICATION RP — code personnel associé à un grade. */
+const pnAuthGate = $("pnAuthGate");
+const pnAuthForm = $("pnAuthForm");
+const pnAccessCode = $("pnAccessCode");
+const pnAuthError = $("pnAuthError");
+const pnAuthCard = requireElement(pnAuthGate, ".pn-auth-card");
+const pnSessionLine = $("pnSessionLine");
+const pnSessionName = $("pnSessionName");
+const pnSessionRank = $("pnSessionRank");
+const pnSessionSep = $("pnSessionSep");
+const pnSessionCorps = $("pnSessionCorps");
+const pnLogoutBtn = $("pnLogoutBtn");
+const pnOpenCodeManagerBtn = $("pnOpenCodeManagerBtn");
+const pnWelcome = $("pnWelcome");
+const pnWelcomeTitle = $("pnWelcomeTitle");
+const pnWelcomeSub = $("pnWelcomeSub");
+const pnCodeManager = $("pnCodeManager");
+const pnCodeManagerBackdrop = $("pnCodeManagerBackdrop");
+const pnCloseCodeManagerBtn = $("pnCloseCodeManagerBtn");
+const pnCodeHolderName = $("pnCodeHolderName");
+const pnCodeRankSelect = $("pnCodeRankSelect");
+const pnGenerateCodeBtn = $("pnGenerateCodeBtn");
+const pnGeneratedCodeBox = $("pnGeneratedCodeBox");
+const pnGeneratedCodeValue = $("pnGeneratedCodeValue");
+const pnGeneratedCodeGrade = $("pnGeneratedCodeGrade");
+const pnCopyGeneratedCodeBtn = $("pnCopyGeneratedCodeBtn");
+const pnGeneratedCodeList = $("pnGeneratedCodeList");
+const pnGeneratedCodeCount = $("pnGeneratedCodeCount");
+const pnAdminReportList = $("pnAdminReportList");
+const pnReportCount = $("pnReportCount");
+function setPNApplicationLocked(locked) {
+    const protectedNodes = [
+        document.querySelector(".app-header"),
+        document.querySelector(".main-container"),
+        dossierBackdrop,
+        document.querySelector(".mobile-dossier-bar"),
+        toastBox
+    ].filter((node) => node !== null);
+    protectedNodes.forEach(node => {
+        node.inert = locked;
+        if (locked)
+            node.setAttribute("aria-hidden", "true");
+        else
+            node.removeAttribute("aria-hidden");
+    });
+    document.body.classList.toggle("pn-auth-locked", locked);
+}
+function getPNProfileFromCode(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (code === PN_ADMIN_CODE) {
+        return {
+            code: PN_ADMIN_CODE,
+            grade: "Administrateur IMPERIVM",
+            corps: "Administration du système",
+            isAdmin: true
+        };
+    }
+    return PN_ACCESS_CODES.find(entry => entry.code.toUpperCase() === code)
+        || PN_DYNAMIC_CODES.find(entry => entry.code.toUpperCase() === code)
+        || null;
+}
+function canManagePNCodes(profile = currentPNProfile) {
+    return !!profile && (profile.isAdmin === true || PN_CODE_MANAGER_GRADES.has(profile.grade));
+}
+function savePNDynamicCodes() {
+    try {
+        localStorage.setItem(PN_DYNAMIC_CODES_KEY, JSON.stringify(PN_DYNAMIC_CODES));
+        return true;
+    }
+    catch (error) {
+        showToast("Stockage indisponible : impossible d'enregistrer ce code sur cet appareil.", true);
+        return false;
+    }
+}
+function generateUniquePNCode() {
+    const used = new Set([
+        PN_ADMIN_CODE,
+        ...PN_ACCESS_CODES.map(item => item.code.toUpperCase()),
+        ...PN_DYNAMIC_CODES.map(item => item.code.toUpperCase())
+    ]);
+    let candidate = "";
+    for (let attempt = 0; attempt < 100; attempt++) {
+        const values = new Uint32Array(1);
+        if (window.crypto && window.crypto.getRandomValues) {
+            window.crypto.getRandomValues(values);
+        }
+        else {
+            values[0] = Math.floor(Math.random() * 0xFFFFFFFF);
+        }
+        candidate = "PN-" + String(values[0] % 1000000).padStart(6, "0");
+        if (!used.has(candidate))
+            return candidate;
+    }
+    throw new Error("Impossible de produire un code unique. Réessaie.");
+}
+function copyPNCode(code) {
+    const fallbackCopy = () => {
+        const temp = document.createElement("textarea");
+        temp.value = code;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        const copied = document.execCommand("copy");
+        temp.remove();
+        return copied;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code)
+            .then(() => showToast("Code " + code + " copié.", false))
+            .catch(() => {
+            const copied = fallbackCopy();
+            showToast(copied ? "Code " + code + " copié." : "Copie impossible.", !copied);
+        });
+    }
+    else {
+        const copied = fallbackCopy();
+        showToast(copied ? "Code " + code + " copié." : "Copie impossible.", !copied);
+    }
+}
+function setPNAuthError(message) {
+    pnAuthError.textContent = message || "";
+    pnAccessCode.setAttribute("aria-invalid", message ? "true" : "false");
+    pnAuthCard.classList.remove("auth-shake");
+    if (message) {
+        void pnAuthCard.offsetWidth;
+        pnAuthCard.classList.add("auth-shake");
+    }
+}
+let pnWelcomeTimer = null;
+let pnWelcomeHideTimer = null;
+function clearPNWelcomeTimers() {
+    if (pnWelcomeTimer !== null) {
+        window.clearTimeout(pnWelcomeTimer);
+        pnWelcomeTimer = null;
+    }
+    if (pnWelcomeHideTimer !== null) {
+        window.clearTimeout(pnWelcomeHideTimer);
+        pnWelcomeHideTimer = null;
+    }
+}
+function hidePNWelcome(immediate = false) {
+    clearPNWelcomeTimers();
+    if (pnWelcome.hidden) {
+        pnWelcome.classList.remove("is-leaving");
+        return;
+    }
+    if (immediate) {
+        pnWelcome.hidden = true;
+        pnWelcome.classList.remove("is-leaving");
+        return;
+    }
+    pnWelcome.classList.add("is-leaving");
+    pnWelcomeHideTimer = window.setTimeout(() => {
+        pnWelcome.hidden = true;
+        pnWelcome.classList.remove("is-leaving");
+        pnWelcomeHideTimer = null;
+    }, 320);
+}
+function showPNWelcome(profile) {
+    clearPNWelcomeTimers();
+    const holder = getPNHolderName(profile);
+    pnWelcomeTitle.textContent = holder ? "Bienvenue, " + holder : "Bienvenue";
+    pnWelcomeSub.textContent = profile.grade + " · " + profile.corps;
+    pnWelcome.hidden = false;
+    pnWelcome.classList.remove("is-leaving");
+    const card = pnWelcome.querySelector(".pn-welcome-card");
+    if (card) {
+        card.style.animation = "none";
+        void card.offsetWidth;
+        card.style.animation = "";
+    }
+    pnWelcomeTimer = window.setTimeout(() => hidePNWelcome(), 3600);
+}
+function applyPNProfile(profile, persist = true, greet = false) {
+    currentPNProfile = profile;
+    if (profile) {
+        const holder = getPNHolderName(profile);
+        if (persist) {
+            try {
+                sessionStorage.setItem("imperivm-pn-session", profile.code);
+            }
+            catch (err) { /* Session active jusqu'au rechargement si le stockage est bloqué. */ }
+        }
+        pnSessionName.textContent = holder || profile.grade;
+        pnSessionRank.textContent = profile.grade;
+        pnSessionRank.hidden = !holder;
+        pnSessionSep.hidden = !holder;
+        pnSessionCorps.textContent = profile.corps;
+        pnOpenCodeManagerBtn.hidden = !canManagePNCodes(profile);
+        pnSessionLine.hidden = false;
+        pnAuthGate.classList.add("is-hidden");
+        pnAuthGate.setAttribute("aria-hidden", "true");
+        setPNApplicationLocked(false);
+        setPNAuthError("");
+        pnAccessCode.value = "";
+        if (greet)
+            showPNWelcome(profile);
+        else
+            hidePNWelcome(true);
+    }
+    else {
+        hidePNWelcome(true);
+        try {
+            sessionStorage.removeItem("imperivm-pn-session");
+        }
+        catch (err) { }
+        pnSessionLine.hidden = true;
+        pnOpenCodeManagerBtn.hidden = true;
+        pnCodeManager.hidden = true;
+        document.body.style.overflow = "";
+        pnAuthGate.classList.remove("is-hidden");
+        pnAuthGate.setAttribute("aria-hidden", "false");
+        setPNApplicationLocked(true);
+        setPNAuthError("");
+        pnAccessCode.value = "";
+        requestAnimationFrame(() => pnAccessCode.focus());
+    }
+}
+function populatePNGradeSelect() {
+    pnCodeRankSelect.replaceChildren();
+    PN_ACCESS_CODES.forEach(profile => {
+        const option = document.createElement("option");
+        option.value = profile.code;
+        option.textContent = profile.grade;
+        pnCodeRankSelect.appendChild(option);
+    });
+}
+function renderPNGeneratedCodeList() {
+    pnGeneratedCodeList.replaceChildren();
+    pnGeneratedCodeCount.textContent = String(PN_DYNAMIC_CODES.length);
+    if (!PN_DYNAMIC_CODES.length) {
+        pnGeneratedCodeList.appendChild(el("p", "pn-code-list-empty", "Aucun code généré pour le moment."));
+        return;
+    }
+    [...PN_DYNAMIC_CODES].reverse().forEach(entry => {
+        const item = el("div", "pn-generated-code-item");
+        const details = el("div");
+        const holder = getPNHolderName(entry);
+        details.appendChild(el("strong", null, holder || entry.grade));
+        if (holder)
+            details.appendChild(el("small", "pn-generated-code-rank", entry.grade));
+        details.appendChild(el("code", null, entry.code));
+        const creator = entry.createdByGrade ? "Créé par : " + entry.createdByGrade : "Code généré";
+        const date = entry.createdAt ? new Date(entry.createdAt).toLocaleString("fr-FR") : "";
+        details.appendChild(el("small", null, creator + (date ? " · " + date : "")));
+        const actions = el("div", "pn-generated-code-actions");
+        const copy = el("button", null, "Copier");
+        copy.type = "button";
+        copy.addEventListener("click", () => copyPNCode(entry.code));
+        actions.appendChild(copy);
+        const mayRevoke = currentPNProfile?.isAdmin || entry.createdByCode === currentPNProfile?.code;
+        if (mayRevoke) {
+            const revoke = el("button", "revoke", "Révoquer");
+            revoke.type = "button";
+            revoke.addEventListener("click", () => {
+                if (!canManagePNCodes())
+                    return;
+                PN_DYNAMIC_CODES = PN_DYNAMIC_CODES.filter(code => code.code !== entry.code);
+                if (savePNDynamicCodes()) {
+                    renderPNGeneratedCodeList();
+                    showToast("Code " + entry.code + " révoqué.", false);
+                }
+            });
+            actions.appendChild(revoke);
+        }
+        item.append(details, actions);
+        pnGeneratedCodeList.appendChild(item);
+    });
+}
+function renderPNAdminReports() {
+    pnAdminReportList.replaceChildren();
+    pnReportCount.textContent = String(PN_REPORTS.length);
+    if (!PN_REPORTS.length) {
+        pnAdminReportList.appendChild(el("p", "pn-code-list-empty", "Aucun procès-verbal archivé."));
+        return;
+    }
+    [...PN_REPORTS].reverse().forEach(entry => {
+        const card = el("article", "pn-admin-report-item");
+        const header = el("div", "pn-admin-report-head");
+        const title = el("strong", null, "PV · " + (entry.createdByGrade || "Agent"));
+        const date = el("small", null, new Date(entry.createdAt).toLocaleString("fr-FR"));
+        header.append(title, date);
+        const preview = el("pre", "pn-admin-report-preview", entry.text.slice(0, 420) + (entry.text.length > 420 ? "\n…" : ""));
+        const actions = el("div", "pn-generated-code-actions");
+        const exportGroup = el("div", "pn-report-export-group");
+        [["pdf", "PDF"], ["docx", "Word"], ["txt", "TXT"]].forEach(([format, label]) => {
+            const exportButton = el("button", "pn-export-report", label);
+            exportButton.type = "button";
+            exportButton.title = "Exporter ce PV archivé en " + (format === "docx" ? "Word" : label);
+            exportButton.addEventListener("click", () => exportPvText(entry.text, format, false, exportButton));
+            exportGroup.appendChild(exportButton);
+        });
+        const copy = el("button", null, "Copier le PV");
+        copy.type = "button";
+        copy.addEventListener("click", () => copyPNCode(entry.text));
+        const details = el("details", "pn-admin-report-details");
+        const summary = el("summary", null, "Lire le rapport complet");
+        const full = el("pre", "pn-admin-report-full", entry.text);
+        details.append(summary, full);
+        actions.append(exportGroup, copy);
+        card.append(header, preview, details, actions);
+        pnAdminReportList.appendChild(card);
+    });
+}
+function openPNCodeManager() {
+    if (!canManagePNCodes()) {
+        showToast("La génération de codes est réservée aux cinq derniers grades.", true);
+        return;
+    }
+    pnCodeManager.hidden = false;
+    document.body.style.overflow = "hidden";
+    renderPNGeneratedCodeList();
+    renderPNAdminReports();
+    requestAnimationFrame(() => pnCodeRankSelect.focus());
+}
+function closePNCodeManager() {
+    pnCodeManager.hidden = true;
+    document.body.style.overflow = "";
+    pnOpenCodeManagerBtn.focus();
+}
+function initializePNCodeManager() {
+    populatePNGradeSelect();
+    pnCodeHolderName.addEventListener("input", () => {
+        if (!pnCodeHolderName.classList.contains("is-invalid"))
+            return;
+        pnCodeHolderName.classList.remove("is-invalid");
+        pnCodeHolderName.removeAttribute("aria-invalid");
+    });
+    pnOpenCodeManagerBtn.addEventListener("click", openPNCodeManager);
+    pnCloseCodeManagerBtn.addEventListener("click", closePNCodeManager);
+    pnCodeManagerBackdrop.addEventListener("click", closePNCodeManager);
+    pnGenerateCodeBtn.addEventListener("click", () => {
+        const profile = currentPNProfile;
+        if (!profile || !canManagePNCodes(profile)) {
+            showToast("Accès refusé : grade non habilité.", true);
+            return;
+        }
+        const selected = PN_ACCESS_CODES.find(item => item.code === pnCodeRankSelect.value);
+        if (!selected) {
+            showToast("Choisis un grade valide.", true);
+            return;
+        }
+        const holderName = normalizeHolderName(pnCodeHolderName.value);
+        if (!isFullHolderName(holderName)) {
+            pnCodeHolderName.classList.add("is-invalid");
+            pnCodeHolderName.setAttribute("aria-invalid", "true");
+            showToast("Indique le nom ET le prénom du titulaire (ex : Camille DUPONT).", true);
+            pnCodeHolderName.focus();
+            return;
+        }
+        pnCodeHolderName.classList.remove("is-invalid");
+        pnCodeHolderName.removeAttribute("aria-invalid");
+        let code;
+        try {
+            code = generateUniquePNCode();
+        }
+        catch (error) {
+            showToast(error instanceof Error ? error.message : "Erreur de génération.", true);
+            return;
+        }
+        const newEntry = {
+            code,
+            grade: selected.grade,
+            corps: selected.corps,
+            holderName,
+            createdByCode: profile.code,
+            createdByGrade: profile.grade,
+            createdAt: new Date().toISOString()
+        };
+        PN_DYNAMIC_CODES.push(newEntry);
+        if (!savePNDynamicCodes()) {
+            PN_DYNAMIC_CODES.pop();
+            return;
+        }
+        pnGeneratedCodeValue.textContent = code;
+        pnGeneratedCodeGrade.textContent = holderName + " · " + selected.grade;
+        pnGeneratedCodeBox.hidden = false;
+        pnCodeHolderName.value = "";
+        renderPNGeneratedCodeList();
+        showToast("Nouveau code créé pour : " + holderName, false);
+    });
+    pnCopyGeneratedCodeBtn.addEventListener("click", () => {
+        if (pnGeneratedCodeValue.textContent)
+            copyPNCode(pnGeneratedCodeValue.textContent);
+    });
+    pnWelcome.addEventListener("click", () => hidePNWelcome());
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !pnWelcome.hidden)
+            hidePNWelcome();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !pnCodeManager.hidden)
+            closePNCodeManager();
+    });
+}
+/* =========================================================================
+   WORKFLOW PV — navigation, chronologie, droits, signature, historique
+   ========================================================================= */
+let pvWorkflowReady = false;
+function setActivePvSection(id) {
+    pvSectionNav.querySelectorAll("button[data-section]").forEach(btn => {
+        btn.classList.toggle("is-active", btn.dataset.section === id);
+    });
+}
+/* Aligne le select « Droits notifiés ? » sur la checklist (6/6 ⇒ Oui, 0/6 ⇒ Non). */
+function syncRightsControls() {
+    const count = getRightsCheckedCount();
+    if (count === RIGHTS_ART_63_1.length)
+        rightsNotifiedSelect.value = "Oui";
+    else if (count === 0)
+        rightsNotifiedSelect.value = "Non";
+    if (count > 0 && !rightsNotifiedAtInput.value.trim())
+        rightsNotifiedAtInput.value = currentTimeHm();
+}
+function scrollToPvSection(id) {
+    const section = document.getElementById(id);
+    if (!section)
+        return;
+    if (section instanceof HTMLDetailsElement)
+        section.open = true;
+    const scroller = dossierPanel.querySelector(".dossier-scroll");
+    if (scroller) {
+        /* Le bandeau des totaux reste collé en haut du défilement sur grand écran : on décale d'autant. */
+        const totalsSticky = getComputedStyle(totalsGrid).position === "sticky";
+        const stickyHeight = totalsSticky ? totalsGrid.getBoundingClientRect().height + 20 : 4;
+        const delta = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - stickyHeight;
+        const reduceMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        scroller.scrollTo({ top: Math.max(0, delta), behavior: reduceMotion ? "auto" : "smooth" });
+    }
+    setActivePvSection(id);
+}
+function initializePvWorkflow() {
+    if (pvWorkflowReady)
+        return;
+    pvWorkflowReady = true;
+    initSignaturePad();
+    renderPvHistory();
+    /* Boutons « Maintenant » de la chronologie. */
+    document.querySelectorAll(".btn-now[data-now-target]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const target = btn.dataset.nowTarget;
+            if (!target || !IDENTITY_FIELDS.includes(target))
+                return;
+            const field = $(target);
+            field.value = toLocalDateTimeValue(new Date());
+            btn.classList.add("is-flash");
+            window.setTimeout(() => btn.classList.remove("is-flash"), 420);
+            refreshSectionBadges();
+            updateChronoAuto();
+            schedulePvPreview();
+            saveState();
+        });
+    });
+    /* Droits : le select coche/décoche les six garanties. */
+    rightsNotifiedSelect.addEventListener("change", () => {
+        const checked = rightsNotifiedSelect.value === "Oui";
+        rightsCheckboxes.forEach(box => { box.checked = checked; });
+        if (checked && !rightsNotifiedAtInput.value.trim())
+            rightsNotifiedAtInput.value = currentTimeHm();
+        updatePanel();
+        saveState();
+    });
+    rightsCheckboxes.forEach(box => {
+        box.addEventListener("change", () => {
+            syncRightsControls();
+            updatePanel();
+            saveState();
+        });
+    });
+    /* Régénération manuelle du numéro de procédure. */
+    regeneratePvNumberBtn.addEventListener("click", () => {
+        pvNumberInput.value = generatePvNumber();
+        refreshSectionBadges();
+        schedulePvPreview();
+        saveState();
+        showToast("Nouveau numéro de procédure généré : " + pvNumberInput.value, false);
+    });
+    /* Navigation rapide entre les neuf sections. */
+    pvSectionNav.querySelectorAll("button[data-section]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const id = btn.dataset.section;
+            if (!id)
+                return;
+            scrollToPvSection(id);
+            /* Centre le chips horizontalement sans toucher au défilement vertical du dossier. */
+            const navRect = pvSectionNav.getBoundingClientRect();
+            const btnRect = btn.getBoundingClientRect();
+            const target = pvSectionNav.scrollLeft + (btnRect.left + btnRect.width / 2) - (navRect.left + navRect.width / 2);
+            const reduceMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            pvSectionNav.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? "auto" : "smooth" });
+        });
+    });
+    dossierPanel.querySelectorAll(".pv-section").forEach(section => {
+        section.addEventListener("toggle", () => {
+            if (section.open)
+                setActivePvSection(section.id);
+        });
+    });
+    /* Historique, comparaison et échanges JSON. */
+    archiveDossierBtn.addEventListener("click", () => {
+        if (archiveCurrentPv())
+            showToast("Dossier archivé dans l'historique.", false);
+    });
+    exportJsonBtn.addEventListener("click", () => {
+        downloadBlob(new Blob([buildDossierJsonPayload()], { type: "application/json" }), buildJsonExportFilename());
+        showToast("Export JSON téléchargé.", false);
+    });
+    importJsonBtn.addEventListener("click", () => importJsonInput.click());
+    importJsonInput.addEventListener("change", async () => {
+        const file = importJsonInput.files && importJsonInput.files[0];
+        if (!file)
+            return;
+        try {
+            const text = await readFileText(file);
+            applyImportedJson(text);
+        }
+        catch (error) {
+            showToast("Lecture du fichier JSON impossible.", true);
+        }
+        finally {
+            importJsonInput.value = "";
+        }
+    });
+}
+/* Le catalogue (239 lignes) et le dossier ne sont construits qu'une fois le portail
+   franchi : l'écran de connexion s'affiche immédiatement, sans travail inutile. */
+let dossierReady = false;
+function ensureDossierReady() {
+    if (dossierReady)
+        return;
+    dossierReady = true;
+    loadState();
+    applyIdentitySelectDefaults();
+    if (!pvNumberInput.value.trim())
+        pvNumberInput.value = generatePvNumber();
+    const restoredAge = calculateAgeFromDob($("suspectDob").value);
+    if (restoredAge !== "")
+        $("suspectAge").value = restoredAge;
+    renderCatalog();
+    renderPvHistory();
+    redrawSignaturePad();
+    updateSignatureMeta();
+    updatePanel();
+}
+function initializePNAuth() {
+    initializePNCodeManager();
+    setPNApplicationLocked(true);
+    pnAuthGate.setAttribute("aria-hidden", "false");
+    pnAuthForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const profile = getPNProfileFromCode(pnAccessCode.value);
+        if (!profile) {
+            setPNAuthError("Code non reconnu. Vérifie le code transmis par ton responsable.");
+            pnAccessCode.focus();
+            return;
+        }
+        applyPNProfile(profile, true, true);
+        if (dossierReady)
+            renderPvFromState(true);
+        else
+            ensureDossierReady();
+        const holder = getPNHolderName(profile);
+        showToast("Connexion établie — " + (holder ? holder + " (" + profile.grade + ")" : profile.grade), false);
+    });
+    pnAccessCode.addEventListener("input", () => {
+        if (pnAuthError.textContent)
+            setPNAuthError("");
+        pnAccessCode.value = pnAccessCode.value.toUpperCase();
+    });
+    pnLogoutBtn.addEventListener("click", () => {
+        applyPNProfile(null, false);
+        showToast("Session déconnectée.", false);
+    });
+    pnAuthGate.addEventListener("keydown", event => {
+        if (event.key !== "Tab")
+            return;
+        const items = [...pnAuthGate.querySelectorAll("input:not([disabled]),button:not([disabled])")]
+            .filter(node => node.offsetParent !== null);
+        if (!items.length)
+            return;
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        }
+        else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+    let savedCode = "";
+    try {
+        savedCode = sessionStorage.getItem("imperivm-pn-session") || "";
+    }
+    catch (err) { }
+    const restored = getPNProfileFromCode(savedCode);
+    applyPNProfile(restored, false);
+}
+/* =========================================================================
+   INITIALISATION
+   ========================================================================= */
+initializePvWorkflow();
+initializePNAuth();
+countAllEl.textContent = String(DATA.length);
+countContraEl.textContent = String(CONTRAVENTIONS.length);
+countDelitEl.textContent = String(DELITS.length);
+countCrimeEl.textContent = String(CRIMES.length);
+if (!document.body.classList.contains("pn-auth-locked"))
+    ensureDossierReady();

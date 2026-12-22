@@ -1,0 +1,14 @@
+{
+  "name": "imperivm-storm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Code Pénal Imperivm — interface Storm animée, sources TypeScript",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -p tsconfig.json --watch",
+    "check": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
