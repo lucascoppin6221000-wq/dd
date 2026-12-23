@@ -872,14 +872,33 @@ function readPvField(id: IdentityFieldId, ignoredLabels: readonly string[] = [])
 }
 // Codes d'accès RP : remplace les codes par ceux attribués à tes agents.
 // Dans un fichier HTML autonome, ces codes restent visibles dans le code source.
+type PNRoleId = "formateur" | "opj" | "raid" | "bravm";
+interface PNRoleDef {
+    id: PNRoleId;
+    label: string;
+    description: string;
+}
+const PN_ROLES: readonly PNRoleDef[] = [
+    { id: "formateur", label: "Formateur", description: "Accès aux corrigés réservés et aux documents de formateur" },
+    { id: "opj", label: "OPJ", description: "Officier de police judiciaire" },
+    { id: "raid", label: "RAID", description: "Recherche, assistance, intervention et dissuasion" },
+    { id: "bravm", label: "BRAVM", description: "Unité de brigade routière et motorisée" }
+];
+function isPNRoleId(value: unknown): value is PNRoleId {
+    return typeof value === "string" && PN_ROLES.some(role => role.id === value);
+}
 interface PNProfile {
     code: string;
     grade: string;
     corps: string;
     holderName?: string;
     isAdmin?: boolean;
+    gradeId?: string;
+    roles?: PNRoleId[];
+    manager?: boolean;
 }
 interface PNCodeEntry extends PNProfile {
+    gradeId?: string;
     createdByCode?: string;
     createdByGrade?: string;
     createdAt?: string;
@@ -891,35 +910,99 @@ interface PNReport {
     createdByCode?: string;
     createdByGrade?: string;
 }
-const PN_ACCESS_CODES: PNProfile[] = [
-  { code:"PN-1001", grade:"Gardien de la paix stagiaire", corps:"Corps de maîtrise et d’application" },
-  { code:"PN-1002", grade:"Gardien de la paix", corps:"Corps de maîtrise et d’application" },
-  { code:"PN-1003", grade:"Sous-brigadier de police", corps:"Corps de maîtrise et d’application" },
-  { code:"PN-1004", grade:"Brigadier", corps:"Corps de maîtrise et d’application" },
-  { code:"PN-1005", grade:"Brigadier-chef", corps:"Corps de maîtrise et d’application" },
-  { code:"PN-1006", grade:"Brigadier-major", corps:"Corps de maîtrise et d’application" },
-  { code:"PN-2001", grade:"Élève lieutenant de police", corps:"Corps de commandement et d’encadrement" },
-  { code:"PN-2002", grade:"Lieutenant stagiaire", corps:"Corps de commandement et d’encadrement" },
-  { code:"PN-2003", grade:"Lieutenant", corps:"Corps de commandement et d’encadrement" },
-  { code:"PN-2004", grade:"Capitaine", corps:"Corps de commandement et d’encadrement" },
-  { code:"PN-2005", grade:"Commandant", corps:"Corps de commandement et d’encadrement" },
-  { code:"PN-3001", grade:"Commissaire de police", corps:"Corps de conception et de direction" },
-  { code:"PN-3002", grade:"Commissaire principal", corps:"Corps de conception et de direction" },
-  { code:"PN-3003", grade:"Commissaire divisionnaire", corps:"Corps de conception et de direction" },
-  { code:"PN-3004", grade:"Contrôleur général", corps:"Corps de conception et de direction" },
-  { code:"PN-3005", grade:"Inspecteur général", corps:"Corps de conception et de direction" },
-  { code:"PN-3006", grade:"Directeur des services actifs", corps:"Corps de conception et de direction" }
+interface PNGradeDef {
+    id: string;
+    code: string | null;
+    grade: string;
+    corps: string;
+    roles: PNRoleId[];
+    manager: boolean;
+    builtin: boolean;
+}
+const PN_GRADES_KEY = "imperivm-pn-grades-v1";
+const PN_CORPS_MAITRISE = "Corps de maîtrise et d’application";
+const PN_CORPS_COMMANDEMENT = "Corps de commandement et d’encadrement";
+const PN_CORPS_DIRECTION = "Corps de conception et de direction";
+const PN_CORPS_ADMIN = "Administration du système";
+const PN_DEFAULT_GRADES: readonly PNGradeDef[] = [
+    { id: "PN-1001", code: "PN-1001", grade: "Gardien de la paix stagiaire", corps: PN_CORPS_MAITRISE, roles: [], manager: false, builtin: true },
+    { id: "PN-1002", code: "PN-1002", grade: "Gardien de la paix", corps: PN_CORPS_MAITRISE, roles: [], manager: false, builtin: true },
+    { id: "PN-1003", code: "PN-1003", grade: "Sous-brigadier de police", corps: PN_CORPS_MAITRISE, roles: [], manager: false, builtin: true },
+    { id: "PN-1004", code: "PN-1004", grade: "Brigadier", corps: PN_CORPS_MAITRISE, roles: [], manager: false, builtin: true },
+    { id: "PN-1005", code: "PN-1005", grade: "Brigadier-chef", corps: PN_CORPS_MAITRISE, roles: ["bravm"], manager: false, builtin: true },
+    { id: "PN-1006", code: "PN-1006", grade: "Brigadier-major", corps: PN_CORPS_MAITRISE, roles: ["bravm"], manager: false, builtin: true },
+    { id: "PN-2001", code: "PN-2001", grade: "Élève lieutenant de police", corps: PN_CORPS_COMMANDEMENT, roles: [], manager: false, builtin: true },
+    { id: "PN-2002", code: "PN-2002", grade: "Lieutenant stagiaire", corps: PN_CORPS_COMMANDEMENT, roles: ["opj"], manager: false, builtin: true },
+    { id: "PN-2003", code: "PN-2003", grade: "Lieutenant", corps: PN_CORPS_COMMANDEMENT, roles: ["opj"], manager: false, builtin: true },
+    { id: "PN-2004", code: "PN-2004", grade: "Capitaine", corps: PN_CORPS_COMMANDEMENT, roles: ["opj", "bravm"], manager: false, builtin: true },
+    { id: "PN-2005", code: "PN-2005", grade: "Commandant", corps: PN_CORPS_COMMANDEMENT, roles: ["opj", "raid", "bravm"], manager: false, builtin: true },
+    { id: "PN-3001", code: "PN-3001", grade: "Commissaire de police", corps: PN_CORPS_DIRECTION, roles: ["opj", "formateur"], manager: false, builtin: true },
+    { id: "PN-3002", code: "PN-3002", grade: "Commissaire principal", corps: PN_CORPS_DIRECTION, roles: ["opj", "formateur"], manager: true, builtin: true },
+    { id: "PN-3003", code: "PN-3003", grade: "Commissaire divisionnaire", corps: PN_CORPS_DIRECTION, roles: ["opj", "raid", "formateur"], manager: true, builtin: true },
+    { id: "PN-3004", code: "PN-3004", grade: "Contrôleur général", corps: PN_CORPS_DIRECTION, roles: ["opj", "formateur"], manager: true, builtin: true },
+    { id: "PN-3005", code: "PN-3005", grade: "Inspecteur général", corps: PN_CORPS_DIRECTION, roles: ["opj", "raid", "formateur"], manager: true, builtin: true },
+    { id: "PN-3006", code: "PN-3006", grade: "Directeur des services actifs", corps: PN_CORPS_DIRECTION, roles: ["opj", "raid", "bravm", "formateur"], manager: true, builtin: true }
 ];
-// Les cinq derniers grades de la liste peuvent créer des codes.
-// L'administrateur (code maître 1252) dispose également de cette permission.
 const PN_ADMIN_CODE = "1252";
-const PN_CODE_MANAGER_GRADES = new Set<string>([
-  "Commissaire principal",
-  "Commissaire divisionnaire",
-  "Contrôleur général",
-  "Inspecteur général",
-  "Directeur des services actifs"
-]);
+const PN_GRADE_TEXT_MAX = 60;
+const PN_CORPS_TEXT_MAX = 80;
+function sanitizePNRoles(value: unknown): PNRoleId[] {
+    if (!Array.isArray(value)) return [];
+    const roles: PNRoleId[] = [];
+    value.forEach(role => {
+        if (isPNRoleId(role) && !roles.includes(role)) roles.push(role);
+    });
+    return roles;
+}
+function normalizeGradeText(value: unknown, maxLength = PN_GRADE_TEXT_MAX): string {
+    if (typeof value !== "string") return "";
+    return value
+        .replace(/[\u0000-\u001f\u007f]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, maxLength)
+        .trim();
+}
+function loadPNGrades(): PNGradeDef[] {
+    const defaults = PN_DEFAULT_GRADES.map(def => ({ ...def, roles: [...def.roles] }));
+    try {
+        const raw: unknown = JSON.parse(localStorage.getItem(PN_GRADES_KEY) || "null");
+        if (!isRecord(raw) || !Array.isArray(raw.grades)) return defaults;
+        const savedBuiltins = new Map<string, PNGradeDef>();
+        const savedCustom: PNGradeDef[] = [];
+        const seenIds = new Set<string>();
+        const defaultIds = new Set(defaults.map(def => def.id));
+        raw.grades.forEach((item: unknown) => {
+            if (!isRecord(item)) return;
+            const grade = normalizeGradeText(item.grade);
+            const corps = normalizeGradeText(item.corps, PN_CORPS_TEXT_MAX);
+            if (!grade || !corps) return;
+            const builtin = item.builtin === true;
+            if (builtin) {
+                const code = typeof item.code === "string" ? item.code.toUpperCase() : "";
+                if (!defaultIds.has(code) || savedBuiltins.has(code)) return;
+                savedBuiltins.set(code, { id: code, code, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: true });
+                return;
+            }
+            if (typeof item.id !== "string" || !/^custom-[a-z0-9-]{3,34}$/i.test(item.id) || seenIds.has(item.id)) return;
+            seenIds.add(item.id);
+            savedCustom.push({ id: item.id, code: null, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: false });
+        });
+        return [...defaults.map(def => savedBuiltins.get(def.id) || def), ...savedCustom];
+    } catch (error) {
+        return defaults;
+    }
+}
+let PN_GRADES: PNGradeDef[] = loadPNGrades();
+function savePNGrades(): boolean {
+    try {
+        localStorage.setItem(PN_GRADES_KEY, JSON.stringify({ version: 1, grades: PN_GRADES }));
+        return true;
+    } catch (error) {
+        showToast("Stockage indisponible : impossible d'enregistrer les grades sur cet appareil.", true);
+        return false;
+    }
+}
 const PN_DYNAMIC_CODES_KEY = "imperivm-pn-generated-codes-v1";
 const PN_REPORTS_KEY = "imperivm-pn-pv-reports-v1";
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -931,7 +1014,8 @@ function isPNReport(item: Record<string, unknown>): boolean {
 function isPNCodeEntry(item: Record<string, unknown>): boolean {
   return typeof item.code === "string" && typeof item.grade === "string" &&
     typeof item.corps === "string" && /^PN-\d{6}$/.test(item.code) &&
-    (item.holderName === undefined || typeof item.holderName === "string");
+    (item.holderName === undefined || typeof item.holderName === "string") &&
+    (item.gradeId === undefined || typeof item.gradeId === "string");
 }
 const PN_HOLDER_NAME_MAX = 60;
 function normalizeHolderName(value: unknown): string {
@@ -945,6 +1029,35 @@ function normalizeHolderName(value: unknown): string {
 }
 function getPNHolderName(profile: PNProfile | null): string {
   return profile ? normalizeHolderName(profile.holderName) : "";
+}
+function getPNGradeForProfile(profile: PNProfile | null): PNGradeDef | null {
+  if (!profile || profile.isAdmin) return null;
+  return (profile.gradeId ? PN_GRADES.find(def => def.id === profile.gradeId) : undefined)
+    || PN_GRADES.find(def => def.grade === profile.grade)
+    || null;
+}
+function getPNProfileRoles(profile: PNProfile | null): PNRoleId[] {
+  if (!profile) return [];
+  if (profile.isAdmin) return PN_ROLES.map(role => role.id);
+  const def = getPNGradeForProfile(profile);
+  return def ? [...def.roles] : [...(profile.roles || [])];
+}
+function getPNProfileRoleLabels(profile: PNProfile | null): string[] {
+  const roles = getPNProfileRoles(profile);
+  return PN_ROLES.filter(role => roles.includes(role.id)).map(role => role.label);
+}
+function canAccessPNCorriges(profile: PNProfile | null = currentPNProfile): boolean {
+  return !!profile && (profile.isAdmin === true || getPNProfileRoles(profile).includes("formateur"));
+}
+function buildPNProfileFromGrade(code: string, def: PNGradeDef): PNProfile {
+  return {
+    code,
+    grade: def.grade,
+    corps: def.corps,
+    gradeId: def.id,
+    roles: [...def.roles],
+    manager: def.manager
+  };
 }
 /* Le titulaire doit être désigné par son nom ET son prénom (au moins deux mots). */
 function isFullHolderName(value: unknown): boolean {
@@ -4344,7 +4457,7 @@ document.addEventListener("keydown", event => {
     const target = event.target instanceof HTMLElement ? event.target : null;
     const tag = (target?.tagName || "").toLowerCase();
     const editing = !!target?.isContentEditable || ["input", "textarea", "select"].includes(tag);
-    if (((event.key === "/" && !event.ctrlKey && !event.metaKey) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) && !editing) {
+    if (activeHomeView === "pv" && ((event.key === "/" && !event.ctrlKey && !event.metaKey) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) && !editing) {
         event.preventDefault();
         searchInput.focus();
     }
@@ -4433,11 +4546,14 @@ const pnSessionName = $<HTMLElement>("pnSessionName");
 const pnSessionRank = $<HTMLElement>("pnSessionRank");
 const pnSessionSep = $<HTMLElement>("pnSessionSep");
 const pnSessionCorps = $<HTMLElement>("pnSessionCorps");
+const pnSessionRoles = $<HTMLElement>("pnSessionRoles");
 const pnLogoutBtn = $<HTMLButtonElement>("pnLogoutBtn");
 const pnOpenCodeManagerBtn = $<HTMLButtonElement>("pnOpenCodeManagerBtn");
 const pnWelcome = $<HTMLElement>("pnWelcome");
 const pnWelcomeTitle = $<HTMLElement>("pnWelcomeTitle");
 const pnWelcomeSub = $<HTMLElement>("pnWelcomeSub");
+const pnWelcomeRoles = $<HTMLElement>("pnWelcomeRoles");
+const pnAuthRankGroups = $<HTMLElement>("pnAuthRankGroups");
 const pnCodeManager = $<HTMLElement>("pnCodeManager");
 const pnCodeManagerBackdrop = $<HTMLElement>("pnCodeManagerBackdrop");
 const pnCloseCodeManagerBtn = $<HTMLButtonElement>("pnCloseCodeManagerBtn");
@@ -4452,6 +4568,13 @@ const pnGeneratedCodeList = $<HTMLElement>("pnGeneratedCodeList");
 const pnGeneratedCodeCount = $<HTMLElement>("pnGeneratedCodeCount");
 const pnAdminReportList = $<HTMLElement>("pnAdminReportList");
 const pnReportCount = $<HTMLElement>("pnReportCount");
+const pnGradeList = $<HTMLElement>("pnGradeList");
+const pnGradeCount = $<HTMLElement>("pnGradeCount");
+const pnNewGradeName = $<HTMLInputElement>("pnNewGradeName");
+const pnNewGradeCorps = $<HTMLInputElement>("pnNewGradeCorps");
+const pnCorpsSuggestions = $<HTMLDataListElement>("pnCorpsSuggestions");
+const pnAddGradeBtn = $<HTMLButtonElement>("pnAddGradeBtn");
+const pnResetGradesBtn = $<HTMLButtonElement>("pnResetGradesBtn");
 
 function setPNApplicationLocked(locked: boolean): void {
   const protectedNodes = [
@@ -4474,16 +4597,33 @@ function getPNProfileFromCode(rawCode: string): PNProfile | null {
     return {
       code: PN_ADMIN_CODE,
       grade: "Administrateur IMPERIVM",
-      corps: "Administration du système",
-      isAdmin: true
+      corps: PN_CORPS_ADMIN,
+      isAdmin: true,
+      roles: PN_ROLES.map(role => role.id),
+      manager: true
     };
   }
-  return PN_ACCESS_CODES.find(entry => entry.code.toUpperCase() === code)
-    || PN_DYNAMIC_CODES.find(entry => entry.code.toUpperCase() === code)
-    || null;
+  const staticGrade = PN_GRADES.find(def => def.builtin && def.code && def.code.toUpperCase() === code);
+  if (staticGrade && staticGrade.code)
+    return buildPNProfileFromGrade(staticGrade.code, staticGrade);
+  const dynamicEntry = PN_DYNAMIC_CODES.find(entry => entry.code.toUpperCase() === code);
+  if (!dynamicEntry)
+    return null;
+  const def = getPNGradeForProfile({ ...dynamicEntry, isAdmin: false });
+  return {
+    ...dynamicEntry,
+    grade: def ? def.grade : dynamicEntry.grade,
+    corps: def ? def.corps : dynamicEntry.corps,
+    gradeId: def ? def.id : dynamicEntry.gradeId,
+    roles: def ? [...def.roles] : sanitizePNRoles(dynamicEntry.roles),
+    manager: def ? def.manager : false
+  };
 }
 function canManagePNCodes(profile: PNProfile | null = currentPNProfile): boolean {
-  return !!profile && (profile.isAdmin === true || PN_CODE_MANAGER_GRADES.has(profile.grade));
+  if (!profile) return false;
+  if (profile.isAdmin === true) return true;
+  const def = getPNGradeForProfile(profile);
+  return def ? def.manager : profile.manager === true;
 }
 function savePNDynamicCodes(): boolean {
   try {
@@ -4497,7 +4637,7 @@ function savePNDynamicCodes(): boolean {
 function generateUniquePNCode(): string {
   const used = new Set<string>([
     PN_ADMIN_CODE,
-    ...PN_ACCESS_CODES.map(item => item.code.toUpperCase()),
+    ...PN_GRADES.filter(def => def.builtin && def.code).map(def => def.code!.toUpperCase()),
     ...PN_DYNAMIC_CODES.map(item => item.code.toUpperCase())
   ]);
   let candidate = "";
@@ -4569,11 +4709,17 @@ function hidePNWelcome(immediate = false): void {
     pnWelcomeHideTimer = null;
   }, 320);
 }
+function renderPNRoleChips(container: HTMLElement, labels: readonly string[]): void {
+  container.replaceChildren();
+  labels.forEach(label => container.appendChild(el("span", "pn-role-chip", label)));
+  container.hidden = labels.length === 0;
+}
 function showPNWelcome(profile: PNProfile): void {
   clearPNWelcomeTimers();
   const holder = getPNHolderName(profile);
   pnWelcomeTitle.textContent = holder ? "Bienvenue, " + holder : "Bienvenue";
   pnWelcomeSub.textContent = profile.grade + " · " + profile.corps;
+  renderPNRoleChips(pnWelcomeRoles, getPNProfileRoleLabels(profile));
   pnWelcome.hidden = false;
   pnWelcome.classList.remove("is-leaving");
   const card = pnWelcome.querySelector<HTMLElement>(".pn-welcome-card");
@@ -4597,6 +4743,7 @@ function applyPNProfile(profile: PNProfile | null, persist = true, greet = false
     pnSessionRank.hidden = !holder;
     pnSessionSep.hidden = !holder;
     pnSessionCorps.textContent = profile.corps;
+    renderPNRoleChips(pnSessionRoles, getPNProfileRoleLabels(profile));
     pnOpenCodeManagerBtn.hidden = !canManagePNCodes(profile);
     pnSessionLine.hidden = false;
     pnAuthGate.classList.add("is-hidden");
@@ -4604,12 +4751,15 @@ function applyPNProfile(profile: PNProfile | null, persist = true, greet = false
     setPNApplicationLocked(false);
     setPNAuthError("");
     pnAccessCode.value = "";
+    refreshPNRoleViews();
     if (greet) showPNWelcome(profile);
     else hidePNWelcome(true);
   } else {
     hidePNWelcome(true);
     try { sessionStorage.removeItem("imperivm-pn-session"); } catch (err) {}
     pnSessionLine.hidden = true;
+    pnSessionRoles.replaceChildren();
+    pnSessionRoles.hidden = true;
     pnOpenCodeManagerBtn.hidden = true;
     pnCodeManager.hidden = true;
     document.body.style.overflow = "";
@@ -4619,16 +4769,241 @@ function applyPNProfile(profile: PNProfile | null, persist = true, greet = false
     setPNAuthError("");
     pnAccessCode.value = "";
     requestAnimationFrame(() => pnAccessCode.focus());
+    refreshPNRoleViews();
   }
 }
 function populatePNGradeSelect(): void {
+  const previous = pnCodeRankSelect.value;
   pnCodeRankSelect.replaceChildren();
-  PN_ACCESS_CODES.forEach(profile => {
+  PN_GRADES.forEach(def => {
     const option = document.createElement("option");
-    option.value = profile.code;
-    option.textContent = profile.grade;
+    option.value = def.id;
+    option.textContent = def.grade + (def.roles.length ? " — " + def.roles.map(id => PN_ROLES.find(role => role.id === id)?.label || id).join(" · ") : "");
     pnCodeRankSelect.appendChild(option);
   });
+  if (PN_GRADES.some(def => def.id === previous))
+    pnCodeRankSelect.value = previous;
+}
+function renderPNCorpsSuggestions(): void {
+  if (!pnCorpsSuggestions) return;
+  const corpsList: string[] = [PN_CORPS_MAITRISE, PN_CORPS_COMMANDEMENT, PN_CORPS_DIRECTION, "Unité spécialisée", "Unité d’intervention", "Brigade spécialisée"];
+  PN_GRADES.forEach(def => {
+    if (!corpsList.includes(def.corps)) corpsList.push(def.corps);
+  });
+  pnCorpsSuggestions.replaceChildren();
+  corpsList.forEach(corps => {
+    const option = document.createElement("option");
+    option.value = corps;
+    pnCorpsSuggestions.appendChild(option);
+  });
+}
+function renderPNAuthRanks(): void {
+  if (!pnAuthRankGroups) return;
+  const groups: readonly { title: string; tone: string; corps: readonly string[] }[] = [
+    { title: "Maîtrise et application", tone: "blue", corps: [PN_CORPS_MAITRISE] },
+    { title: "Commandement et encadrement", tone: "blue-light", corps: [PN_CORPS_COMMANDEMENT] },
+    { title: "Conception et direction", tone: "red", corps: [PN_CORPS_DIRECTION] }
+  ];
+  pnAuthRankGroups.replaceChildren();
+  const appendGroup = (title: string, tone: string, grades: PNGradeDef[]): void => {
+    if (!grades.length) return;
+    const section = el("section", "pn-auth-rank-group");
+    const heading = el("h2");
+    heading.appendChild(el("i", "pn-rank-indicator " + tone));
+    heading.appendChild(document.createTextNode(title));
+    section.appendChild(heading);
+    section.appendChild(el("p", null, grades.map(def => def.grade).join(" · ")));
+    pnAuthRankGroups.appendChild(section);
+  };
+  groups.forEach(group => appendGroup(group.title, group.tone, PN_GRADES.filter(def => group.corps.includes(def.corps))));
+  const knownCorps = new Set<string>(groups.flatMap(group => [...group.corps]));
+  const otherCorps: string[] = [];
+  PN_GRADES.forEach(def => {
+    if (!knownCorps.has(def.corps) && !otherCorps.includes(def.corps)) otherCorps.push(def.corps);
+  });
+  otherCorps.forEach(corps => appendGroup(corps, "blue-light", PN_GRADES.filter(def => def.corps === corps)));
+}
+function refreshPNRoleViews(): void {
+  renderPNAuthRanks();
+  renderPNCorpsSuggestions();
+  populatePNGradeSelect();
+  const profile = currentPNProfile;
+  if (profile) {
+    const def = getPNGradeForProfile(profile);
+    if (def) {
+      profile.grade = def.grade;
+      profile.corps = def.corps;
+      profile.gradeId = def.id;
+      profile.roles = [...def.roles];
+      profile.manager = def.manager;
+    }
+    const holder = getPNHolderName(profile);
+    pnSessionName.textContent = holder || profile.grade;
+    pnSessionRank.textContent = profile.grade;
+    pnSessionCorps.textContent = profile.corps;
+    renderPNRoleChips(pnSessionRoles, getPNProfileRoleLabels(profile));
+    pnOpenCodeManagerBtn.hidden = !canManagePNCodes(profile);
+  }
+  if (activeHomeView === "revision")
+    renderRevision();
+  else if (activeHomeView === "formation")
+    renderFormation();
+  if (!pnCodeManager.hidden)
+    renderPNGeneratedCodeList();
+}
+function renderPNGradeEditor(): void {
+  pnGradeList.replaceChildren();
+  pnGradeCount.textContent = String(PN_GRADES.length);
+  PN_GRADES.forEach(def => {
+    const row = el("article", "pn-grade-item" + (def.builtin ? "" : " is-custom"));
+    const fields = el("div", "pn-grade-fields");
+    const gradeField = el("label", "pn-grade-field");
+    gradeField.appendChild(el("span", null, def.builtin && def.code ? "Grade · code " + def.code : "Grade personnalisé"));
+    const gradeInput = document.createElement("input");
+    gradeInput.type = "text";
+    gradeInput.value = def.grade;
+    gradeInput.maxLength = PN_GRADE_TEXT_MAX;
+    gradeInput.autocomplete = "off";
+    gradeInput.spellcheck = false;
+    gradeInput.setAttribute("aria-label", "Intitulé du grade " + def.grade);
+    gradeField.appendChild(gradeInput);
+    const corpsField = el("label", "pn-grade-field");
+    corpsField.appendChild(el("span", null, "Corps / service"));
+    const corpsInput = document.createElement("input");
+    corpsInput.type = "text";
+    corpsInput.value = def.corps;
+    corpsInput.maxLength = PN_CORPS_TEXT_MAX;
+    corpsInput.autocomplete = "off";
+    corpsInput.spellcheck = false;
+    corpsInput.setAttribute("list", "pnCorpsSuggestions");
+    corpsInput.setAttribute("aria-label", "Corps ou service du grade " + def.grade);
+    corpsField.appendChild(corpsInput);
+    fields.append(gradeField, corpsField);
+
+    gradeInput.addEventListener("change", () => {
+      const nextGrade = normalizeGradeText(gradeInput.value);
+      if (!nextGrade) {
+        gradeInput.value = def.grade;
+        gradeInput.classList.add("is-invalid");
+        showToast("L’intitulé du grade ne peut pas être vide.", true);
+        return;
+      }
+      gradeInput.classList.remove("is-invalid");
+      if (nextGrade === def.grade) { gradeInput.value = def.grade; return; }
+      def.grade = nextGrade;
+      gradeInput.value = nextGrade;
+      gradeInput.setAttribute("aria-label", "Intitulé du grade " + nextGrade);
+      commitPNGrades(false);
+      showToast("Grade renommé : " + nextGrade, false);
+    });
+    corpsInput.addEventListener("change", () => {
+      const nextCorps = normalizeGradeText(corpsInput.value, PN_CORPS_TEXT_MAX);
+      if (!nextCorps) {
+        corpsInput.value = def.corps;
+        corpsInput.classList.add("is-invalid");
+        showToast("Le corps ou service ne peut pas être vide.", true);
+        return;
+      }
+      corpsInput.classList.remove("is-invalid");
+      if (nextCorps === def.corps) { corpsInput.value = def.corps; return; }
+      def.corps = nextCorps;
+      corpsInput.value = nextCorps;
+      commitPNGrades(false);
+      showToast("Corps du grade mis à jour.", false);
+    });
+
+    const rolesRow = el("div", "pn-grade-roles");
+    rolesRow.appendChild(el("span", "pn-grade-roles-label", "Rôles"));
+    const chips = el("div", "pn-grade-chips");
+    PN_ROLES.forEach(role => {
+      const chip = el("label", "pn-role-toggle");
+      chip.title = role.description;
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = def.roles.includes(role.id);
+      box.addEventListener("change", () => {
+        const roles = new Set<PNRoleId>(def.roles);
+        if (box.checked) roles.add(role.id);
+        else roles.delete(role.id);
+        def.roles = PN_ROLES.map(item => item.id).filter(id => roles.has(id));
+        commitPNGrades(false);
+      });
+      chip.append(box, el("span", null, role.label));
+      chips.appendChild(chip);
+    });
+    rolesRow.appendChild(chips);
+    const managerToggle = el("label", "pn-role-toggle is-manager");
+    managerToggle.title = "Autorise ce grade à générer des codes et à modifier les grades";
+    const managerBox = document.createElement("input");
+    managerBox.type = "checkbox";
+    managerBox.checked = def.manager;
+    managerBox.addEventListener("change", () => {
+      def.manager = managerBox.checked;
+      commitPNGrades(false);
+    });
+    managerToggle.append(managerBox, el("span", null, "Gestion des codes"));
+    rolesRow.appendChild(managerToggle);
+
+    const foot = el("div", "pn-grade-foot");
+    const state = el("span", "pn-grade-state", def.builtin ? "Grade de service" : "Grade ajouté");
+    foot.appendChild(state);
+    const removeButton = el("button", "pn-grade-delete", def.builtin ? "Par défaut" : "Supprimer");
+    removeButton.type = "button";
+    const defaultDef = PN_DEFAULT_GRADES.find(item => item.id === def.id);
+    if (def.builtin && defaultDef && defaultDef.grade === def.grade && defaultDef.corps === def.corps &&
+        defaultDef.manager === def.manager && sanitizePNRoles(defaultDef.roles).join(",") === def.roles.join(",")) {
+      removeButton.hidden = true;
+    }
+    removeButton.addEventListener("click", () => {
+      if (def.builtin) {
+        if (!defaultDef) return;
+        const index = PN_GRADES.findIndex(item => item.id === def.id);
+        if (index < 0) return;
+        PN_GRADES[index] = { ...defaultDef, roles: [...defaultDef.roles] };
+        if (!savePNGrades()) return;
+        refreshPNRoleViews();
+        renderPNGradeEditor();
+        showToast("Grade « " + defaultDef.grade + " » rétabli par défaut.", false);
+        return;
+      }
+      const index = PN_GRADES.findIndex(item => item.id === def.id);
+      if (index < 0) return;
+      PN_GRADES.splice(index, 1);
+      if (!savePNGrades()) return;
+      const previousCodes = PN_DYNAMIC_CODES.length;
+      PN_DYNAMIC_CODES = PN_DYNAMIC_CODES.filter(entry => entry.gradeId !== def.id);
+      const revoked = previousCodes - PN_DYNAMIC_CODES.length;
+      if (revoked > 0) savePNDynamicCodes();
+      refreshPNRoleViews();
+      renderPNGradeEditor();
+      showToast("Grade « " + def.grade + " » supprimé." + (revoked > 0 ? " " + revoked + " code(s) associé(s) révoqué(s)." : ""), false);
+    });
+    foot.appendChild(removeButton);
+
+    row.append(fields, rolesRow, foot);
+    pnGradeList.appendChild(row);
+  });
+}
+function commitPNGrades(rerenderEditor = true): void {
+  if (!savePNGrades()) {
+    renderPNGradeEditor();
+    return;
+  }
+  refreshPNRoleViews();
+  if (rerenderEditor)
+    renderPNGradeEditor();
+}
+function resetPNGradesToDefault(): void {
+  PN_GRADES = PN_DEFAULT_GRADES.map(def => ({ ...def, roles: [...def.roles] }));
+  try { localStorage.removeItem(PN_GRADES_KEY); } catch (error) {}
+  const knownIds = new Set(PN_GRADES.map(def => def.id));
+  const previousCodes = PN_DYNAMIC_CODES.length;
+  PN_DYNAMIC_CODES = PN_DYNAMIC_CODES.filter(entry => !entry.gradeId || knownIds.has(entry.gradeId));
+  const revoked = previousCodes - PN_DYNAMIC_CODES.length;
+  if (revoked > 0) savePNDynamicCodes();
+  refreshPNRoleViews();
+  renderPNGradeEditor();
+  showToast("Grades et rôles rétablis par défaut." + (revoked > 0 ? " " + revoked + " code(s) de grades personnalisés révoqué(s)." : ""), false);
 }
 function renderPNGeneratedCodeList(): void {
   pnGeneratedCodeList.replaceChildren();
@@ -4641,8 +5016,10 @@ function renderPNGeneratedCodeList(): void {
     const item = el("div", "pn-generated-code-item");
     const details = el("div");
     const holder = getPNHolderName(entry);
-    details.appendChild(el("strong", null, holder || entry.grade));
-    if (holder) details.appendChild(el("small", "pn-generated-code-rank", entry.grade));
+    const entryDef = getPNGradeForProfile({ ...entry, isAdmin: false });
+    const entryGrade = entryDef ? entryDef.grade : entry.grade;
+    details.appendChild(el("strong", null, holder || entryGrade));
+    if (holder) details.appendChild(el("small", "pn-generated-code-rank", entryGrade));
     details.appendChild(el("code", null, entry.code));
     const creator = entry.createdByGrade ? "Créé par : " + entry.createdByGrade : "Code généré";
     const date = entry.createdAt ? new Date(entry.createdAt).toLocaleString("fr-FR") : "";
@@ -4707,11 +5084,14 @@ function renderPNAdminReports(): void {
 }
 function openPNCodeManager(): void {
   if (!canManagePNCodes()) {
-    showToast("La génération de codes est réservée aux cinq derniers grades.", true);
+    showToast("La génération de codes et la gestion des grades sont réservées aux grades habilités (« Gestion des codes »).", true);
     return;
   }
   pnCodeManager.hidden = false;
   document.body.style.overflow = "hidden";
+  populatePNGradeSelect();
+  renderPNCorpsSuggestions();
+  renderPNGradeEditor();
   renderPNGeneratedCodeList();
   renderPNAdminReports();
   requestAnimationFrame(() => pnCodeRankSelect.focus());
@@ -4722,6 +5102,8 @@ function closePNCodeManager(): void {
   pnOpenCodeManagerBtn.focus();
 }
 function initializePNCodeManager(): void {
+  renderPNAuthRanks();
+  renderPNCorpsSuggestions();
   populatePNGradeSelect();
   pnCodeHolderName.addEventListener("input", () => {
     if (!pnCodeHolderName.classList.contains("is-invalid"))
@@ -4738,7 +5120,7 @@ function initializePNCodeManager(): void {
       showToast("Accès refusé : grade non habilité.", true);
       return;
     }
-    const selected = PN_ACCESS_CODES.find(item => item.code === pnCodeRankSelect.value);
+    const selected = PN_GRADES.find(def => def.id === pnCodeRankSelect.value);
     if (!selected) {
       showToast("Choisis un grade valide.", true);
       return;
@@ -4764,6 +5146,8 @@ function initializePNCodeManager(): void {
       code,
       grade: selected.grade,
       corps: selected.corps,
+      gradeId: selected.id,
+      roles: [...selected.roles],
       holderName,
       createdByCode: profile.code,
       createdByGrade: profile.grade,
@@ -4784,6 +5168,73 @@ function initializePNCodeManager(): void {
   pnCopyGeneratedCodeBtn.addEventListener("click", () => {
     if (pnGeneratedCodeValue.textContent)
       copyPNCode(pnGeneratedCodeValue.textContent);
+  });
+  pnAddGradeBtn.addEventListener("click", () => {
+    if (!canManagePNCodes()) {
+      showToast("Accès refusé : modification des grades non autorisée.", true);
+      return;
+    }
+    const grade = normalizeGradeText(pnNewGradeName.value);
+    const corps = normalizeGradeText(pnNewGradeCorps.value, PN_CORPS_TEXT_MAX);
+    if (!grade) {
+      pnNewGradeName.classList.add("is-invalid");
+      pnNewGradeName.setAttribute("aria-invalid", "true");
+      showToast("Indique l’intitulé du nouveau grade.", true);
+      pnNewGradeName.focus();
+      return;
+    }
+    pnNewGradeName.classList.remove("is-invalid");
+    pnNewGradeName.removeAttribute("aria-invalid");
+    if (!corps) {
+      pnNewGradeCorps.classList.add("is-invalid");
+      pnNewGradeCorps.setAttribute("aria-invalid", "true");
+      showToast("Indique le corps ou service du nouveau grade.", true);
+      pnNewGradeCorps.focus();
+      return;
+    }
+    pnNewGradeCorps.classList.remove("is-invalid");
+    pnNewGradeCorps.removeAttribute("aria-invalid");
+    if (PN_GRADES.some(def => normalizeText(def.grade) === normalizeText(grade))) {
+      pnNewGradeName.classList.add("is-invalid");
+      pnNewGradeName.setAttribute("aria-invalid", "true");
+      showToast("Ce grade existe déjà : " + grade, true);
+      pnNewGradeName.focus();
+      return;
+    }
+    const id = "custom-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    const added: PNGradeDef = { id, code: null, grade, corps, roles: [], manager: false, builtin: false };
+    PN_GRADES.push(added);
+    if (!savePNGrades()) {
+      PN_GRADES.pop();
+      return;
+    }
+    pnNewGradeName.value = "";
+    pnNewGradeCorps.value = "";
+    refreshPNRoleViews();
+    renderPNGradeEditor();
+    showToast("Grade « " + grade + " » ajouté. Attribue-lui des rôles si besoin.", false);
+  });
+  [pnNewGradeName, pnNewGradeCorps].forEach(input => {
+    input.addEventListener("input", () => {
+      if (!input.classList.contains("is-invalid")) return;
+      input.classList.remove("is-invalid");
+      input.removeAttribute("aria-invalid");
+    });
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        pnAddGradeBtn.click();
+      }
+    });
+  });
+  pnResetGradesBtn.addEventListener("click", () => {
+    if (!canManagePNCodes()) {
+      showToast("Accès refusé : modification des grades non autorisée.", true);
+      return;
+    }
+    if (!window.confirm("Rétablir les grades et rôles par défaut ? Les modifications et grades personnalisés seront supprimés."))
+      return;
+    resetPNGradesToDefault();
   });
   pnWelcome.addEventListener("click", () => hidePNWelcome());
   document.addEventListener("keydown", event => {
@@ -4995,10 +5446,859 @@ function initializePNAuth(): void {
 }
 
 /* =========================================================================
+   ACCUEIL — FORMATION (fiches) & RÉVISION (questionnaires + corrigés)
+   Contenu repris des fiches de formation et des corrigés formateur joints.
+   ========================================================================= */
+interface FormationQuizQuestion {
+    question: string;
+    answer: string;
+    distractors: readonly string[];
+    correct: number;
+}
+interface FormationCase {
+    situation: string;
+    good: string;
+    bad: string;
+}
+interface FormationFiche {
+    id: number;
+    ref: string;
+    title: string;
+    shortTitle: string;
+    summary: string;
+    steps: number;
+    minNote: string;
+    pdf: string;
+    corrigePdf: string;
+    objectives: readonly string[];
+    theory: readonly string[];
+    procedure: readonly string[];
+    radio: readonly string[];
+    exercises: readonly string[];
+    fatalErrors: readonly string[];
+    equipment: readonly (readonly [string, string])[];
+    roles: readonly (readonly [string, string])[];
+    cases: readonly FormationCase[];
+    quiz: readonly FormationQuizQuestion[];
+}
+const FORMATION_FICHES: readonly FormationFiche[] = [
+    {
+        id: 1,
+        ref: "FORM-2026-0001",
+        title: "Formation au tir",
+        shortTitle: "Tir",
+        summary: "Manipuler son arme en sécurité, savoir quand l’usage est justifié et rendre compte après un tir.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-1-formation-tir.pdf",
+        corrigePdf: "assets/formation/corrige-1-formation-tir.pdf",
+        objectives: [
+            "Manipuler son arme en sécurité",
+            "Savoir quand l’usage de l’arme est justifié",
+            "Rendre compte après un tir"
+        ],
+        theory: [
+            "Une arme est toujours considérée comme chargée.",
+            "Le canon reste dirigé vers une zone sûre.",
+            "Le doigt reste hors de la détente tant que le tir n’est pas décidé.",
+            "On identifie sa cible et ce qui se trouve derrière.",
+            "L’usage de l’arme doit être absolument nécessaire et strictement proportionné."
+        ],
+        procedure: [
+            "Évaluer la menace et se mettre à couvert",
+            "Annoncer la sortie de l’arme",
+            "Faire les sommations si la situation le permet",
+            "Tirer seulement face à un danger grave et immédiat",
+            "Cesser dès que la menace s’arrête",
+            "Porter secours, sécuriser et rendre compte"
+        ],
+        radio: [
+            "« TN de [indicatif], individu armé à [lieu], je sors mon arme. »",
+            "« Coups de feu à [lieu], demande renfort et secours. »",
+            "« Menace neutralisée, un blessé, envoyez les secours. »"
+        ],
+        exercises: [
+            "Stand : perception, contrôle de l’arme, tir sur consigne, restitution",
+            "Tir ou pas tir : le figurant sort un objet banal ou une arme factice",
+            "Compte rendu écrit après usage de l’arme"
+        ],
+        fatalErrors: [
+            "Arme pointée sur un collègue ou un civil sans menace",
+            "Tir sur une personne en fuite qui ne menace personne",
+            "Arme laissée sans surveillance"
+        ],
+        equipment: [
+            ["Arme de service", "Dotation, vérifiée avant et après la vacation"],
+            ["Gilet pare-balles", "Porté sur toute intervention armée"],
+            ["Radio", "Annonce de toute sortie d’arme"],
+            ["Trousse de secours", "Premiers soins"]
+        ],
+        roles: [
+            ["Tireur", "Décide dans le cadre légal et reste responsable de son tir"],
+            ["Équipier", "Couvre, communique et surveille les civils"],
+            ["Chef", "Coordonne, demande renforts et secours"]
+        ],
+        cases: [
+            { situation: "Un homme tient un téléphone noir dans la nuit", good: "Se protéger, éclairer, ordonner de montrer les mains", bad: "Tirer avant d’avoir identifié l’objet" },
+            { situation: "Un suspect jette son arme et lève les mains", good: "Cesser la menace de l’arme dès que possible et interpeller", bad: "Continuer à le mettre en joue sans raison" },
+            { situation: "Un braqueur fuit sans menacer personne", good: "Suivre, signaler, faire boucler le secteur", bad: "Tirer dans son dos" }
+        ],
+        quiz: [
+            { question: "Quand peut-on tirer ?", answer: "En cas d’absolue nécessité, de façon proportionnée", distractors: ["Dès que la cible est visible", "Quand la menace est en fuite", "Sur ordre oral uniquement, sans vérifier l’environnement"], correct: 2 },
+            { question: "Où est le doigt avant la décision ?", answer: "Hors de la détente", distractors: ["Sur la détente", "Sur le pontet", "Sur la culasse"], correct: 1 },
+            { question: "Que vérifie-t-on derrière la cible ?", answer: "L’absence de civils ou de collègues", distractors: ["La présence d’un mur porteur", "La hauteur du trottoir", "La direction du vent"], correct: 0 },
+            { question: "Que fait-on après un tir ?", answer: "Sécuriser, secourir, rendre compte", distractors: ["Ranger l’arme et quitter les lieux", "Attendre les ordres sans rien faire", "Recharger immédiatement"], correct: 3 },
+            { question: "Peut-on laisser son arme sur un siège ?", answer: "Non, jamais", distractors: ["Oui, si le chargeur est retiré", "Oui, si la pièce est vide", "Oui, pendant une pause courte"], correct: 1 }
+        ]
+    },
+    {
+        id: 2,
+        ref: "FORM-2026-0002",
+        title: "Intervention en milieu clos (CQB)",
+        shortTitle: "CQB",
+        summary: "Progresser en équipe dans un bâtiment, communiquer court et clair et distinguer suspects, victimes et collègues.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-2-cqb.pdf",
+        corrigePdf: "assets/formation/corrige-2-cqb.pdf",
+        objectives: [
+            "Progresser en équipe dans un bâtiment",
+            "Communiquer de façon courte et claire",
+            "Distinguer suspects, victimes et collègues"
+        ],
+        theory: [
+            "On n’entre jamais seul.",
+            "Le chef de colonne décide, les autres appliquent.",
+            "Si un suspect est retranché sans urgence, on boucle et on appelle le RAID.",
+            "La protection des civils passe avant l’interpellation.",
+            "Chaque équipier connaît son rôle avant l’entrée."
+        ],
+        procedure: [
+            "Boucler les accès du bâtiment",
+            "Recueillir les informations : nombre de suspects, armes, civils",
+            "Briefing et attribution des rôles : chef, ouvreur, deux équipiers, radio",
+            "Entrée sur ordre, avec annonce « Police »",
+            "Contrôler les pièces une par une sans laisser de collègue isolé",
+            "Annoncer chaque zone sécurisée et évacuer les civils"
+        ],
+        radio: [
+            "« Équipe en place, prête à entrer. »",
+            "« Rez-de-chaussée sécurisé. »",
+            "« Un civil, je l’évacue. »"
+        ],
+        exercises: [
+            "Bâtiment vide : respect des rôles et des annonces",
+            "Un civil paniqué et un suspect qui se rend",
+            "Retranchement : savoir s’arrêter et demander le RAID"
+        ],
+        fatalErrors: [
+            "Entrer seul",
+            "Ignorer l’ordre du chef",
+            "Tirer sans avoir identifié la cible"
+        ],
+        equipment: [
+            ["Gilet lourd", "Obligatoire pour toute l’équipe"],
+            ["Casque", "Protection de la tête"],
+            ["Lampe", "Identifier les personnes"],
+            ["Radio", "Une seule personne parle à la fois"]
+        ],
+        roles: [
+            ["Chef", "Décide de l’entrée, de l’arrêt et du repli"],
+            ["Ouvreur", "Ouvre sur ordre"],
+            ["Équipiers", "Contrôlent les pièces et ne s’isolent pas"],
+            ["Radio", "Informe le commandement"]
+        ],
+        cases: [
+            { situation: "Des pleurs d’enfant derrière une porte", good: "Prévenir le chef, évacuer en priorité", bad: "Partir seul sans prévenir" },
+            { situation: "Le suspect annonce qu’il a un otage", good: "Arrêter, contenir, demander le RAID et un négociateur", bad: "Lancer l’assaut" },
+            { situation: "Un habitant surgit dans le couloir", good: "Identifier, ordonner calmement, mettre à l’abri", bad: "Le braquer sans l’écouter" }
+        ],
+        quiz: [
+            { question: "Peut-on entrer seul ?", answer: "Non", distractors: ["Oui, si la porte est ouverte", "Oui, pour un contrôle rapide", "Oui, si le chef le demande"], correct: 0 },
+            { question: "Qui donne l’ordre d’entrée ?", answer: "Le chef", distractors: ["Le premier équipier", "L’ouvreur", "La radio"], correct: 2 },
+            { question: "Que faire face à un retranché sans urgence ?", answer: "Boucler et appeler le RAID", distractors: ["Lancer l’assaut immédiatement", "Entrer seul discrètement", "Quitter les lieux sans rien dire"], correct: 1 },
+            { question: "Priorité absolue ?", answer: "Les vies humaines", distractors: ["L’interpellation", "La saisie des armes", "La rapidité de l’entrée"], correct: 0 },
+            { question: "Qu’annonce-t-on à l’entrée ?", answer: "Police", distractors: ["Rien, il faut rester discret", "Le nom du chef de colonne", "Le numéro du bâtiment"], correct: 3 }
+        ]
+    },
+    {
+        id: 3,
+        ref: "FORM-2026-0003",
+        title: "Contrôle routier",
+        shortTitle: "Contrôle routier",
+        summary: "Choisir un lieu sûr, vérifier conducteur et véhicule et réagir à un refus d’obtempérer.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-3-controle-routier.pdf",
+        corrigePdf: "assets/formation/corrige-3-controle-routier.pdf",
+        objectives: [
+            "Choisir un lieu de contrôle sûr",
+            "Vérifier conducteur et véhicule",
+            "Réagir à un refus d’obtempérer"
+        ],
+        theory: [
+            "Équipage de deux minimum.",
+            "Contrôle dans un endroit visible, hors virage.",
+            "Documents : permis, carte grise, assurance, identité.",
+            "Une fouille de véhicule exige un motif prévu par la loi.",
+            "Rester poli et annoncer le motif."
+        ],
+        procedure: [
+            "Annoncer le véhicule et le lieu",
+            "Faire stationner et couper le moteur",
+            "Se présenter et donner le motif",
+            "Demander les documents",
+            "Vérifier les fichiers pendant que le collègue surveille",
+            "Verbaliser, avertir, interpeller ou laisser repartir"
+        ],
+        radio: [
+            "« TN, contrôle à [lieu], [modèle], plaque [plaque], [nombre] occupants. »",
+            "« Demande vérification de la plaque. »",
+            "« Refus d’obtempérer, direction [lieu]. »"
+        ],
+        exercises: [
+            "Contrôle simple en règle",
+            "Conducteur agressif sans assurance",
+            "Refus d’obtempérer avec annonces et abandon si trop dangereux"
+        ],
+        fatalErrors: [
+            "Se placer devant un véhicule pour le bloquer",
+            "Contrôler seul sans prévenir",
+            "Insulter ou provoquer"
+        ],
+        equipment: [
+            ["Gilet de visibilité", "De nuit comme de jour"],
+            ["Cônes", "Protéger la zone"],
+            ["Éthylotest", "Contrôle d’alcoolémie"],
+            ["Terminal", "Vérification de la plaque et du permis"]
+        ],
+        roles: [
+            ["Contrôleur", "Parle au conducteur et vérifie les papiers"],
+            ["Couverture", "Surveille les occupants et la circulation"],
+            ["Radio", "Annonce le début et la fin du contrôle"]
+        ],
+        cases: [
+            { situation: "Le conducteur n’a pas son permis", good: "Vérifier son identité et le fichier, puis appliquer la règle", bad: "S’énerver ou fouiller sans motif" },
+            { situation: "Le passager descend brusquement", good: "Demander calmement de remonter, prévenir le collègue", bad: "Perdre de vue le conducteur" },
+            { situation: "Le véhicule redémarre", good: "Ne pas s’accrocher, annoncer la fuite, suivre si la sécurité le permet", bad: "Se jeter devant le véhicule" }
+        ],
+        quiz: [
+            { question: "Combien d’agents au minimum ?", answer: "Deux", distractors: ["Un", "Trois", "Quatre"], correct: 1 },
+            { question: "Premier geste radio ?", answer: "Annoncer lieu et plaque", distractors: ["Demander un renfort RAID", "Attendre la fin du contrôle", "Appeler le procureur"], correct: 2 },
+            { question: "Où contrôler ?", answer: "Endroit visible et sûr", distractors: ["Dans un virage", "Sous un tunnel", "Au milieu d’une intersection"], correct: 0 },
+            { question: "Quand abandonner une poursuite ?", answer: "Quand le danger devient trop grand", distractors: ["Dès que le véhicule accélère", "Après dix secondes", "Jamais, il faut toujours suivre"], correct: 3 },
+            { question: "Que dit-on au conducteur ?", answer: "Le motif du contrôle", distractors: ["Rien, on vérifie seulement les papiers", "Une menace de sanction", "Son futur montant d’amende"], correct: 1 }
+        ]
+    },
+    {
+        id: 4,
+        ref: "FORM-2026-0004",
+        title: "Procédure judiciaire et garde à vue",
+        shortTitle: "Procédure & GAV",
+        summary: "Placer en garde à vue pour un motif valable, notifier les droits et rédiger un procès-verbal.",
+        steps: 7,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-4-procedure-judiciaire.pdf",
+        corrigePdf: "assets/formation/corrige-4-procedure-judiciaire.pdf",
+        objectives: [
+            "Placer en garde à vue pour un motif valable",
+            "Notifier les droits",
+            "Rédiger un procès-verbal"
+        ],
+        theory: [
+            "La garde à vue suppose des raisons plausibles de soupçonner un crime ou un délit puni de prison.",
+            "Elle est décidée par un OPJ et le procureur est informé dès le début.",
+            "Durée : 24 h, renouvelable une fois en droit commun.",
+            "Droits : connaître l’infraction, avocat, médecin, faire prévenir un proche, interprète, se taire.",
+            "La personne est présumée innocente."
+        ],
+        procedure: [
+            "Présenter la personne à l’OPJ",
+            "Noter l’heure de début",
+            "Notifier les droits et recueillir les demandes",
+            "Inventorier les objets retirés",
+            "Auditionner, avec avocat s’il est demandé",
+            "Rédiger le PV",
+            "Appliquer la décision : remise en liberté ou poursuites"
+        ],
+        radio: [
+            "« Une personne interpellée pour [motif], retour au commissariat. »",
+            "« OPJ demandé pour une mise en garde à vue. »"
+        ],
+        exercises: [
+            "Notification complète des droits",
+            "Audition avec un figurant qui nie les faits",
+            "PV : date, heure, lieu, agent, faits, déclarations, signature"
+        ],
+        fatalErrors: [
+            "Oublier la notification des droits",
+            "Menacer ou frapper le gardé à vue",
+            "Inventer des preuves"
+        ],
+        equipment: [
+            ["Registre de garde à vue", "Heures et actes"],
+            ["Procès-verbal", "Trace écrite de chaque acte"],
+            ["Scellés", "Objets saisis"],
+            ["Local de sûreté", "Surveillance régulière"]
+        ],
+        roles: [
+            ["OPJ", "Décide et contrôle la mesure"],
+            ["Enquêteur", "Auditionne et rédige"],
+            ["Avocat", "Assiste la personne"],
+            ["Procureur", "Informé, contrôle la mesure"]
+        ],
+        cases: [
+            { situation: "La personne demande un médecin", good: "Faire prévenir le médecin et le noter", bad: "Refuser ou oublier" },
+            { situation: "Elle refuse de parler", good: "Respecter son silence et le noter", bad: "Menacer pour obtenir des aveux" },
+            { situation: "La durée arrive à son terme", good: "Obtenir la décision de prolongation ou remettre en liberté", bad: "Laisser la personne sans décision" }
+        ],
+        quiz: [
+            { question: "Qui décide la garde à vue ?", answer: "Un OPJ", distractors: ["Le gardien de la paix", "Le procureur", "L’avocat"], correct: 2 },
+            { question: "Durée initiale de droit commun ?", answer: "24 heures", distractors: ["12 heures", "48 heures", "72 heures"], correct: 0 },
+            { question: "Peut-on se taire ?", answer: "Oui", distractors: ["Non, il faut tout expliquer", "Seulement après 24 heures", "Seulement devant le procureur"], correct: 3 },
+            { question: "Qui est informé dès le début ?", answer: "Le procureur", distractors: ["Le maire", "La presse", "Le RAID"], correct: 0 },
+            { question: "Que note-t-on d’abord ?", answer: "L’heure de début", distractors: ["Le nom de l’avocat", "L’adresse du commissariat", "Le numéro du PV"], correct: 2 }
+        ]
+    },
+    {
+        id: 5,
+        ref: "FORM-2026-0005",
+        title: "Enquête judiciaire",
+        shortTitle: "Enquête",
+        summary: "Préserver une scène, recueillir indices et témoignages et présenter un dossier cohérent.",
+        steps: 7,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-5-enquete-judiciaire.pdf",
+        corrigePdf: "assets/formation/corrige-5-enquete-judiciaire.pdf",
+        objectives: [
+            "Préserver une scène",
+            "Recueillir indices et témoignages",
+            "Présenter un dossier cohérent"
+        ],
+        theory: [
+            "La scène est protégée avant tout examen.",
+            "Chaque indice est noté, emballé et identifié.",
+            "Séparer les témoins.",
+            "Distinguer les faits constatés des hypothèses.",
+            "Les perquisitions suivent le cadre légal."
+        ],
+        procedure: [
+            "Porter secours et sécuriser",
+            "Délimiter le périmètre",
+            "Tenir la liste des personnes entrées",
+            "Photographier puis collecter les indices",
+            "Entendre les témoins séparément",
+            "Recouper avec les caméras et fichiers disponibles",
+            "Rédiger la synthèse et la transmettre"
+        ],
+        radio: [
+            "« Périmètre en place à [lieu], demande enquêteurs. »",
+            "« Indice découvert, je le préserve. »"
+        ],
+        exercises: [
+            "Scène de braquage avec trois indices",
+            "Deux témoins contradictoires",
+            "Dossier final : chronologie, indices, auditions, conclusion"
+        ],
+        fatalErrors: [
+            "Manipuler un indice sans protection",
+            "Laisser des civils sur la scène",
+            "Utiliser des informations non vérifiées"
+        ],
+        equipment: [
+            ["Gants", "Éviter de contaminer les indices"],
+            ["Sachets et étiquettes", "Numéro, date, lieu, agent"],
+            ["Rubalise", "Délimiter le périmètre"],
+            ["Appareil photo", "Photographier avant de toucher"]
+        ],
+        roles: [
+            ["Directeur d’enquête", "Organise et conclut"],
+            ["Gardien de scène", "Tient la liste des entrées"],
+            ["Collecteur", "Photographie et emballe"],
+            ["Auditeur", "Entend les témoins"]
+        ],
+        cases: [
+            { situation: "Une douille est près de la sortie", good: "Numéroter, photographier, puis emballer", bad: "La mettre dans sa poche" },
+            { situation: "Un proche veut entrer", good: "Le tenir hors du périmètre avec tact", bad: "Le laisser traverser la scène" },
+            { situation: "Deux témoins donnent deux couleurs de voiture", good: "Noter les deux et vérifier les caméras", bad: "Choisir la version qui arrange" }
+        ],
+        quiz: [
+            { question: "Que fait-on avant tout ?", answer: "Secourir et sécuriser", distractors: ["Photographier la scène", "Interroger les témoins", "Emballer les indices"], correct: 1 },
+            { question: "Photo avant ou après collecte ?", answer: "Avant", distractors: ["Après", "Les deux au choix", "On ne photographie pas les indices"], correct: 3 },
+            { question: "Témoins ensemble ou séparés ?", answer: "Séparés", distractors: ["Ensemble", "Au choix", "Jamais entendus"], correct: 0 },
+            { question: "Qu’écrit-on sur un sachet ?", answer: "Numéro, date, lieu, agent", distractors: ["Seulement le numéro", "Le nom du suspect", "La peine encourue"], correct: 2 },
+            { question: "Une hypothèse est-elle une preuve ?", answer: "Non", distractors: ["Oui, si elle est crédible", "Oui, si elle est écrite dans le PV", "Oui, après 24 heures"], correct: 1 }
+        ]
+    },
+    {
+        id: 6,
+        ref: "FORM-2026-0006",
+        title: "Interpellation",
+        shortTitle: "Interpellation",
+        summary: "Interpeller avec un motif clair, employer une force proportionnée et assurer la sécurité de la personne.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-6-interpellation.pdf",
+        corrigePdf: "assets/formation/corrige-6-interpellation.pdf",
+        objectives: [
+            "Interpeller avec un motif clair",
+            "Employer une force proportionnée",
+            "Assurer la sécurité de la personne"
+        ],
+        theory: [
+            "On privilégie la parole.",
+            "La force n’est utilisée que si nécessaire et cesse avec la résistance.",
+            "Le menottage n’est pas automatique : danger pour soi ou autrui, ou risque de fuite.",
+            "La palpation de sécurité est faite, autant que possible, par un agent du même sexe.",
+            "Une personne maîtrisée est sous la responsabilité des policiers."
+        ],
+        procedure: [
+            "Identifier la personne et annoncer le renfort",
+            "Se présenter et donner des ordres simples",
+            "Menotter si justifié",
+            "Palper et retirer les objets dangereux",
+            "Annoncer le motif",
+            "Vérifier l’état de santé, puis transporter"
+        ],
+        radio: [
+            "« Interpellation en cours à [lieu], demande un équipage. »",
+            "« Un interpellé, calme, retour au poste. »"
+        ],
+        exercises: [
+            "Personne coopérative",
+            "Personne qui conteste et s’énerve",
+            "Fuite à pied avec annonces régulières"
+        ],
+        fatalErrors: [
+            "Continuer la force sur une personne maîtrisée",
+            "Interpeller sans motif",
+            "Laisser un blessé sans secours"
+        ],
+        equipment: [
+            ["Menottes", "Seulement si justifié"],
+            ["Gants", "Palpation"],
+            ["Caméra piéton", "Trace des faits"],
+            ["Radio", "Demande de renfort"]
+        ],
+        roles: [
+            ["Interpellateur", "Parle et procède"],
+            ["Appui", "Surveille l’environnement"],
+            ["Chauffeur", "Prépare le transport"],
+            ["Chef", "Contrôle la proportionnalité"]
+        ],
+        cases: [
+            { situation: "La personne crie mais ne bouge pas", good: "Parler calmement, laisser une chance d’obéir", bad: "Recourir aussitôt à la force" },
+            { situation: "Elle se plaint de mal respirer", good: "La placer assise ou sur le côté, appeler les secours, surveiller", bad: "Maintenir une pression sur elle" },
+            { situation: "Des passants filment", good: "Garder son calme et maintenir une distance", bad: "Confisquer les téléphones" }
+        ],
+        quiz: [
+            { question: "Premier moyen ?", answer: "La parole", distractors: ["La force", "Le menottage", "Le taser"], correct: 0 },
+            { question: "Menottage automatique ?", answer: "Non", distractors: ["Oui, toujours", "Oui, pour toute interpellation", "Seulement la nuit"], correct: 2 },
+            { question: "Quand cesse la force ?", answer: "Dès que la résistance cesse", distractors: ["À la fin de la garde à vue", "Quand le collègue arrive", "Après le menottage"], correct: 3 },
+            { question: "Qui palpe ?", answer: "Autant que possible un agent du même sexe", distractors: ["Toujours le chef de patrouille", "Un agent du RAID uniquement", "Jamais personne"], correct: 1 },
+            { question: "Malaise : que faire ?", answer: "Appeler les secours et surveiller", distractors: ["Continuer la palpation", "La laisser seule", "Attendre la fin de la garde à vue"], correct: 0 }
+        ]
+    }
+];
+const QUIZ_TOTAL_QUESTIONS = FORMATION_FICHES.reduce((total, fiche) => total + fiche.quiz.length, 0);
+
+const homeTabs = $<HTMLElement>("homeTabs");
+const formationSection = $<HTMLElement>("formationSection");
+const revisionSection = $<HTMLElement>("revisionSection");
+type HomeView = "pv" | "formation" | "revision";
+let activeHomeView: HomeView = "pv";
+let activeFicheId: number | null = null;
+let revisionFicheFilter: number | "all" = "all";
+const revisionAnswers: Record<string, number> = {};
+
+function quizKey(ficheId: number, questionIndex: number): string {
+    return ficheId + ":" + questionIndex;
+}
+function getQuizOptions(q: FormationQuizQuestion): string[] {
+    const options = [...q.distractors];
+    options.splice(Math.max(0, Math.min(options.length, q.correct)), 0, q.answer);
+    return options;
+}
+function setActiveHomeTab(view: HomeView): void {
+    homeTabs.querySelectorAll<HTMLButtonElement>(".home-tab").forEach(btn => {
+        const active = btn.dataset.homeTab === view;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", String(active));
+    });
+}
+function setHomeView(view: HomeView): void {
+    activeHomeView = view;
+    document.body.dataset.view = view;
+    setActiveHomeTab(view);
+    const isPv = view === "pv";
+    catalogContainer.hidden = !isPv;
+    filterBar.hidden = !isPv;
+    formationSection.hidden = view !== "formation";
+    revisionSection.hidden = view !== "revision";
+    if (!isPv && dossierPanel.classList.contains("open"))
+        setDossierOpen(false);
+    else if (isPv)
+        syncDossierMode();
+    if (view === "formation")
+        renderFormation();
+    else if (view === "revision")
+        renderRevision();
+}
+/* --- Formation --- */
+function buildDocLink(href: string, label: string, className = "training-link"): HTMLAnchorElement {
+    const link = el("a", className, label);
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    return link;
+}
+function buildCorrigeLink(fiche: FormationFiche, label = "Corrigé PDF"): HTMLElement {
+    if (canAccessPNCorriges())
+        return buildDocLink(fiche.corrigePdf, label, "training-link is-formateur");
+    const locked = el("button", "training-link is-locked", label);
+    locked.type = "button";
+    locked.title = "Réservé au rôle Formateur";
+    locked.addEventListener("click", () => showToast("Corrigé réservé au rôle Formateur. Modifie les rôles dans « Gestion des codes → Grades & rôles ».", true));
+    return locked;
+}
+function buildTrainingButton(label: string, primary: boolean, onClick: () => void): HTMLButtonElement {
+    const button = el("button", "training-btn" + (primary ? " is-primary" : ""), label);
+    button.type = "button";
+    button.addEventListener("click", onClick);
+    return button;
+}
+function buildFicheList(items: readonly string[], ordered = false): HTMLElement {
+    const list = el(ordered ? "ol" : "ul", "fiche-list");
+    items.forEach(text => list.appendChild(el("li", null, text)));
+    return list;
+}
+function buildFicheTable(headers: readonly string[], rows: readonly (readonly string[])[]): HTMLElement {
+    const table = el("table", "fiche-table");
+    const thead = el("thead");
+    const headRow = el("tr");
+    headers.forEach(header => headRow.appendChild(el("th", null, header)));
+    thead.appendChild(headRow);
+    const tbody = el("tbody");
+    rows.forEach(cells => {
+        const row = el("tr");
+        cells.forEach(cell => row.appendChild(el("td", null, cell)));
+        tbody.appendChild(row);
+    });
+    table.append(thead, tbody);
+    return table;
+}
+function buildFicheBlock(roman: string, title: string, content: HTMLElement, extraClass = ""): HTMLElement {
+    const block = el("section", "fiche-block" + (extraClass ? " " + extraClass : ""));
+    const head = el("h3", "fiche-block-title");
+    head.append(el("span", "fiche-roman", roman), document.createTextNode(title));
+    block.append(head, content);
+    return block;
+}
+function buildFicheCard(fiche: FormationFiche, index: number): HTMLElement {
+    const card = el("article", "fiche-card");
+    const top = el("div", "fiche-card-top");
+    top.append(el("span", "fiche-num", "Fiche N°" + fiche.id), el("span", "fiche-ref", fiche.ref));
+    const title = el("h3", "fiche-card-title", fiche.title);
+    const summary = el("p", "fiche-card-summary", fiche.summary);
+    const meta = el("div", "fiche-card-meta");
+    meta.append(
+        el("span", "training-stat", fiche.steps + " étapes"),
+        el("span", "training-stat", "Note min. " + fiche.minNote),
+        el("span", "training-stat", fiche.quiz.length + " questions")
+    );
+    const actions = el("div", "fiche-card-actions");
+    const openButton = buildTrainingButton("Lire la fiche", true, () => {
+        activeFicheId = fiche.id;
+        renderFormation();
+        window.scrollTo({ top: 0, behavior: "auto" });
+    });
+    actions.append(openButton, buildDocLink(fiche.pdf, "PDF"), buildCorrigeLink(fiche));
+    card.style.setProperty("--fiche-delay", (index * 45) + "ms");
+    card.append(top, title, summary, meta, actions);
+    return card;
+}
+function buildFicheReader(fiche: FormationFiche): HTMLElement {
+    const wrap = el("article", "fiche-reader");
+    const position = FORMATION_FICHES.findIndex(item => item.id === fiche.id);
+    const previous = FORMATION_FICHES[position - 1];
+    const next = FORMATION_FICHES[position + 1];
+    const top = el("div", "fiche-reader-top");
+    top.appendChild(buildTrainingButton("← Toutes les fiches", false, () => {
+        activeFicheId = null;
+        renderFormation();
+    }));
+    const nav = el("div", "fiche-reader-nav");
+    if (previous) nav.appendChild(buildTrainingButton("‹ N°" + previous.id + " · " + previous.shortTitle, false, () => {
+        activeFicheId = previous.id;
+        renderFormation();
+        window.scrollTo({ top: 0, behavior: "auto" });
+    }));
+    if (next) nav.appendChild(buildTrainingButton("N°" + next.id + " · " + next.shortTitle + " ›", false, () => {
+        activeFicheId = next.id;
+        renderFormation();
+        window.scrollTo({ top: 0, behavior: "auto" });
+    }));
+    top.appendChild(nav);
+
+    const hero = el("header", "fiche-reader-hero");
+    hero.appendChild(el("span", "training-kicker", "FICHE DE FORMATION N°" + fiche.id + " · " + fiche.ref));
+    hero.appendChild(el("h2", "training-title", fiche.title));
+    hero.appendChild(el("p", "training-lead", fiche.summary));
+    const meta = el("div", "fiche-card-meta");
+    meta.append(
+        el("span", "training-stat", fiche.steps + " étapes"),
+        el("span", "training-stat", "Note minimale " + fiche.minNote),
+        el("span", "training-stat", "Service : Police nationale · Imperivm")
+    );
+    hero.appendChild(meta);
+    const actions = el("div", "fiche-reader-actions");
+    actions.append(
+        buildDocLink(fiche.pdf, "Ouvrir la fiche PDF", "training-btn is-primary"),
+        buildCorrigeLink(fiche, "Corrigé PDF (Formateur)"),
+        buildTrainingButton("Réviser cette fiche", false, () => {
+            revisionFicheFilter = fiche.id;
+            setHomeView("revision");
+            window.scrollTo({ top: 0, behavior: "auto" });
+        })
+    );
+    hero.appendChild(actions);
+
+    const body = el("div", "fiche-reader-body");
+    body.append(
+        buildFicheBlock("I", "Objectifs", buildFicheList(fiche.objectives)),
+        buildFicheBlock("II", "Partie théorique", buildFicheList(fiche.theory)),
+        buildFicheBlock("III", "Déroulé de l’intervention", buildFicheList(fiche.procedure, true)),
+        buildFicheBlock("IV", "Annonces radio types", buildFicheList(fiche.radio), "is-radio"),
+        buildFicheBlock("V", "Exercices pratiques", buildFicheList(fiche.exercises, true)),
+        buildFicheBlock("VI", "Erreurs éliminatoires", buildFicheList(fiche.fatalErrors), "is-danger"),
+        buildFicheBlock("VII", "Matériel", buildFicheTable(["Équipement", "Usage"], fiche.equipment)),
+        buildFicheBlock("VIII", "Rôles", buildFicheTable(["Rôle", "Mission"], fiche.roles))
+    );
+    const cases = el("div", "fiche-cases");
+    fiche.cases.forEach(item => {
+        const card = el("div", "fiche-case");
+        card.appendChild(el("p", "fiche-case-situation", item.situation));
+        const good = el("p", "fiche-case-line is-good");
+        good.append(el("strong", null, "Bonne réaction : "), document.createTextNode(item.good));
+        const bad = el("p", "fiche-case-line is-bad");
+        bad.append(el("strong", null, "Faute : "), document.createTextNode(item.bad));
+        card.append(good, bad);
+        cases.appendChild(card);
+    });
+    body.appendChild(buildFicheBlock("IX", "Cas pratiques", cases));
+    wrap.append(top, hero, body);
+    return wrap;
+}
+function renderFormation(): void {
+    formationSection.replaceChildren();
+    const fiche = activeFicheId === null ? null : FORMATION_FICHES.find(item => item.id === activeFicheId) || null;
+    if (fiche) {
+        formationSection.appendChild(buildFicheReader(fiche));
+        return;
+    }
+    const hero = el("header", "training-hero");
+    hero.append(
+        el("span", "training-kicker", "POLICE NATIONALE · IMPERIVM — FORMATION"),
+        el("h2", "training-title", "Fiches de formation"),
+        el("p", "training-lead", "6 fiches pédagogiques (note minimale 10/20) : théorie, déroulé de l’intervention, annonces radio, exercices, erreurs éliminatoires, matériel, rôles et cas pratiques. Les corrigés sont réservés au rôle Formateur.")
+    );
+    const stats = el("div", "training-stats");
+    stats.append(
+        el("span", "training-stat", FORMATION_FICHES.length + " fiches"),
+        el("span", "training-stat", QUIZ_TOTAL_QUESTIONS + " questions en révision"),
+        el("span", "training-stat", "PDF d’origine joints")
+    );
+    hero.appendChild(stats);
+    const grid = el("div", "fiche-grid");
+    FORMATION_FICHES.forEach((item, index) => grid.appendChild(buildFicheCard(item, index)));
+    formationSection.append(hero, grid);
+}
+/* --- Révision --- */
+interface QuizEntry {
+    fiche: FormationFiche;
+    index: number;
+    question: FormationQuizQuestion;
+}
+function getQuizEntries(filter: number | "all"): QuizEntry[] {
+    const entries: QuizEntry[] = [];
+    FORMATION_FICHES.forEach(fiche => {
+        if (filter !== "all" && fiche.id !== filter)
+            return;
+        fiche.quiz.forEach((question, index) => entries.push({ fiche, index, question }));
+    });
+    return entries;
+}
+function buildQuizCard(entry: QuizEntry): HTMLElement {
+    const { fiche, index, question } = entry;
+    const key = quizKey(fiche.id, index);
+    const selected = revisionAnswers[key];
+    const answered = selected !== undefined;
+    const card = el("article", "quiz-card" + (answered ? (selected === question.correct ? " is-correct" : " is-wrong") : ""));
+    const head = el("div", "quiz-head");
+    head.append(
+        el("span", "quiz-fiche", "Fiche " + fiche.id + " · " + fiche.shortTitle),
+        el("span", "quiz-index", "Question " + (index + 1) + " / " + fiche.quiz.length)
+    );
+    const title = el("h3", "quiz-question", question.question);
+    const options = el("div", "quiz-options");
+    const letters = ["A", "B", "C", "D"];
+    getQuizOptions(question).forEach((text, optionIndex) => {
+        const button = el("button", "quiz-option");
+        button.type = "button";
+        button.append(el("span", "quiz-letter", letters[optionIndex] || String(optionIndex + 1)), el("span", "quiz-option-text", text));
+        if (answered) {
+            button.disabled = true;
+            if (optionIndex === question.correct) button.classList.add("is-correct");
+            else if (optionIndex === selected) button.classList.add("is-wrong");
+            else button.classList.add("is-dim");
+            button.setAttribute("aria-pressed", String(optionIndex === selected));
+        }
+        button.addEventListener("click", () => {
+            if (revisionAnswers[key] !== undefined)
+                return;
+            revisionAnswers[key] = optionIndex;
+            renderRevision();
+        });
+        options.appendChild(button);
+    });
+    card.append(head, title, options);
+    if (answered) {
+        const ok = selected === question.correct;
+        const feedback = el("p", "quiz-feedback " + (ok ? "is-correct" : "is-wrong"));
+        const optionsList = getQuizOptions(question);
+        const picked = optionsList[selected] || "";
+        feedback.append(
+            el("strong", null, ok ? "Bonne réponse !" : "Réponse incorrecte" + (picked ? " (" + picked + ")" : "") + "."),
+            document.createTextNode(" Corrigé : " + question.answer)
+        );
+        card.appendChild(feedback);
+    }
+    return card;
+}
+function buildCorrigesPanel(entries: readonly QuizEntry[]): HTMLElement {
+    const unlocked = canAccessPNCorriges();
+    const panel = el("section", "corriges-panel " + (unlocked ? "is-unlocked" : "is-locked"));
+    if (!unlocked) {
+        const head = el("div", "corriges-head");
+        head.appendChild(el("h3", "corriges-title", "Corrigés formateur — accès réservé"));
+        head.appendChild(el("span", "corriges-badge is-locked", "Rôle Formateur requis"));
+        const text = el("p", "corriges-text", "Les corrigés officiels (PDF et tableaux complets) sont réservés aux titulaires du rôle Formateur ou à l’administrateur. Demande à ton responsable, ou attribue le rôle Formateur dans « Gestion des codes → Grades & rôles ».");
+        panel.append(head, text);
+        return panel;
+    }
+    const head = el("div", "corriges-head");
+    head.appendChild(el("h3", "corriges-title", "Corrigés formateur"));
+    head.appendChild(el("span", "corriges-badge", "Accès Formateur"));
+    panel.appendChild(head);
+    panel.appendChild(el("p", "corriges-text", "Tableaux questions / réponses officiels et PDF corrigés, réservés au rôle Formateur."));
+    const list = el("div", "corriges-list");
+    const ficheIds: number[] = [];
+    entries.forEach(entry => { if (!ficheIds.includes(entry.fiche.id)) ficheIds.push(entry.fiche.id); });
+    ficheIds.forEach(ficheId => {
+        const fiche = FORMATION_FICHES.find(item => item.id === ficheId);
+        if (!fiche) return;
+        const details = el("details", "corrige-details");
+        const summary = el("summary", null, "Fiche N°" + fiche.id + " — " + fiche.title + " · " + fiche.quiz.length + " réponses");
+        const table = buildFicheTable(["Question", "Réponse"], fiche.quiz.map(item => [item.question, item.answer] as const));
+        const link = buildDocLink(fiche.corrigePdf, "Télécharger le corrigé PDF", "training-link is-formateur");
+        details.append(summary, table, link);
+        list.appendChild(details);
+    });
+    panel.appendChild(list);
+    return panel;
+}
+function renderRevision(): void {
+    revisionSection.replaceChildren();
+    const filter = revisionFicheFilter;
+    const entries = getQuizEntries(filter);
+    let answered = 0;
+    let correct = 0;
+    entries.forEach(entry => {
+        const selected = revisionAnswers[quizKey(entry.fiche.id, entry.index)];
+        if (selected === undefined) return;
+        answered++;
+        if (selected === entry.question.correct) correct++;
+    });
+
+    const hero = el("header", "training-hero");
+    hero.append(
+        el("span", "training-kicker", "RÉVISION · QUESTIONNAIRES DES FICHES"),
+        el("h2", "training-title", "Révision"),
+        el("p", "training-lead", "30 questions à choix multiples issues des corrigés officiels (6 fiches × 5 questions). Choisis une réponse pour voir immédiatement la correction ; le score se met à jour à chaque question.")
+    );
+    revisionSection.appendChild(hero);
+
+    const toolbar = el("div", "revision-toolbar");
+    const filters = el("div", "revision-filters");
+    const allChip = el("button", "revision-chip" + (filter === "all" ? " is-active" : ""), "Toutes les fiches (" + QUIZ_TOTAL_QUESTIONS + ")");
+    allChip.type = "button";
+    allChip.setAttribute("aria-pressed", String(filter === "all"));
+    allChip.addEventListener("click", () => { revisionFicheFilter = "all"; renderRevision(); });
+    filters.appendChild(allChip);
+    FORMATION_FICHES.forEach(fiche => {
+        const chip = el("button", "revision-chip" + (filter === fiche.id ? " is-active" : ""), "Fiche " + fiche.id + " · " + fiche.shortTitle + " (" + fiche.quiz.length + ")");
+        chip.type = "button";
+        chip.setAttribute("aria-pressed", String(filter === fiche.id));
+        chip.addEventListener("click", () => { revisionFicheFilter = fiche.id; renderRevision(); });
+        filters.appendChild(chip);
+    });
+    toolbar.appendChild(filters);
+
+    const scoreBox = el("div", "revision-score");
+    scoreBox.append(
+        el("small", null, "Score"),
+        el("strong", "revision-score-value", correct + " / " + answered),
+        el("span", "revision-score-sub", answered + " / " + entries.length + " " + plural(entries.length, "question", "questions") + (answered > 1 ? " répondues" : ""))
+    );
+    toolbar.appendChild(scoreBox);
+    toolbar.appendChild(buildTrainingButton("Recommencer", false, () => {
+        entries.forEach(entry => { delete revisionAnswers[quizKey(entry.fiche.id, entry.index)]; });
+        renderRevision();
+        showToast("Révision réinitialisée.", false);
+    }));
+    revisionSection.appendChild(toolbar);
+
+    if (entries.length && answered === entries.length) {
+        const ratio = correct / entries.length;
+        const message = ratio >= 0.8 ? "Excellent niveau !" : ratio >= 0.5 ? "Bon travail, continue la révision." : "À revoir : relis les fiches concernées.";
+        const result = el("div", "quiz-result " + (ratio >= 0.8 ? "is-gold" : ratio >= 0.5 ? "is-ok" : "is-low"));
+        result.appendChild(el("strong", null, "Révision terminée — " + correct + " / " + entries.length));
+        result.appendChild(el("span", null, message));
+        revisionSection.appendChild(result);
+    }
+
+    const list = el("div", "quiz-list");
+    entries.forEach(entry => list.appendChild(buildQuizCard(entry)));
+    revisionSection.appendChild(list);
+    revisionSection.appendChild(buildCorrigesPanel(entries));
+}
+function initializeHomeViews(): void {
+    homeTabs.addEventListener("click", event => {
+        const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(".home-tab") : null;
+        if (!button) return;
+        const tab = button.dataset.homeTab;
+        if (tab !== "pv" && tab !== "formation" && tab !== "revision") return;
+        if (activeHomeView === tab) {
+            if (tab === "formation" && activeFicheId !== null) {
+                activeFicheId = null;
+                renderFormation();
+                window.scrollTo({ top: 0, behavior: "auto" });
+            }
+            return;
+        }
+        if (tab === "formation") activeFicheId = null;
+        setHomeView(tab);
+        window.scrollTo({ top: 0, behavior: "auto" });
+    });
+    setHomeView("pv");
+}
+
+/* =========================================================================
    INITIALISATION
    ========================================================================= */
 initializePvWorkflow();
 initializePNAuth();
+initializeHomeViews();
 countAllEl.textContent = String(DATA.length);
 countContraEl.textContent = String(CONTRAVENTIONS.length);
 countDelitEl.textContent = String(DELITS.length);

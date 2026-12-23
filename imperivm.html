@@ -45,8 +45,8 @@
 <p aria-live="polite" class="pn-auth-error" id="pnAuthError" role="alert"></p>
 </form>
 <div class="pn-auth-divider"><span>GRADES RECONNUS</span></div>
-<div class="pn-auth-rank-groups">
-<section class="pn-auth-rank-group">
+<div class="pn-auth-rank-groups" id="pnAuthRankGroups">
+<section class="pn-auth-rank-group" data-corps-group="maitrise">
 <h2><i class="pn-rank-indicator blue"></i>Maîtrise et application</h2>
 <p>Gardien de la paix stagiaire · Gardien de la paix · Sous-brigadier de police · Brigadier · Brigadier-chef · Brigadier-major</p>
 </section>
@@ -71,6 +71,7 @@
 <span class="pn-welcome-kicker">POLICE NATIONALE · IMPERIVM</span>
 <h2 class="pn-welcome-title" id="pnWelcomeTitle">Bienvenue</h2>
 <p class="pn-welcome-sub" id="pnWelcomeSub">Bureau pénal</p>
+<div class="pn-welcome-roles" id="pnWelcomeRoles" hidden=""></div>
 <span class="pn-welcome-hint">Cliquez pour accéder au bureau</span>
 </section>
 </div>
@@ -82,7 +83,7 @@
 <div>
 <span class="pn-auth-kicker">IMPERIVM · HABILITATIONS</span>
 <h2 id="pnCodeManagerTitle">Gestion des codes d’accès</h2>
-<p id="pnCodeManagerDescription">Génération réservée aux cinq grades les plus élevés et à l’administration. Le nom et prénom saisis personnalisent l’accueil du titulaire.</p>
+<p id="pnCodeManagerDescription">Génération et modification des grades réservées aux grades dotés de « Gestion des codes » et à l’administration. Le nom et prénom saisis personnalisent l’accueil du titulaire.</p>
 </div>
 <button aria-label="Fermer" class="pn-code-manager-close" id="pnCloseCodeManagerBtn" type="button">×</button>
 </header>
@@ -109,6 +110,25 @@
 <button id="pnCopyGeneratedCodeBtn" type="button">Copier</button>
 </div>
 </div>
+<section aria-labelledby="pnGradeEditorTitle" class="pn-grade-editor">
+<div class="pn-code-list-heading">
+<h3 id="pnGradeEditorTitle">Grades &amp; rôles</h3>
+<span id="pnGradeCount">0</span>
+</div>
+<p class="pn-code-manager-hint">Modifie les intitulés des grades, leur corps et leurs rôles : <strong>Formateur</strong> (corrigés), <strong>OPJ</strong>, <strong>RAID</strong>, <strong>BRAVM</strong>. « Gestion des codes » autorise la création de codes et la modification des grades.</p>
+<div class="pn-grade-list" id="pnGradeList"></div>
+<div class="pn-grade-add">
+<div class="pn-grade-add-fields">
+<label class="pn-grade-field"><span>Nouveau grade</span><input autocomplete="off" id="pnNewGradeName" maxlength="60" placeholder="Ex : Cadet de la police" spellcheck="false" type="text"/></label>
+<label class="pn-grade-field"><span>Corps / service</span><input autocomplete="off" id="pnNewGradeCorps" list="pnCorpsSuggestions" maxlength="80" placeholder="Ex : Unité spécialisée" spellcheck="false" type="text"/></label>
+<datalist id="pnCorpsSuggestions"></datalist>
+</div>
+<button class="pn-auth-submit" id="pnAddGradeBtn" type="button"><span>Ajouter le grade</span></button>
+</div>
+<div class="pn-grade-editor-actions">
+<button class="pn-grade-reset" id="pnResetGradesBtn" type="button">Rétablir les grades par défaut</button>
+</div>
+</section>
 <div class="pn-code-list-heading">
 <h3>Codes créés sur cet appareil</h3>
 <span id="pnGeneratedCodeCount">0</span>
@@ -147,7 +167,7 @@
 <div class="brand-sub">Cochez les infractions pour cumuler amendes, prison, GAV et générer un procès-verbal aéré</div>
 <div class="pn-session-line" hidden="" id="pnSessionLine">
 <span aria-hidden="true" class="pn-session-led"></span>
-<span class="pn-session-copy"><strong id="pnSessionName">Agent connecté</strong><small><span id="pnSessionRank">Police nationale</span><span aria-hidden="true" id="pnSessionSep" hidden=""> · </span><span id="pnSessionCorps">Police nationale</span></small></span>
+<span class="pn-session-copy"><strong id="pnSessionName">Agent connecté</strong><small><span id="pnSessionRank">Police nationale</span><span aria-hidden="true" id="pnSessionSep" hidden=""> · </span><span id="pnSessionCorps">Police nationale</span></small><span class="pn-role-chips" id="pnSessionRoles" hidden=""></span></span>
 <button class="pn-code-manager-open" hidden="" id="pnOpenCodeManagerBtn" type="button">Gestion des codes</button>
 <button class="pn-logout-btn" id="pnLogoutBtn" title="Fermer la session" type="button">Déconnexion</button>
 </div>
@@ -167,6 +187,13 @@
 </div>
 
 </div>
+<div class="nav-row">
+<nav aria-label="Catégorie Accueil" class="home-tabs" id="homeTabs" role="tablist">
+<span aria-hidden="true" class="home-tabs-label"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10v9.5h13V10M9.5 19.5v-5h5v5"></path></svg>Accueil</span>
+<button aria-selected="true" class="home-tab is-active" data-home-tab="pv" role="tab" type="button">PV + GAV</button>
+<button aria-selected="false" class="home-tab" data-home-tab="formation" role="tab" type="button">Formation</button>
+<button aria-selected="false" class="home-tab" data-home-tab="revision" role="tab" type="button">Révision</button>
+</nav>
 <div aria-label="Filtres par catégorie" class="filter-bar" id="filterBar" role="tablist">
 <button aria-selected="true" class="tab-btn active" data-filter="all" role="tab" type="button">Tout <span class="tab-count" id="countAll">0</span></button>
 <button aria-selected="false" class="tab-btn" data-filter="contravention" role="tab" type="button">I. Contraventions <span class="tab-count" id="countContra">0</span></button>
@@ -174,9 +201,12 @@
 <button aria-selected="false" class="tab-btn" data-filter="crime" role="tab" type="button">III. Crimes <span class="tab-count" id="countCrime">0</span></button>
 <button aria-selected="false" class="tab-btn" data-filter="selected" role="tab" type="button">Sélectionnés <span class="tab-count" id="countSelected">0</span></button>
 </div>
+</div>
 </header>
 <main class="main-container">
 <section aria-label="Catalogue des infractions" class="catalog-section" id="catalogContainer"></section>
+<section aria-label="Formation — fiches pédagogiques" class="training-section" id="formationSection" hidden=""></section>
+<section aria-label="Révision — questionnaire et corrigés" class="training-section" id="revisionSection" hidden=""></section>
 <aside aria-label="Dossier et procès-verbal" class="dossier-panel" id="dossierPanel">
 <button aria-label="Fermer le panneau dossier" class="dossier-grab" id="dossierGrab" type="button"><span aria-hidden="true"></span></button>
 <div class="dossier-header">
