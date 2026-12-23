@@ -7725,9 +7725,29 @@ function setHomeView(view: HomeView): void {
         renderDutyView();
 }
 /* --- Formation --- */
+const FORMATION_ASSET_VERSION = "3";
+const FORMATION_SESSION_BUST = Date.now().toString(36);
+function loadPreviewImageWithRetry(img: HTMLImageElement, baseSrc: string, attempt = 0): void {
+    const sep = baseSrc.includes("?") ? "&" : "?";
+    const url = baseSrc + sep + "v=" + FORMATION_ASSET_VERSION + "&t=" + FORMATION_SESSION_BUST + (attempt ? "&r=" + attempt : "");
+    img.onerror = () => {
+        if (attempt >= 3) {
+            img.onerror = null;
+            return;
+        }
+        window.setTimeout(() => loadPreviewImageWithRetry(img, baseSrc, attempt + 1), 700 * (attempt + 1));
+    };
+    img.onload = () => { img.onerror = null; };
+    img.src = url;
+}
+function versionFormationAsset(href: string): string {
+    if (!href.startsWith("assets/formation/") || href.includes("?"))
+        return href;
+    return href + "?v=" + FORMATION_ASSET_VERSION;
+}
 function buildDocLink(href: string, label: string, className = "training-link"): HTMLAnchorElement {
     const link = el("a", className, label);
-    link.href = href;
+    link.href = versionFormationAsset(href);
     link.target = "_blank";
     link.rel = "noopener";
     return link;
@@ -7845,7 +7865,7 @@ function renderPdfLightbox(): void {
     if (!page || !pdfLightboxImg || !pdfLightboxCounter)
         return;
     const title = pdfLightboxTitle?.textContent || "Aperçu PDF";
-    pdfLightboxImg.src = page.src;
+    loadPreviewImageWithRetry(pdfLightboxImg, page.src);
     pdfLightboxImg.alt = title + " — " + page.label;
     const multiple = pdfLightboxPages.length > 1;
     pdfLightboxCounter.textContent = page.label + (multiple ? " · " + (pdfLightboxIndex + 1) + " / " + pdfLightboxPages.length : "");
@@ -7884,7 +7904,7 @@ function buildPdfThumbButton(alt: string, title: string, pages: readonly PdfPrev
     button.setAttribute("aria-label", "Agrandir l’aperçu : " + title + (page ? " — " + page.label : ""));
     if (page) {
         const img = el("img", "pdf-thumb-img");
-        img.src = page.src;
+        loadPreviewImageWithRetry(img, page.src);
         img.alt = alt;
         img.loading = lazy ? "lazy" : "eager";
         img.decoding = "async";
