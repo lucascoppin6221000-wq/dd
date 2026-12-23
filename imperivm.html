@@ -194,6 +194,7 @@
 <button aria-selected="true" class="home-tab is-active" data-home-tab="pv" role="tab" type="button">PV + GAV</button>
 <button aria-selected="false" class="home-tab" data-home-tab="formation" role="tab" type="button">Formation</button>
 <button aria-selected="false" class="home-tab" data-home-tab="revision" role="tab" type="button">Révision</button>
+<button aria-selected="false" class="home-tab" data-home-tab="duty" role="tab" type="button">Quart</button>
 </nav>
 </div>
 <div aria-label="Filtres par catégorie" class="filter-bar" id="filterBar" role="tablist">
@@ -202,6 +203,7 @@
 <button aria-selected="false" class="tab-btn" data-filter="delit" role="tab" type="button">II. Délits <span class="tab-count" id="countDelit">0</span></button>
 <button aria-selected="false" class="tab-btn" data-filter="crime" role="tab" type="button">III. Crimes <span class="tab-count" id="countCrime">0</span></button>
 <button aria-selected="false" class="tab-btn" data-filter="selected" role="tab" type="button">Sélectionnés <span class="tab-count" id="countSelected">0</span></button>
+<button aria-selected="false" class="tab-btn" data-filter="favorite" role="tab" type="button">★ Favoris <span class="tab-count" id="countFavorite">0</span></button>
 </div>
 </div>
 </header>
@@ -209,6 +211,7 @@
 <section aria-label="Catalogue des infractions" class="catalog-section" id="catalogContainer"></section>
 <section aria-label="Formation — fiches pédagogiques" class="training-section" id="formationSection" hidden=""></section>
 <section aria-label="Révision — questionnaire et corrigés" class="training-section" id="revisionSection" hidden=""></section>
+<section aria-label="Quart — poste de service, équipe et commandement" class="training-section duty-section" id="dutySection" hidden=""></section>
 <aside aria-label="Dossier et procès-verbal" class="dossier-panel" id="dossierPanel">
 <button aria-label="Fermer le panneau dossier" class="dossier-grab" id="dossierGrab" type="button"><span aria-hidden="true"></span></button>
 <div class="dossier-header">
@@ -362,6 +365,13 @@
 <span class="field-label">Fin GAV max (auto)</span>
 <div class="chrono-auto" id="finGavAuto" aria-live="polite">—</div>
 </div>
+<div class="chrono-row chrono-row-auto gav-live-row" hidden="" id="gavLiveRow">
+<span class="field-label">Temps de GAV restant</span>
+<div class="gav-live" aria-live="polite">
+<strong class="gav-live-remaining" id="gavLiveRemaining">—</strong>
+<span class="gav-live-track" aria-hidden="true"><i id="gavLiveFill"></i></span>
+</div>
+</div>
 <div class="chrono-row">
 <label class="field-label" for="medicalExamAt">Examen médical</label>
 <div class="chrono-control">
@@ -439,6 +449,7 @@
 <span class="pv-section-meta" id="factsBadge">0 car.</span>
 </summary>
 <div class="pv-section-body">
+<div class="facts-templates" hidden="" id="factsTemplates"></div>
 <textarea class="facts-textarea" id="factsDescription" placeholder="Rédigez le rapport des faits : déroulement, contexte de l'interpellation, constatations et éléments saisis…"></textarea>
 <div class="facts-meta"><span>Éléments factuels et observations</span><span id="factsCharCount">0 caractère</span></div>
 </div>

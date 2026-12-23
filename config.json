@@ -1,0 +1,29 @@
+{
+  "layers": {
+    "pricing": {
+      "label": "02  /  Web studio",
+      "title": "Pricing",
+      "items": [
+        {
+          "title": "Web design",
+          "description": "Page layouts and visual design"
+        },
+        {
+          "title": "Web development",
+          "description": "Responsive pages and navigation"
+        },
+        {
+          "title": "3D & animation",
+          "description": "Interactive models and motion"
+        }
+      ],
+      "note": {
+        "text": "Pricing is available on Discord and at {link}.",
+        "link": {
+          "text": "stormnet.fun/pricing",
+          "url": "https://stormnet.fun/pricing"
+        }
+      }
+    }
+  }
+}
