@@ -29,7 +29,7 @@ Calculateur de peines et générateur de procès-verbal (239 infractions : 101 c
 11. **Statistiques d'équipe** : totaux PV, amendes, GAV, effectif, agents en service, événements d'audit, effectif par grade et tableau d'activité par agent (PV, amendes, GAV, service, visites, révision).
 12. **Journal d'audit** : trace horodatée des connexions, déconnexions, reconnexions, PV archivés, codes créés/révoqués, grades ajoutés/supprimés/modifiés, consignes, modèles d'équipe, prises/fins de service, sauvegardes et synchronisations, avec filtre texte.
 13. **Modèles d'équipe** : ajout et suppression de modèles de faits partagés à tous les agents.
-14. **Sauvegarde / restauration JSON** : export et restauration complète de la configuration d'équipe (grades, codes, PV archivés, consignes, modèles, services, audit) après confirmation.
+14. **Sauvegarde / restauration JSON** : export et restauration complète de la configuration d'équipe (grades, codes, PV archivés, consignes, modèles, services, audit) après confirmation. Un bouton **Effacer toutes les données** (double confirmation) vide le stockage local de l'application et la table Supabase `pn_store`.
 15. **Synchronisation Supabase** : statut cloud visible dans le Quart (connecté / synchronisation / hors ligne), dernière synchro, dernière erreur éventuelle et bouton staff « Synchroniser maintenant ».
 16. **Tableau général de l’équipe** : un seul tableau filtrable qui montre tout l’effectif — code, grade, rôles, statut en service, PV, amendes, GAV, prison, temps de service, visites, révision (essais et meilleur score), favoris, notes et dernière activité horodatée, avec ligne de totaux et colonne Agent figée.
 

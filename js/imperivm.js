@@ -8076,6 +8076,37 @@ function importStaffBackup(rawText) {
     showToast("Sauvegarde restaurée et synchronisée.", false);
     return true;
 }
+/* Effacement total : stockage local de l'application + table Supabase pn_store. */
+async function clearAllData() {
+    if (!canUsePNFeature("sauvegarde") && !canManagePNCodes()) {
+        showToast("Effacement réservé aux grades habilités.", true);
+        return;
+    }
+    if (!window.confirm("Effacer TOUTES les données ? Cela supprime les grades, codes, PV, consignes, modèles, services, audit, notes, favoris et réglages, en local ET dans Supabase pour toute l’équipe."))
+        return;
+    if (!window.confirm("Dernière confirmation : cette action est irréversible. Effacer définitivement toutes les données ?"))
+        return;
+    let cloudCleared = false;
+    try {
+        const response = await cloudRequest(PN_CLOUD_URL + "/rest/v1/" + PN_CLOUD_TABLE + "?key=not.is.null", {
+            method: "DELETE",
+            headers: { ...cloudHeaders(), Prefer: "return=minimal" }
+        });
+        cloudCleared = response.ok;
+    }
+    catch (error) {
+        cloudCleared = false;
+    }
+    try {
+        Object.keys(localStorage)
+            .filter(key => key.startsWith("imperivm") || key === "storm-hue")
+            .forEach(key => localStorage.removeItem(key));
+        sessionStorage.clear();
+    }
+    catch (error) { /* stockage bloqué : le rechargement suffit */ }
+    showToast(cloudCleared ? "Toutes les données ont été effacées." : "Données locales effacées (cloud injoignable, conservé).", !cloudCleared);
+    window.setTimeout(() => window.location.reload(), 900);
+}
 /* =========================================================================
    QUART — RENDU JOUEUR & STAFF, BADGES, ANNUAIRE, MINUTEURS
    ========================================================================= */
@@ -9023,8 +9054,9 @@ function renderDutyView() {
             });
             actions.appendChild(dutyButton("Restaurer une sauvegarde", false, () => fileInput.click(), "is-small"));
             actions.appendChild(fileInput);
+            actions.appendChild(dutyButton("Effacer toutes les données", false, () => { void clearAllData(); }, "is-small is-danger"));
             body.appendChild(actions);
-            body.appendChild(el("small", "duty-meta", "La restauration remplace les données d’équipe après confirmation, puis les renvoie vers Supabase."));
+            body.appendChild(el("small", "duty-meta", "La restauration remplace les données d’équipe après confirmation, puis les renvoie vers Supabase. L’effacement total vide le stockage local et la table Supabase après double confirmation."));
         }
         /* 15. Synchronisation Supabase */
         if (canUsePNFeature("sync")) {
