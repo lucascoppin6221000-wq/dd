@@ -1923,6 +1923,7 @@ function applyImportedJson(rawText: string): boolean {
     else if (importedEntries.length)
         summary.push("archives déjà présentes");
     showToast("Import JSON réussi : " + summary.join(" et ") + ".", false);
+    addAuditEvent("json_importe", "Import JSON : " + summary.join(" et "));
     return true;
 }
 function readFileText(file: File): Promise<string> {
@@ -4135,6 +4136,7 @@ function exportPvText(text: string, format: PvExportFormat, archive: boolean, bu
         downloadBlob(blob, filename);
         const archived = archive ? archivePNReport(text) : false;
         const label = format === "pdf" ? "PDF" : format === "docx" ? "Word (.docx)" : "TXT";
+        addAuditEvent("pv_exporte", "Procès-verbal exporté en " + label);
         showToast("Procès-verbal exporté en " + label + (archived ? " et archivé." : "."), false);
     } catch (error) {
         showToast("Export " + format.toUpperCase() + " impossible sur ce navigateur.", true);
@@ -4476,6 +4478,7 @@ resetDossierBtn.addEventListener("click", () => {
         syncCatalogSelection();
     updatePanel();
     saveState();
+    addAuditEvent("dossier_reinitialise", "Nouveau dossier initialisé");
     showToast("Nouveau dossier initialisé.", false);
 });
 /* Recherche différée (70 ms) : on évite de reconstruire 239 lignes à chaque frappe. */
@@ -4556,6 +4559,7 @@ document.addEventListener("visibilitychange", () => {
         flushSaveState();
 });
 function showPvCopied(): void {
+    addAuditEvent("pv_copie", "Procès-verbal copié dans le presse-papiers");
     copyPvBtn.classList.add("copied");
     copyPvLabel.textContent = "Copié ✓";
     setTimeout(() => {
@@ -5544,11 +5548,14 @@ function initializePvWorkflow(): void {
 
     /* Historique, comparaison et échanges JSON. */
     archiveDossierBtn.addEventListener("click", () => {
-        if (archiveCurrentPv())
+        if (archiveCurrentPv()) {
+            addAuditEvent("historique_archive", "Dossier archivé dans l’historique local");
             showToast("Dossier archivé dans l'historique.", false);
+        }
     });
     exportJsonBtn.addEventListener("click", () => {
         downloadBlob(new Blob([buildDossierJsonPayload()], { type: "application/json" }), buildJsonExportFilename());
+        addAuditEvent("json_exporte", "Dossier et historique exportés en JSON");
         showToast("Export JSON téléchargé.", false);
     });
     importJsonBtn.addEventListener("click", () => importJsonInput.click());
@@ -5827,6 +5834,7 @@ function initializePNAuth(): void {
       profile = getPNProfileFromCode(pnAccessCode.value);
     }
     if (!profile) {
+      addAuditEvent("connexion_echouee", "Code refusé : " + (pnAccessCode.value.trim().slice(0, 2) || "??") + "•••");
       setPNAuthError("Code non reconnu. Vérifie le code transmis par ton responsable.");
       pnAccessCode.focus();
       return;
@@ -5915,6 +5923,9 @@ interface FormationFiche {
     minNote: string;
     pdf: string;
     corrigePdf: string;
+    previewPages?: number;
+    theoryTitle?: string;
+    procedureTitle?: string;
     objectives: readonly string[];
     theory: readonly string[];
     procedure: readonly string[];
@@ -6343,6 +6354,1325 @@ const FORMATION_FICHES: readonly FormationFiche[] = [
             { question: "Qui palpe ?", answer: "Autant que possible un agent du même sexe", distractors: ["Toujours le chef de patrouille", "Un agent du RAID uniquement", "Jamais personne"], correct: 1 },
             { question: "Malaise : que faire ?", answer: "Appeler les secours et surveiller", distractors: ["Continuer la palpation", "La laisser seule", "Attendre la fin de la garde à vue"], correct: 0 }
         ]
+    },
+    {
+        id: 7,
+        ref: "FORM-2026-0007",
+        title: "Brigadier-chef et major",
+        shortTitle: "Brigadier-chef",
+        summary: "Encadrer une équipe de gardiens de la paix, faire le lien avec les officiers et contrôler le travail et la tenue.",
+        steps: 6,
+        minNote: "12 / 20",
+        pdf: "assets/formation/fiche-7-brigadier-chef.pdf",
+        corrigePdf: "assets/formation/corrige-7-brigadier-chef.pdf",
+        previewPages: 2,
+        theoryTitle: "Grades et fonctions",
+        procedureTitle: "Déroulé d’une prise de fonction",
+        objectives: [
+            "Encadrer une équipe de gardiens de la paix",
+            "Faire le lien entre le terrain et les officiers",
+            "Contrôler le travail et la tenue"
+        ],
+        theory: [
+            "Brigadier-chef : Chef d’équipe ou adjoint au chef de brigade ; dirige les interventions, forme les jeunes, vérifie les écrits.",
+            "Major : Plus haut grade de son corps ; chef de brigade ou d’unité, adjoint d’un officier, organise le service."
+        ],
+        procedure: [
+            "Faire l’appel et vérifier les tenues",
+            "Contrôler armes, radios et véhicules",
+            "Donner les consignes et répartir les patrouilles",
+            "Suivre les interventions à la radio",
+            "Se rendre sur les interventions sensibles",
+            "Relire les comptes rendus et informer l’officier"
+        ],
+        radio: [
+            "« Chef de brigade à tous : prise de service, annoncez vos indicatifs. »",
+            "« Je me rends sur place, attendez mon arrivée. »"
+        ],
+        exercises: [
+            "Briefing de début de service en 5 minutes",
+            "Gérer deux appels simultanés avec deux équipages",
+            "Corriger un compte rendu incomplet"
+        ],
+        fatalErrors: [
+            "Envoyer un équipage sans informations",
+            "Couvrir une faute grave",
+            "Ne pas rendre compte à la hiérarchie"
+        ],
+        equipment: [
+            ["Radio", "Diriger les équipages"],
+            ["Registre de service", "Tracer effectifs et événements"],
+            ["Arme de service", "Dotation individuelle"]
+        ],
+        roles: [
+            ["Chef", "Décide et répartit"],
+            ["Équipiers", "Exécutent et rendent compte"],
+            ["Officier", "Informé des faits importants"]
+        ],
+        cases: [
+            { situation: "Un gardien arrive sans radio", good: "L’équiper avant le départ", bad: "Le laisser partir" },
+            { situation: "Un agent s’énerve contre un usager", good: "Le relayer et reprendre calmement", bad: "Laisser faire" },
+            { situation: "Deux urgences en même temps", good: "Prioriser le danger pour les personnes", bad: "Traiter dans l’ordre d’arrivée" }
+        ],
+        quiz: [
+            { question: "Quel est le grade le plus élevé de ce corps ?", answer: "Le major", distractors: ["Le brigadier-chef", "Le gardien de la paix", "Le lieutenant"], correct: 3 },
+            { question: "Qui relit les comptes rendus ?", answer: "Le chef (brigadier-chef ou major)", distractors: ["Le procureur", "Uniquement l’officier", "Le maire"], correct: 0 },
+            { question: "Que vérifier à la prise de service ?", answer: "Effectifs, tenues, armes, radios, véhicules", distractors: ["Seulement les tenues", "Uniquement les véhicules", "La météo et le trafic"], correct: 1 },
+            { question: "À qui rendre compte ?", answer: "À l’officier", distractors: ["Au préfet", "Au procureur", "Au maire"], correct: 2 },
+            { question: "Quelle priorité entre deux appels ?", answer: "Le danger pour les personnes", distractors: ["L’ordre d’arrivée", "Le plus ancien dans la journée", "Le moins éloigné géographiquement"], correct: 3 }
+        ]
+    },
+    {
+        id: 8,
+        ref: "FORM-2026-0008",
+        title: "Lieutenant de police",
+        shortTitle: "Lieutenant",
+        summary: "Commander une unité ou un groupe, préparer et diriger les opérations et appliquer les directives du commissaire.",
+        steps: 6,
+        minNote: "12 / 20",
+        pdf: "assets/formation/fiche-8-lieutenant.pdf",
+        corrigePdf: "assets/formation/corrige-8-lieutenant.pdf",
+        previewPages: 2,
+        theoryTitle: "Grades et fonctions",
+        procedureTitle: "Déroulé d’une prise de fonction",
+        objectives: [
+            "Commander une unité ou un groupe",
+            "Préparer et diriger les opérations",
+            "Appliquer les directives du commissaire"
+        ],
+        theory: [
+            "Élève lieutenant : En formation à l’école des officiers ; observe et apprend.",
+            "Lieutenant stagiaire : Exerce sur le terrain en étant suivi et évalué.",
+            "Lieutenant : Officier : commande un groupe ou une brigade, ou dirige des enquêtes s’il est habilité."
+        ],
+        procedure: [
+            "Prendre connaissance des événements en cours",
+            "Réunir les chefs de brigade",
+            "Fixer les priorités de la journée",
+            "Diriger les opérations importantes",
+            "Contrôler les procédures",
+            "Rendre compte au capitaine ou au commissaire"
+        ],
+        radio: [
+            "« Officier sur place, je prends la direction des opérations. »",
+            "« Demande un équipage en renfort, périmètre à tenir. »"
+        ],
+        exercises: [
+            "Préparer un contrôle coordonné à trois équipages",
+            "Rédiger un compte rendu au commissaire",
+            "Désigner les rôles lors d’un accident grave"
+        ],
+        fatalErrors: [
+            "Agir sans informer la hiérarchie",
+            "Exposer une équipe sans nécessité",
+            "Sortir du cadre légal"
+        ],
+        equipment: [
+            ["Radio", "Coordonner les unités"],
+            ["Plan du secteur", "Placer les équipages"],
+            ["Main courante", "Tracer les événements"]
+        ],
+        roles: [
+            ["Lieutenant", "Dirige"],
+            ["Major", "Seconde et encadre"],
+            ["Équipages", "Exécutent"]
+        ],
+        cases: [
+            { situation: "Manifestation imprévue", good: "Évaluer, demander des renforts, informer", bad: "Charger sans ordre" },
+            { situation: "Conflit entre deux agents", good: "Les entendre séparément", bad: "Ignorer" },
+            { situation: "Forcené retranché", good: "Boucler et demander le RAID", bad: "Entrer sans urgence" }
+        ],
+        quiz: [
+            { question: "Qui suit le lieutenant stagiaire ?", answer: "Sa hiérarchie, qui l’évalue", distractors: ["Uniquement le RAID", "Le procureur", "Aucun, il travaille seul"], correct: 0 },
+            { question: "Qui seconde le lieutenant ?", answer: "Le major ou le brigadier-chef", distractors: ["Le commissaire", "Le préfet", "Un civil habilité"], correct: 1 },
+            { question: "Que faire face à un forcené ?", answer: "Boucler et demander le RAID", distractors: ["Entrer sans urgence", "Quitter les lieux", "Attendre sans rien faire"], correct: 2 },
+            { question: "À qui rendre compte ?", answer: "Au capitaine ou au commissaire", distractors: ["Au procureur", "Au préfet", "À l’inspection"], correct: 3 },
+            { question: "Que fixer en début de journée ?", answer: "Les priorités", distractors: ["Les amendes", "Les congés", "Les promotions"], correct: 0 }
+        ]
+    },
+    {
+        id: 9,
+        ref: "FORM-2026-0009",
+        title: "Capitaine de police",
+        shortTitle: "Capitaine",
+        summary: "Diriger un service ou une unité importante, coordonner plusieurs groupes et évaluer les lieutenants et gradés.",
+        steps: 6,
+        minNote: "12 / 20",
+        pdf: "assets/formation/fiche-9-capitaine.pdf",
+        corrigePdf: "assets/formation/corrige-9-capitaine.pdf",
+        previewPages: 2,
+        theoryTitle: "Grades et fonctions",
+        procedureTitle: "Déroulé d’une prise de fonction",
+        objectives: [
+            "Diriger un service ou une unité importante",
+            "Coordonner plusieurs groupes",
+            "Évaluer les lieutenants et gradés"
+        ],
+        theory: [
+            "Capitaine : Officier confirmé : chef d’unité ou adjoint d’un chef de service, coordonne les lieutenants, planifie les opérations et suit les enquêtes."
+        ],
+        procedure: [
+            "Analyser l’activité des dernières 24 heures",
+            "Répartir les missions entre les groupes",
+            "Valider les plannings",
+            "Préparer les opérations",
+            "Contrôler les résultats",
+            "Rendre compte au commissaire"
+        ],
+        radio: [
+            "« Capitaine à toutes unités : dispositif en place, attendez l’ordre. »",
+            "« Point de situation demandé à chaque chef de groupe. »"
+        ],
+        exercises: [
+            "Monter un dispositif avec deux groupes",
+            "Établir un planning avec un absent",
+            "Faire un retour d’opération"
+        ],
+        fatalErrors: [
+            "Donner des ordres contradictoires",
+            "Négliger la sécurité des effectifs",
+            "Valider une procédure sans la lire"
+        ],
+        equipment: [
+            ["Radio", "Commander le dispositif"],
+            ["Ordre de service", "Formaliser la mission"],
+            ["Plan", "Positionner les groupes"]
+        ],
+        roles: [
+            ["Capitaine", "Coordonne"],
+            ["Lieutenants", "Dirigent leur groupe"],
+            ["Commissaire", "Valide et décide"]
+        ],
+        cases: [
+            { situation: "Effectif insuffisant", good: "Prioriser et demander un renfort", bad: "Maintenir tout sans prévenir" },
+            { situation: "Procédure incomplète", good: "La faire corriger", bad: "La signer" },
+            { situation: "Presse sur place", good: "Renvoyer vers l’autorité habilitée", bad: "Donner des détails" }
+        ],
+        quiz: [
+            { question: "Qui le capitaine coordonne-t-il ?", answer: "Les lieutenants et leurs groupes", distractors: ["Le procureur et le préfet", "Les gardiens de la paix seuls", "Les commissaires divisionnaires"], correct: 1 },
+            { question: "Que faire d’une procédure incomplète ?", answer: "La faire corriger", distractors: ["La signer", "La détruire", "La classer sans suite"], correct: 2 },
+            { question: "Qui parle à la presse ?", answer: "L’autorité habilitée", distractors: ["Tous les agents", "Le gardien stagiaire", "N’importe quel témoin"], correct: 3 },
+            { question: "Que valide-t-il ?", answer: "Les plannings", distractors: ["Les peines de prison", "Les jugements", "Les contrats d’assurance"], correct: 0 },
+            { question: "À qui rend-il compte ?", answer: "Au commissaire", distractors: ["Au maire", "Au procureur", "Au directeur général"], correct: 1 }
+        ]
+    },
+    {
+        id: 10,
+        ref: "FORM-2026-0010",
+        title: "Commandant de police",
+        shortTitle: "Commandant",
+        summary: "Diriger un service, seconder le commissaire et organiser les moyens humains et matériels.",
+        steps: 6,
+        minNote: "12 / 20",
+        pdf: "assets/formation/fiche-10-commandant.pdf",
+        corrigePdf: "assets/formation/corrige-10-commandant.pdf",
+        previewPages: 2,
+        theoryTitle: "Grades et fonctions",
+        procedureTitle: "Déroulé d’une prise de fonction",
+        objectives: [
+            "Diriger un service",
+            "Seconder le commissaire",
+            "Organiser les moyens humains et matériels"
+        ],
+        theory: [
+            "Commandant : Plus haut grade des officiers : chef de service ou adjoint du commissaire, pilote les officiers, gère effectifs et moyens, conduit les grandes opérations."
+        ],
+        procedure: [
+            "Faire le point avec les capitaines",
+            "Arbitrer les moyens disponibles",
+            "Valider le dispositif du jour",
+            "Suivre les affaires sensibles",
+            "Représenter le service en réunion",
+            "Rendre compte au commissaire"
+        ],
+        radio: [
+            "« PC, ici commandant : activation du dispositif. »",
+            "« Toutes unités, levée du dispositif, compte rendu à suivre. »"
+        ],
+        exercises: [
+            "Organiser un service d’ordre",
+            "Répartir les effectifs entre deux missions",
+            "Présenter un bilan au commissaire"
+        ],
+        fatalErrors: [
+            "Décider sans informations vérifiées",
+            "Abandonner le commandement en opération",
+            "Cacher un incident"
+        ],
+        equipment: [
+            ["Radio et PC", "Diriger à distance"],
+            ["Tableau des effectifs", "Gérer les moyens"],
+            ["Ordre d’opération", "Fixer le cadre"]
+        ],
+        roles: [
+            ["Commandant", "Pilote le service"],
+            ["Capitaines", "Coordonnent"],
+            ["Commissaire", "Fixe la stratégie"]
+        ],
+        cases: [
+            { situation: "Blessé parmi les effectifs", good: "Secours, relève, information immédiate", bad: "Poursuivre sans rien dire" },
+            { situation: "Deux opérations le même jour", good: "Prioriser et répartir", bad: "Tout engager sur une seule" },
+            { situation: "Faute d’un officier", good: "Établir les faits et rendre compte", bad: "Sanctionner à chaud" }
+        ],
+        quiz: [
+            { question: "Quelle est sa place chez les officiers ?", answer: "Le grade le plus élevé", distractors: ["Le grade le plus bas", "Un grade de direction générale", "Un grade de gardien"], correct: 2 },
+            { question: "Qui seconde-t-il ?", answer: "Le commissaire", distractors: ["Le lieutenant", "Le procureur", "Le maire"], correct: 3 },
+            { question: "D’où dirige-t-il une grande opération ?", answer: "Du poste de commandement", distractors: ["De son domicile", "Du commissariat uniquement", "Depuis son véhicule personnel seulement"], correct: 0 },
+            { question: "Que faire si un agent est blessé ?", answer: "Secours, relève, information", distractors: ["Poursuivre sans rien dire", "Attendre la fin du service", "Le renvoyer chez lui sans avis"], correct: 1 },
+            { question: "Face à une faute ?", answer: "Établir les faits et rendre compte", distractors: ["Sanctionner à chaud", "Ignorer la faute", "La couvrir"], correct: 2 }
+        ]
+    },
+    {
+        id: 11,
+        ref: "FORM-2026-0011",
+        title: "Commissaires de police",
+        shortTitle: "Commissaires",
+        summary: "Diriger un commissariat ou un grand service, définir la stratégie de sécurité et travailler avec le préfet, le procureur et le maire.",
+        steps: 6,
+        minNote: "12 / 20",
+        pdf: "assets/formation/fiche-11-commissaires.pdf",
+        corrigePdf: "assets/formation/corrige-11-commissaires.pdf",
+        previewPages: 2,
+        theoryTitle: "Grades et fonctions",
+        procedureTitle: "Déroulé d’une prise de fonction",
+        objectives: [
+            "Diriger un commissariat ou un grand service",
+            "Définir la stratégie de sécurité du secteur",
+            "Travailler avec le préfet, le procureur et le maire"
+        ],
+        theory: [
+            "Commissaire : Chef de service : commande officiers et gardiens, magistrature administrative et judiciaire selon son poste.",
+            "Commissaire principal : Ancien grade figurant sur d’anciennes planches ; il n’est plus attribué.",
+            "Commissaire divisionnaire : Dirige un service ou une circonscription importante, encadre des commissaires."
+        ],
+        procedure: [
+            "Recevoir le rapport de commandement",
+            "Fixer les objectifs",
+            "Décider des opérations majeures",
+            "Échanger avec le procureur et le préfet",
+            "Contrôler la déontologie et les procédures",
+            "Évaluer les résultats"
+        ],
+        radio: [
+            "« Autorité sur place, je prends la direction. »",
+            "« Ordre validé, exécution. »"
+        ],
+        exercises: [
+            "Réunion de commandement avec les officiers",
+            "Préparer la sécurisation d’un événement",
+            "Répondre à une plainte contre un agent"
+        ],
+        fatalErrors: [
+            "Donner un ordre illégal",
+            "Étouffer une faute",
+            "Négliger la sécurité du public"
+        ],
+        equipment: [
+            ["Poste de commandement", "Diriger"],
+            ["Tableau de bord", "Suivre l’activité"],
+            ["Ordre d’opération", "Engager les forces"]
+        ],
+        roles: [
+            ["Commissaire", "Décide"],
+            ["Commandant", "Met en œuvre"],
+            ["Procureur", "Dirige la police judiciaire"]
+        ],
+        cases: [
+            { situation: "Usage de l’arme par un agent", good: "Secours, préservation, procureur et inspection informés", bad: "Arranger la version" },
+            { situation: "Plainte contre un agent", good: "Faire enquêter impartialement", bad: "Classer sans examen" },
+            { situation: "Trouble grave", good: "Adapter le dispositif et informer le préfet", bad: "Agir seul sans informer" }
+        ],
+        quiz: [
+            { question: "Qui dirige la police judiciaire ?", answer: "Le procureur de la République", distractors: ["Le maire", "Le préfet", "Le commissaire général"], correct: 3 },
+            { question: "Le grade de commissaire principal est-il attribué ?", answer: "Non, c’est un ancien grade", distractors: ["Oui, à tous les commissaires", "Oui, en début de carrière", "Oui, uniquement la nuit"], correct: 0 },
+            { question: "Qui encadre des commissaires ?", answer: "Le divisionnaire", distractors: ["Le major", "Le brigadier", "Le gardien"], correct: 1 },
+            { question: "Qui informer d’un trouble grave ?", answer: "Le préfet", distractors: ["Le procureur uniquement", "La presse", "Personne"], correct: 2 },
+            { question: "Après un tir d’agent ?", answer: "Secours, préservation, procureur et inspection", distractors: ["Rien, l’agent rédige seul", "On efface les traces", "On attend 24 heures"], correct: 3 }
+        ]
+    },
+    {
+        id: 12,
+        ref: "FORM-2026-0012",
+        title: "Haute direction",
+        shortTitle: "Haute direction",
+        summary: "Piloter la police à grande échelle, fixer les orientations et les moyens et contrôler l’action des services.",
+        steps: 6,
+        minNote: "12 / 20",
+        pdf: "assets/formation/fiche-12-haute.pdf",
+        corrigePdf: "assets/formation/corrige-12-haute.pdf",
+        previewPages: 2,
+        theoryTitle: "Grades et fonctions",
+        procedureTitle: "Déroulé d’une prise de fonction",
+        objectives: [
+            "Piloter la police à grande échelle",
+            "Fixer les orientations et les moyens",
+            "Contrôler l’action des services"
+        ],
+        theory: [
+            "Commissaire général : Grade de direction de très grands services (absent des anciennes planches).",
+            "Contrôleur général : Dirige une structure départementale, zonale ou une sous-direction.",
+            "Inspecteur général : Haute direction et missions de contrôle, d’audit ou d’inspection.",
+            "Directeur des services actifs : Dirige une grande direction nationale ou de la préfecture de police."
+        ],
+        procedure: [
+            "Analyser la situation générale",
+            "Arrêter les orientations",
+            "Attribuer les moyens",
+            "Coordonner avec les autorités",
+            "Faire contrôler les services",
+            "Rendre compte au directeur général"
+        ],
+        radio: [
+            "« Cellule de crise activée, points de situation toutes les 30 minutes. »",
+            "« Décision validée par la direction. »"
+        ],
+        exercises: [
+            "Animer une cellule de crise",
+            "Répartir des renforts entre deux secteurs",
+            "Présenter les conclusions d’une inspection"
+        ],
+        fatalErrors: [
+            "Décider pour un intérêt personnel",
+            "Bloquer un contrôle légitime",
+            "Communiquer une information non vérifiée"
+        ],
+        equipment: [
+            ["Salle de crise", "Suivre les événements"],
+            ["Rapports", "Décider sur des faits"],
+            ["Liaisons sécurisées", "Transmettre les ordres"]
+        ],
+        roles: [
+            ["Directeur", "Arrête la stratégie"],
+            ["Commissaires", "Appliquent"],
+            ["Inspection", "Contrôle"]
+        ],
+        cases: [
+            { situation: "Crise sur plusieurs sites", good: "Cellule de crise et priorités", bad: "Disperser les ordres" },
+            { situation: "Alerte sur un chef de service", good: "Saisir l’inspection", bad: "Étouffer" },
+            { situation: "Manque d’effectifs", good: "Arbitrer et demander des renforts", bad: "Ignorer" }
+        ],
+        quiz: [
+            { question: "Qui mène les inspections ?", answer: "L’inspection, avec notamment les inspecteurs généraux", distractors: ["Le maire", "Les gardiens de la paix", "Les témoins"], correct: 0 },
+            { question: "À qui rendre compte ?", answer: "Au directeur général", distractors: ["Au maire", "Au procureur", "Au commissaire de quartier"], correct: 1 },
+            { question: "Que faire en crise multiple ?", answer: "Cellule de crise et priorités", distractors: ["Disperser les ordres", "Attendre sans agir", "Tout confier à un seul agent"], correct: 2 },
+            { question: "Quel grade manque sur les anciennes planches ?", answer: "Commissaire général", distractors: ["Major", "Lieutenant", "Brigadier-chef"], correct: 3 },
+            { question: "Face à une alerte sur un chef ?", answer: "Saisir l’inspection", distractors: ["Étouffer l’affaire", "Le promouvoir", "Ignorer l’alerte"], correct: 0 }
+        ]
+    },
+    {
+        id: 13,
+        ref: "FORM-2026-0013",
+        title: "Gardiens de la paix et brigadiers",
+        shortTitle: "Gardiens & brigadiers",
+        summary: "Connaître les grades de la base, tenir sa place sur le terrain et rendre compte clairement.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-13-grades-gardiens.pdf",
+        corrigePdf: "assets/formation/corrige-13-grades-gardiens.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Gardien stagiaire : Apprend sur le terrain, encadré par un titulaire.",
+            "Gardien de la paix : Police secours, patrouilles, contrôles, interpellations.",
+            "Sous-brigadier : Appellation d’un gardien expérimenté ; conseille les plus jeunes.",
+            "Brigadier (en extinction) : Chef d’équipage ou de petite unité."
+        ],
+        procedure: [
+            "Prendre les consignes",
+            "Vérifier le matériel",
+            "Partir en patrouille",
+            "Traiter les appels",
+            "Rendre compte",
+            "Rédiger les écrits"
+        ],
+        radio: [
+            "« Équipage en patrouille, disponible. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Désobéir à une consigne de sécurité",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Radio", "Vérifié avant le service"],
+            ["Gilet", "Vérifié avant le service"],
+            ["Menottes", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Doute sur une consigne", good: "Demander au chef", bad: "Improviser" }
+        ],
+        quiz: [
+            { question: "Qui encadre le stagiaire ?", answer: "Un titulaire", distractors: ["Le préfet", "Aucun agent", "Le procureur"], correct: 1 },
+            { question: "Que vérifier avant de partir ?", answer: "Le matériel", distractors: ["La météo", "Les congés", "Le bulletin de paie"], correct: 2 }
+        ]
+    },
+    {
+        id: 14,
+        ref: "FORM-2026-0014",
+        title: "Police secours",
+        shortTitle: "Police secours",
+        summary: "Répondre aux appels 17, protéger les personnes et intervenir au moins à deux.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-14-police-secours.pdf",
+        corrigePdf: "assets/formation/corrige-14-police-secours.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Répondre aux appels 17",
+            "Protéger les personnes avant tout",
+            "Toujours intervenir au moins à deux"
+        ],
+        procedure: [
+            "Prendre l’appel et noter l’adresse",
+            "Annoncer son départ",
+            "Sécuriser les lieux",
+            "Écouter les personnes",
+            "Décider de la suite",
+            "Rendre compte"
+        ],
+        radio: [
+            "« Équipage disponible, je prends l’appel. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Intervenir seul sans le signaler",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Radio", "Vérifié avant le service"],
+            ["Gilet", "Vérifié avant le service"],
+            ["Trousse de secours", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Dispute de voisins", good: "Séparer et écouter", bad: "Prendre parti" }
+        ],
+        quiz: [
+            { question: "Combien d’agents au minimum ?", answer: "Deux", distractors: ["Un", "Trois", "Quatre"], correct: 2 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Intervenir seul sans le signaler", distractors: ["Appeler du renfort", "Rendre compte", "Vérifier son matériel"], correct: 3 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 0 }
+        ]
+    },
+    {
+        id: 15,
+        ref: "FORM-2026-0015",
+        title: "Brigade anti-criminalité (BAC)",
+        shortTitle: "BAC",
+        summary: "Observer discrètement en flagrant délit, s’identifier à l’intervention et employer une force proportionnée.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-15-brigade-anti-criminalite-bac.pdf",
+        corrigePdf: "assets/formation/corrige-15-brigade-anti-criminalite-bac.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Flagrant délit et surveillance discrète",
+            "Port du brassard à l’intervention",
+            "Force nécessaire et proportionnée"
+        ],
+        procedure: [
+            "Préparer le véhicule",
+            "Patrouiller discrètement",
+            "Observer les faits",
+            "Demander du renfort",
+            "Interpeller en s’identifiant",
+            "Rédiger le compte rendu"
+        ],
+        radio: [
+            "« BAC en observation, renfort à proximité. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Agir sans s’identifier",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Brassard", "Vérifié avant le service"],
+            ["Radio", "Vérifié avant le service"],
+            ["Menottes", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Vol en cours", good: "Annoncer, demander renfort", bad: "Foncer seul" }
+        ],
+        quiz: [
+            { question: "Que porter pour s’identifier ?", answer: "Le brassard", distractors: ["Un masque", "Un casque de moto", "Aucun signe distinctif"], correct: 3 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Agir sans s’identifier", distractors: ["Prévenir le chef", "Demander du renfort", "Rédiger le compte rendu"], correct: 0 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 1 }
+        ]
+    },
+    {
+        id: 16,
+        ref: "FORM-2026-0016",
+        title: "Brigade motocycliste",
+        shortTitle: "Motocycliste",
+        summary: "Patrouiller à moto en sécurité, contrôler sur un lieu sûr et faire passer la sécurité avant la poursuite.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-16-brigade-motocycliste.pdf",
+        corrigePdf: "assets/formation/corrige-16-brigade-motocycliste.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "La sécurité passe avant la poursuite",
+            "Équipement complet obligatoire",
+            "Priorité aux usagers vulnérables"
+        ],
+        procedure: [
+            "Vérifier la moto",
+            "S’équiper",
+            "Annoncer sa patrouille",
+            "Choisir un lieu de contrôle sûr",
+            "Contrôler",
+            "Rendre compte"
+        ],
+        radio: [
+            "« Motard en position, contrôle en cours. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Prendre un risque pour un défaut mineur",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Casque", "Vérifié avant le service"],
+            ["Gants", "Vérifié avant le service"],
+            ["Radio intégrée", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Fuite d’un deux-roues", good: "Relever les éléments et signaler", bad: "Poursuivre dangereusement" }
+        ],
+        quiz: [
+            { question: "Priorité lors d’une fuite ?", answer: "La sécurité", distractors: ["La vitesse", "L’interpellation à tout prix", "La poursuite sans limite"], correct: 0 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Prendre un risque pour un défaut mineur", distractors: ["Contrôler un véhicule", "Signaler un danger", "Rendre compte"], correct: 1 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 2 }
+        ]
+    },
+    {
+        id: 17,
+        ref: "FORM-2026-0017",
+        title: "Maintien de l’ordre",
+        shortTitle: "Maintien de l’ordre",
+        summary: "Protéger le droit de manifester, agir en unité sur ordre et graduer l’usage de la force.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-17-maintien-de-lordre.pdf",
+        corrigePdf: "assets/formation/corrige-17-maintien-de-lordre.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Protéger le droit de manifester",
+            "Agir en unité et sur ordre",
+            "Usage de la force gradué"
+        ],
+        procedure: [
+            "Recevoir la mission",
+            "S’équiper",
+            "Se placer en ligne",
+            "Rester en lien avec le chef",
+            "Exécuter les ordres",
+            "Compter les effectifs"
+        ],
+        radio: [
+            "« Section en place, en attente d’ordres. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Quitter la ligne sans ordre",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Casque", "Vérifié avant le service"],
+            ["Bouclier", "Vérifié avant le service"],
+            ["Protections", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Insulte d’un manifestant", good: "Rester calme", bad: "Répondre ou frapper" }
+        ],
+        quiz: [
+            { question: "Qui ordonne l’action ?", answer: "L’autorité habilitée", distractors: ["Le premier manifestant", "La foule", "Chaque agent librement"], correct: 1 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Quitter la ligne sans ordre", distractors: ["Rester en lien avec le chef", "Protéger le droit de manifester", "Compter les effectifs"], correct: 2 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 3 }
+        ]
+    },
+    {
+        id: 18,
+        ref: "FORM-2026-0018",
+        title: "RAID — Sensibilisation",
+        shortTitle: "RAID",
+        summary: "Connaître le rôle du RAID face aux crises graves : boucler, renseigner et laisser la négociation agir.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-18-raid-sensibilisation.pdf",
+        corrigePdf: "assets/formation/corrige-18-raid-sensibilisation.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Unité d’élite pour les crises graves",
+            "Les premiers agents bouclent et renseignent",
+            "La négociation est privilégiée"
+        ],
+        procedure: [
+            "Évaluer le danger",
+            "Se mettre à l’abri",
+            "Boucler la zone",
+            "Évacuer les civils",
+            "Recueillir les informations",
+            "Transmettre au RAID"
+        ],
+        radio: [
+            "« Forcené retranché, périmètre en place, demande le RAID. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Entrer sans urgence vitale",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Radio", "Vérifié avant le service"],
+            ["Gilet", "Vérifié avant le service"],
+            ["Rubalise", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Individu armé enfermé", good: "Boucler et appeler", bad: "Enfoncer la porte" }
+        ],
+        quiz: [
+            { question: "Rôle des premiers agents ?", answer: "Boucler et renseigner", distractors: ["Entrer immédiatement", "Ouvrir la négociation seul", "Quitter la zone"], correct: 2 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Entrer sans urgence vitale", distractors: ["Boucler le périmètre", "Évacuer les civils", "Renseigner l’équipe"], correct: 3 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 0 }
+        ]
+    },
+    {
+        id: 19,
+        ref: "FORM-2026-0019",
+        title: "Brigade cynophile",
+        shortTitle: "Cynophile",
+        summary: "Employer le chien de façon encadrée sous la responsabilité de son maître.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-19-brigade-cynophile.pdf",
+        corrigePdf: "assets/formation/corrige-19-brigade-cynophile.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Le maître reste responsable du chien",
+            "Emploi strictement encadré",
+            "Le bien-être du chien est essentiel"
+        ],
+        procedure: [
+            "Vérifier l’état du chien",
+            "Se présenter au chef",
+            "Sécuriser la zone",
+            "Avertir avant tout emploi",
+            "Faire le travail demandé",
+            "Rendre compte"
+        ],
+        radio: [
+            "« Équipe cynophile sur place, écartez le public. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Lâcher le chien sans motif",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Laisse", "Vérifié avant le service"],
+            ["Muselière", "Vérifié avant le service"],
+            ["Eau", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Foule proche", good: "Garder en laisse courte", bad: "Lâcher le chien" }
+        ],
+        quiz: [
+            { question: "Qui répond du chien ?", answer: "Son maître", distractors: ["Le préfet", "Le procureur", "Le maire"], correct: 3 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Lâcher le chien sans motif", distractors: ["Tenir le chien en laisse", "Avertir avant l’emploi", "Vérifier l’état du chien"], correct: 0 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 1 }
+        ]
+    },
+    {
+        id: 20,
+        ref: "FORM-2026-0020",
+        title: "Police judiciaire et OPJ",
+        shortTitle: "Police judiciaire",
+        summary: "Travailler sous l’autorité du procureur, respecter la présomption d’innocence et consigner chaque acte.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-20-police-judiciaire-et-opj.pdf",
+        corrigePdf: "assets/formation/corrige-20-police-judiciaire-et-opj.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Travail sous l’autorité du procureur",
+            "Présomption d’innocence",
+            "Chaque acte est consigné"
+        ],
+        procedure: [
+            "Prendre la saisine",
+            "Informer le procureur",
+            "Réaliser les constatations",
+            "Auditionner",
+            "Exploiter les indices",
+            "Transmettre la procédure"
+        ],
+        radio: [
+            "« OPJ avisé, je me transporte sur les lieux. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Antidater un procès-verbal",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Procès-verbaux", "Vérifié avant le service"],
+            ["Scellés", "Vérifié avant le service"],
+            ["Ordinateur", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Témoignages opposés", good: "Vérifier par les faits", bad: "Choisir au hasard" }
+        ],
+        quiz: [
+            { question: "Qui dirige l’enquête ?", answer: "Le procureur", distractors: ["Le maire", "Le préfet", "Le témoin"], correct: 0 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Antidater un procès-verbal", distractors: ["Informer le procureur", "Auditionner un témoin", "Placer sous scellés"], correct: 1 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 2 }
+        ]
+    },
+    {
+        id: 21,
+        ref: "FORM-2026-0021",
+        title: "Police technique et scientifique",
+        shortTitle: "PTS",
+        summary: "Préserver la scène, photographier avant de prélever et assurer la traçabilité des indices.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-21-police-technique-et-scientifique.pdf",
+        corrigePdf: "assets/formation/corrige-21-police-technique-et-scientifique.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Ne rien toucher avant fixation",
+            "Éviter la contamination",
+            "Assurer la traçabilité"
+        ],
+        procedure: [
+            "Protéger la scène",
+            "Photographier",
+            "Numéroter les indices",
+            "Prélever avec des gants",
+            "Placer sous scellés",
+            "Rédiger le rapport"
+        ],
+        radio: [
+            "« PTS demandée, scène préservée. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Manipuler sans gants",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Gants", "Vérifié avant le service"],
+            ["Appareil photo", "Vérifié avant le service"],
+            ["Sachets", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Pluie sur une trace", good: "Protéger et prioriser", bad: "Attendre" }
+        ],
+        quiz: [
+            { question: "Que faire avant de prélever ?", answer: "Photographier", distractors: ["Tout déplacer", "Nettoyer la zone", "Attendre la pluie"], correct: 1 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Manipuler sans gants", distractors: ["Numéroter les indices", "Placer sous scellés", "Rédiger le rapport"], correct: 2 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 3 }
+        ]
+    },
+    {
+        id: 22,
+        ref: "FORM-2026-0022",
+        title: "Accueil et prise de plainte",
+        shortTitle: "Accueil & plainte",
+        summary: "Accueillir une victime avec respect, prendre sa plainte sans la refuser et l’orienter.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-22-accueil-et-prise-de-plainte.pdf",
+        corrigePdf: "assets/formation/corrige-22-accueil-et-prise-de-plainte.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "La plainte ne peut être refusée",
+            "Respect et confidentialité",
+            "Orienter la victime"
+        ],
+        procedure: [
+            "Accueillir",
+            "Mettre en confiance",
+            "Écouter les faits",
+            "Rédiger clairement",
+            "Faire relire et signer",
+            "Remettre le récépissé"
+        ],
+        radio: [
+            "« Victime à l’accueil, besoin d’un officier. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Refuser de prendre la plainte",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Ordinateur", "Vérifié avant le service"],
+            ["Formulaires", "Vérifié avant le service"],
+            ["Bureau isolé", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Victime en pleurs", good: "Laisser du temps", bad: "La presser" }
+        ],
+        quiz: [
+            { question: "Peut-on refuser une plainte ?", answer: "Non", distractors: ["Oui, si on est seul", "Oui, le soir", "Oui, si la victime pleure"], correct: 2 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Refuser de prendre la plainte", distractors: ["Écouter la victime", "Faire relire et signer", "Remettre le récépissé"], correct: 3 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 0 }
+        ]
+    },
+    {
+        id: 23,
+        ref: "FORM-2026-0023",
+        title: "Violences intrafamiliales",
+        shortTitle: "Violences familiales",
+        summary: "Protéger la victime, séparer les personnes, recueillir les faits et informer l’OPJ.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-23-violences-intrafamiliales.pdf",
+        corrigePdf: "assets/formation/corrige-23-violences-intrafamiliales.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "La sécurité de la victime d’abord",
+            "Entendre séparément",
+            "Ne pas minimiser"
+        ],
+        procedure: [
+            "Arriver à deux",
+            "Mettre à l’abri",
+            "Séparer les personnes",
+            "Demander les secours",
+            "Constater et recueillir",
+            "Informer l’OPJ"
+        ],
+        radio: [
+            "« Victime protégée, mis en cause séparé, avis OPJ. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Repartir sans vérifier la sécurité",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Radio", "Vérifié avant le service"],
+            ["Trousse", "Vérifié avant le service"],
+            ["Carnet", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "La victime dit que tout va bien", good: "Lui parler seule", bad: "Partir" }
+        ],
+        quiz: [
+            { question: "Comment les entendre ?", answer: "Séparément", distractors: ["Ensemble", "Seulement la victime", "Uniquement le mis en cause"], correct: 3 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Repartir sans vérifier la sécurité", distractors: ["Mettre la victime à l’abri", "Informer l’OPJ", "Demander les secours"], correct: 0 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 1 }
+        ]
+    },
+    {
+        id: 24,
+        ref: "FORM-2026-0024",
+        title: "Stupéfiants",
+        shortTitle: "Stupéfiants",
+        summary: "Agir dans le cadre légal, ne jamais goûter un produit et tracer chaque saisie sous scellés.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-24-stupefiants.pdf",
+        corrigePdf: "assets/formation/corrige-24-stupefiants.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Agir dans le cadre légal",
+            "Ne jamais goûter ni sentir un produit",
+            "Tracer chaque saisie"
+        ],
+        procedure: [
+            "Recueillir l’information",
+            "Préparer l’équipe",
+            "Contrôler",
+            "Sécuriser le produit avec des gants",
+            "Placer sous scellés",
+            "Rédiger"
+        ],
+        radio: [
+            "« Découverte de produit, demande OPJ. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Manipuler sans gants",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Gants", "Vérifié avant le service"],
+            ["Scellés", "Vérifié avant le service"],
+            ["Balance homologuée", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Sachet trouvé", good: "Isoler et sceller", bad: "Le garder en poche" }
+        ],
+        quiz: [
+            { question: "Peut-on goûter un produit ?", answer: "Jamais", distractors: ["Oui, pour identifier", "Oui, sur ordre du chef", "Seulement en petite quantité"], correct: 0 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Manipuler sans gants", distractors: ["Placer sous scellés", "Tracer la saisie", "Rédiger le rapport"], correct: 1 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 2 }
+        ]
+    },
+    {
+        id: 25,
+        ref: "FORM-2026-0025",
+        title: "Accident de la route",
+        shortTitle: "Accident routier",
+        summary: "Protéger la zone, alerter les secours, porter assistance et dépister alcool et stupéfiants.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-25-accident-de-la-route.pdf",
+        corrigePdf: "assets/formation/corrige-25-accident-de-la-route.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Protéger, alerter, secourir",
+            "Éviter le sur-accident",
+            "Dépister alcool et stupéfiants"
+        ],
+        procedure: [
+            "Baliser",
+            "Alerter les secours",
+            "Porter assistance",
+            "Dépister les conducteurs",
+            "Relever les traces",
+            "Rétablir la circulation"
+        ],
+        radio: [
+            "« Accident avec blessé, demande SAMU et pompiers. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Oublier de baliser",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Cônes", "Vérifié avant le service"],
+            ["Gilets", "Vérifié avant le service"],
+            ["Éthylotest", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Blessé conscient", good: "Rassurer sans le déplacer", bad: "Le sortir sans danger immédiat" }
+        ],
+        quiz: [
+            { question: "Première action ?", answer: "Protéger", distractors: ["Circuler tout de suite", "Rentrer au poste", "Déplacer les blessés"], correct: 1 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Oublier de baliser", distractors: ["Alerter les secours", "Porter assistance", "Relever les traces"], correct: 2 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 3 }
+        ]
+    },
+    {
+        id: 26,
+        ref: "FORM-2026-0026",
+        title: "Premiers secours",
+        shortTitle: "Premiers secours",
+        summary: "Sécuriser, vérifier conscience et respiration, alerter et appliquer les gestes appris.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-26-premiers-secours.pdf",
+        corrigePdf: "assets/formation/corrige-26-premiers-secours.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Appeler le 15, 18 ou 112",
+            "Ne pas se mettre en danger",
+            "Pratiquer selon sa formation certifiée"
+        ],
+        procedure: [
+            "Sécuriser",
+            "Vérifier la conscience",
+            "Vérifier la respiration",
+            "Alerter",
+            "Appliquer les gestes appris",
+            "Surveiller jusqu’aux secours"
+        ],
+        radio: [
+            "« Victime inconsciente, secours demandés. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Laisser la victime seule",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Trousse", "Vérifié avant le service"],
+            ["Défibrillateur", "Vérifié avant le service"],
+            ["Gants", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Inconscient qui respire", good: "Position latérale de sécurité", bad: "Donner à boire" }
+        ],
+        quiz: [
+            { question: "Numéro européen ?", answer: "112", distractors: ["911", "15 uniquement", "17 uniquement"], correct: 2 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Laisser la victime seule", distractors: ["Appeler le 112", "Vérifier la respiration", "Surveiller la victime"], correct: 3 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 0 }
+        ]
+    },
+    {
+        id: 27,
+        ref: "FORM-2026-0027",
+        title: "Communication radio",
+        shortTitle: "Communication radio",
+        summary: "Transmettre des messages courts et clairs, avec indicatif, lieu et situation, et libérer la fréquence.",
+        steps: 6,
+        minNote: "10 / 20",
+        pdf: "assets/formation/fiche-27-communication-radio.pdf",
+        corrigePdf: "assets/formation/corrige-27-communication-radio.pdf",
+        previewPages: 2,
+        objectives: [
+            "Connaître la mission et ses limites",
+            "Appliquer le déroulé en sécurité",
+            "Rendre compte clairement"
+        ],
+        theory: [
+            "Messages courts et clairs",
+            "Donner indicatif, lieu, situation",
+            "Priorité aux urgences"
+        ],
+        procedure: [
+            "Vérifier la radio",
+            "Écouter avant de parler",
+            "Donner son indicatif",
+            "Transmettre le message",
+            "Attendre l’accusé",
+            "Clore"
+        ],
+        radio: [
+            "« Ici [indicatif], à [lieu], demande renfort. »"
+        ],
+        exercises: [
+            "Mise en situation simple en binôme",
+            "Mise en situation avec imprévu",
+            "Compte rendu oral puis écrit"
+        ],
+        fatalErrors: [
+            "Monopoliser la fréquence",
+            "Sortir du cadre légal",
+            "Se mettre en danger inutilement"
+        ],
+        equipment: [
+            ["Radio", "Vérifié avant le service"],
+            ["Batterie de rechange", "Vérifié avant le service"],
+            ["Oreillette", "Vérifié avant le service"]
+        ],
+        roles: [
+            ["Chef", "Décide et coordonne"],
+            ["Équipier", "Exécute et protège"],
+            ["Formateur", "Observe et évalue"]
+        ],
+        cases: [
+            { situation: "Urgence pendant un message", good: "Libérer la fréquence", bad: "Continuer" }
+        ],
+        quiz: [
+            { question: "Que dire d’abord ?", answer: "Son indicatif", distractors: ["Son avis personnel", "Le nom du maire", "Le numéro du PV"], correct: 3 },
+            { question: "Quelle est l’erreur éliminatoire principale ?", answer: "Monopoliser la fréquence", distractors: ["Écouter avant de parler", "Attendre l’accusé", "Faire des messages courts"], correct: 0 },
+            { question: "À qui rendre compte ?", answer: "Au chef ou à la hiérarchie", distractors: ["À la presse", "Au maire", "À personne"], correct: 1 }
+        ]
     }
 ];
 const QUIZ_TOTAL_QUESTIONS = FORMATION_FICHES.reduce((total, fiche) => total + fiche.quiz.length, 0);
@@ -6442,7 +7772,7 @@ function getPdfPreviewPages(pdfPath: string, count: number, labelPrefix = "Page"
     return pages;
 }
 function getFichePreviewPages(fiche: FormationFiche): PdfPreviewPage[] {
-    return getPdfPreviewPages(fiche.pdf, 3);
+    return getPdfPreviewPages(fiche.pdf, fiche.previewPages || 3);
 }
 function getCorrigePreviewPages(fiche: FormationFiche): PdfPreviewPage[] {
     const file = (fiche.corrigePdf.split("/").pop() || "").replace(/\.pdf$/i, "");
@@ -6686,8 +8016,8 @@ function buildFicheReader(fiche: FormationFiche): HTMLElement {
     const body = el("div", "fiche-reader-body");
     body.append(
         buildFicheBlock("I", "Objectifs", buildFicheList(fiche.objectives)),
-        buildFicheBlock("II", "Partie théorique", buildFicheList(fiche.theory)),
-        buildFicheBlock("III", "Déroulé de l’intervention", buildFicheList(fiche.procedure, true)),
+        buildFicheBlock("II", fiche.theoryTitle || "Partie théorique", buildFicheList(fiche.theory)),
+        buildFicheBlock("III", fiche.procedureTitle || "Déroulé de l’intervention", buildFicheList(fiche.procedure, true)),
         buildFicheBlock("IV", "Annonces radio types", buildFicheList(fiche.radio), "is-radio"),
         buildFicheBlock("V", "Exercices pratiques", buildFicheList(fiche.exercises, true)),
         buildFicheBlock("VI", "Erreurs éliminatoires", buildFicheList(fiche.fatalErrors), "is-danger"),
@@ -6721,7 +8051,7 @@ function renderFormation(): void {
     hero.append(
         el("span", "training-kicker", "POLICE NATIONALE · IMPERIVM — FORMATION"),
         el("h2", "training-title", "Fiches de formation"),
-        el("p", "training-lead", "6 fiches pédagogiques (note minimale 10/20) : théorie, déroulé de l’intervention, annonces radio, exercices, erreurs éliminatoires, matériel, rôles et cas pratiques. Les corrigés sont réservés au rôle Formateur.")
+        el("p", "training-lead", FORMATION_FICHES.length + " fiches pédagogiques (note minimale 10/20 ou 12/20) : théorie, déroulé de l’intervention, annonces radio, exercices, erreurs éliminatoires, matériel, rôles et cas pratiques. Les corrigés sont réservés au rôle Formateur.")
     );
     const stats = el("div", "training-stats");
     stats.append(
@@ -6860,7 +8190,7 @@ function renderRevision(): void {
     hero.append(
         el("span", "training-kicker", "RÉVISION · QUESTIONNAIRES DES FICHES"),
         el("h2", "training-title", "Révision"),
-        el("p", "training-lead", "30 questions à choix multiples issues des corrigés officiels (6 fiches × 5 questions). Choisis une réponse pour voir immédiatement la correction ; le score se met à jour à chaque question.")
+        el("p", "training-lead", QUIZ_TOTAL_QUESTIONS + " questions à choix multiples issues des corrigés officiels (" + FORMATION_FICHES.length + " fiches). Choisis une réponse pour voir immédiatement la correction ; le score se met à jour à chaque question.")
     );
     revisionSection.appendChild(hero);
 
@@ -6933,6 +8263,7 @@ function initializeHomeViews(): void {
         }
         if (tab === "formation") activeFicheId = null;
         setHomeView(tab);
+        addAuditEvent("navigation", "Vue « " + (button.textContent || tab).trim() + " » ouverte");
         window.scrollTo({ top: 0, behavior: "auto" });
     });
     setHomeView("pv");
@@ -6955,7 +8286,7 @@ const PN_DUTY_LIMIT = 400;
 const PN_CONSIGNE_LIMIT = 60;
 const PN_TEMPLATE_LIMIT = 80;
 const PN_NOTE_LIMIT = 80;
-const PN_AUDIT_LIMIT = 250;
+const PN_AUDIT_LIMIT = 1000;
 
 interface DutySession {
     id: string;
@@ -7413,6 +8744,7 @@ function toggleFavoriteInfraction(id: string): void {
     if (current.size) PN_FAVORITES[profile.code] = [...current];
     else delete PN_FAVORITES[profile.code];
     storeLocalJson(PN_FAVORITES_KEY, PN_FAVORITES);
+    addAuditEvent(wasFavorite ? "favori_retire" : "favori_ajoute", item.num + " – " + item.title);
     updateFavoriteCount();
     catalogContainer.querySelectorAll<HTMLButtonElement>(".fav-btn").forEach(button => {
         if (button.dataset.favoriteId !== id) return;
@@ -7463,6 +8795,7 @@ function recordRevisionCompletion(filter: number | "all", total: number, answere
     previous.lastAt = new Date().toISOString();
     PN_QUIZ_STATS[profile.code] = previous;
     storeLocalJson(PN_QUIZ_STATS_KEY, PN_QUIZ_STATS);
+    addAuditEvent("revision_terminee", "Révision terminée : " + correct + "/" + total + (filter === "all" ? "" : " (fiche " + filter + ")"));
 }
 
 /* --- Journal d'audit --- */
@@ -7486,16 +8819,40 @@ const AUDIT_LABELS: Record<string, string> = {
     fin_service: "Fin de service",
     sauvegarde_importee: "Import sauvegarde",
     config_exportee: "Export sauvegarde",
-    sync_manuelle: "Synchro manuelle"
+    sync_manuelle: "Synchro manuelle",
+    clic: "Action interface",
+    navigation: "Navigation",
+    recherche: "Recherche",
+    dossier_modifie: "Dossier modifié",
+    dossier_reinitialise: "Dossier réinitialisé",
+    infraction_cochee: "Infraction cochée",
+    infraction_decochee: "Infraction décochée",
+    case_cochee: "Case modifiée",
+    champ_modifie: "Champ modifié",
+    signature: "Signature",
+    pv_copie: "PV copié",
+    pv_exporte: "PV exporté",
+    favori_ajoute: "Favori ajouté",
+    favori_retire: "Favori retiré",
+    revision_terminee: "Révision terminée",
+    historique_archive: "Historique archivé",
+    json_exporte: "JSON exporté",
+    json_importe: "JSON importé",
+    connexion_echouee: "Connexion refusée",
+    note_ajoutee: "Note ajoutée",
+    note_modifiee: "Note modifiée",
+    note_supprimee: "Note supprimée",
+    modele_perso_ajoute: "Modèle perso ajouté",
+    modele_perso_supprime: "Modèle perso supprimé"
 };
 function auditTone(action: string): string {
-    if (/supprime|deconnexion|reset/.test(action)) return "danger";
-    if (/pv_archive|prise_service|connexion|reconnexion/.test(action)) return "success";
-    if (/code|grade/.test(action)) return "blue";
-    if (/consigne|modele|sauvegarde|config|sync/.test(action)) return "gold";
+    if (/echou|refus|supprime|deconnexion|reset/.test(action)) return "danger";
+    if (/pv_archive|prise_service|connexion|reconnexion|exporte|copie/.test(action)) return "success";
+    if (/code|grade|infraction|favori/.test(action)) return "blue";
+    if (/consigne|modele|sauvegarde|config|sync|note|json|historique/.test(action)) return "gold";
     return "neutral";
 }
-function addAuditEvent(action: string, detail: string): void {
+function addAuditEvent(action: string, detail: string, inPlace = false): void {
     if (cloudApplyingRemote) return;
     const profile = currentPNProfile;
     const event: AuditEvent = {
@@ -7512,7 +8869,12 @@ function addAuditEvent(action: string, detail: string): void {
         PN_AUDIT = PN_AUDIT.slice(-PN_AUDIT_LIMIT);
     storeLocalJson(PN_AUDIT_KEY, PN_AUDIT);
     scheduleCloudPush("audit_log");
-    refreshDutyIfActive();
+    if (inPlace) refreshAuditInPlace();
+    else refreshDutyIfActive();
+}
+function refreshAuditInPlace(): void {
+    if (activeHomeView !== "duty") return;
+    document.querySelectorAll<HTMLElement>("#dutySection .duty-audit").forEach(list => renderAuditInto(list));
 }
 
 /* --- Prise de service --- */
@@ -7670,6 +9032,7 @@ function addFactTemplate(scope: "team" | "personal", titleRaw: string, contentRa
     }
     renderFactsTemplates();
     refreshDutyIfActive();
+    addAuditEvent(scope === "team" ? "modele_ajoute" : "modele_perso_ajoute", (scope === "team" ? "Modèle d’équipe ajouté : " : "Modèle personnel ajouté : ") + title);
     showToast(scope === "team" ? "Modèle d’équipe ajouté." : "Modèle personnel ajouté.", false);
     return true;
 }
@@ -7691,6 +9054,7 @@ function deleteFactTemplate(scope: "team" | "personal", id: string): void {
         if (next.length) PN_PERSONAL_TEMPLATES[profile.code] = next;
         else delete PN_PERSONAL_TEMPLATES[profile.code];
         savePersonalTemplates();
+        addAuditEvent("modele_perso_supprime", "Modèle personnel supprimé : " + template.title);
     }
     renderFactsTemplates();
     refreshDutyIfActive();
@@ -7724,6 +9088,7 @@ function saveNote(id: string | null, titleRaw: string, bodyRaw: string): boolean
     }
     PN_NOTES[profile.code] = list.slice(-PN_NOTE_LIMIT);
     saveNotes();
+    addAuditEvent(id ? "note_modifiee" : "note_ajoutee", "Note personnelle : " + title);
     showToast(id ? "Note mise à jour." : "Note enregistrée.", false);
     refreshDutyIfActive();
     return true;
@@ -7741,6 +9106,7 @@ function deleteNote(id: string): void {
         noteDraftBody = "";
     }
     saveNotes();
+    addAuditEvent("note_supprimee", "Note personnelle supprimée");
     showToast("Note supprimée.", false);
     refreshDutyIfActive();
 }
@@ -9281,12 +10647,83 @@ function startDutyTicker(): void {
 }
 
 /* =========================================================================
+   JOURNALISATION ÉTENDUE : chaque action de l'interface est tracée
+   ========================================================================= */
+let actionSearchTimer: number | null = null;
+let actionFieldTimer: number | null = null;
+let actionFieldLabel = "";
+let actionSignatureTimer: number | null = null;
+function logAuditAction(action: string, detail: string): void {
+    addAuditEvent(action, detail, true);
+}
+function describeActionTarget(target: HTMLElement): string {
+    const raw = target.getAttribute("aria-label") || target.getAttribute("title") || target.textContent || "";
+    return raw.replace(/\s+/g, " ").trim().slice(0, 100) || target.tagName.toLowerCase();
+}
+function initializeActionLogging(): void {
+    document.addEventListener("click", event => {
+        if (!(event.target instanceof Element)) return;
+        const target = event.target.closest<HTMLElement>("button, [role='tab'], summary");
+        if (!target) return;
+        if (target.closest("#pnAuthGate")) return;
+        if (target.closest(".duty-audit")) return;
+        if (target.matches("[data-home-tab], .fav-btn")) return;
+        if (target.id === "paint" || target.id === "close") return;
+        logAuditAction("clic", "« " + describeActionTarget(target) + " »" + (activeHomeView ? " · vue " + activeHomeView : ""));
+    });
+    document.addEventListener("change", event => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement || input instanceof HTMLTextAreaElement)) return;
+        if (input.id === "pnAccessCode") return;
+        if (input instanceof HTMLInputElement && input.classList.contains("infraction-checkbox")) {
+            const item = DATA_BY_ID.get(input.dataset.id || "");
+            logAuditAction(input.checked ? "infraction_cochee" : "infraction_decochee", item ? item.num + " – " + item.title : "Infraction");
+            return;
+        }
+        if (input instanceof HTMLInputElement && input.type === "file") return;
+        const label = (input.getAttribute("aria-label") || input.closest("label")?.textContent || input.id || input.tagName).replace(/\s+/g, " ").trim().slice(0, 90);
+        if (input instanceof HTMLInputElement && (input.type === "checkbox" || input.type === "radio"))
+            logAuditAction("case_cochee", "« " + label + " » : " + (input.checked ? "activé" : "désactivé"));
+        else
+            logAuditAction("champ_modifie", "« " + label + " »" + (input instanceof HTMLSelectElement ? " → " + input.value : ""));
+    });
+    document.addEventListener("input", event => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
+        if (input === searchInput) {
+            if (actionSearchTimer !== null) window.clearTimeout(actionSearchTimer);
+            actionSearchTimer = window.setTimeout(() => {
+                actionSearchTimer = null;
+                const query = state.search.trim();
+                if (query) logAuditAction("recherche", "Recherche « " + query.slice(0, 80) + " » · " + getFilteredItems().length + " résultat(s)");
+            }, 1200);
+            return;
+        }
+        if (!(IDENTITY_FIELDS as readonly string[]).includes(input.id)) return;
+        actionFieldLabel = PV_FIELD_LABELS[input.id as IdentityFieldId] || input.id;
+        if (actionFieldTimer !== null) window.clearTimeout(actionFieldTimer);
+        actionFieldTimer = window.setTimeout(() => {
+            actionFieldTimer = null;
+            logAuditAction("dossier_modifie", "Champ « " + actionFieldLabel + " » mis à jour");
+        }, 1600);
+    });
+    signaturePad.addEventListener("pointerup", () => {
+        if (actionSignatureTimer !== null) window.clearTimeout(actionSignatureTimer);
+        actionSignatureTimer = window.setTimeout(() => {
+            actionSignatureTimer = null;
+            if (hasSignature()) logAuditAction("signature", "Signature de l’agent mise à jour");
+        }, 1200);
+    });
+}
+
+/* =========================================================================
    INITIALISATION
    ========================================================================= */
 initializePvWorkflow();
 initializePNAuth();
 initializeHomeViews();
 startDutyTicker();
+initializeActionLogging();
 initializeCloudSync();
 countAllEl.textContent = String(DATA.length);
 countContraEl.textContent = String(CONTRAVENTIONS.length);
