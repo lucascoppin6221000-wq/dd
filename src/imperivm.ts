@@ -950,6 +950,36 @@ const PN_ROLES: readonly PNRoleDef[] = [
 function isPNRoleId(value: unknown): value is PNRoleId {
     return typeof value === "string" && PN_ROLES.some(role => role.id === value);
 }
+/* Fonctionnalités attribuables à chaque grade (en plus des rôles). */
+type PNFeatureId = "corriges" | "codes" | "consignes" | "tableau_equipe" | "stats_equipe" | "audit" | "modeles_equipe" | "sauvegarde" | "sync";
+interface PNFeatureDef {
+    id: PNFeatureId;
+    label: string;
+    description: string;
+}
+const PN_FEATURES: readonly PNFeatureDef[] = [
+    { id: "corriges", label: "Corrigés", description: "Accès aux corrigés et documents de formateur" },
+    { id: "codes", label: "Gestion des codes", description: "Générer et révoquer des codes, modifier les grades" },
+    { id: "consignes", label: "Consignes", description: "Publier, épingler et supprimer les consignes de service" },
+    { id: "tableau_equipe", label: "Tableau d’équipe", description: "Voir le tableau général de tous les agents" },
+    { id: "stats_equipe", label: "Statistiques", description: "Voir les statistiques consolidées de l’équipe" },
+    { id: "audit", label: "Journal d’audit", description: "Consulter le journal d’audit horodaté" },
+    { id: "modeles_equipe", label: "Modèles d’équipe", description: "Créer et supprimer les modèles de faits partagés" },
+    { id: "sauvegarde", label: "Sauvegarde", description: "Exporter ou restaurer la configuration de l’équipe" },
+    { id: "sync", label: "Synchro cloud", description: "Lancer manuellement la synchronisation Supabase" }
+];
+const PN_STAFF_FEATURE_IDS: readonly PNFeatureId[] = ["consignes", "tableau_equipe", "stats_equipe", "audit", "modeles_equipe", "sauvegarde", "sync"];
+function isPNFeatureId(value: unknown): value is PNFeatureId {
+    return typeof value === "string" && PN_FEATURES.some(feature => feature.id === value);
+}
+function sanitizePNFeatures(value: unknown): PNFeatureId[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const features: PNFeatureId[] = [];
+    value.forEach(feature => {
+        if (isPNFeatureId(feature) && !features.includes(feature)) features.push(feature);
+    });
+    return PN_FEATURES.map(feature => feature.id).filter(id => features.includes(id));
+}
 interface PNProfile {
     code: string;
     grade: string;
@@ -986,6 +1016,7 @@ interface PNGradeDef {
     roles: PNRoleId[];
     manager: boolean;
     builtin: boolean;
+    features?: PNFeatureId[];
 }
 const PN_GRADES_KEY = "imperivm-pn-grades-v1";
 const PN_CORPS_MAITRISE = "Corps de maîtrise et d’application";
@@ -1050,12 +1081,12 @@ function loadPNGrades(): PNGradeDef[] {
             if (builtin) {
                 const code = typeof item.code === "string" ? item.code.toUpperCase() : "";
                 if (!defaultIds.has(code) || savedBuiltins.has(code)) return;
-                savedBuiltins.set(code, { id: code, code, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: true });
+                savedBuiltins.set(code, { id: code, code, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: true, features: sanitizePNFeatures(item.features) });
                 return;
             }
             if (typeof item.id !== "string" || !/^custom-[a-z0-9-]{3,34}$/i.test(item.id) || seenIds.has(item.id)) return;
             seenIds.add(item.id);
-            savedCustom.push({ id: item.id, code: null, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: false });
+            savedCustom.push({ id: item.id, code: null, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: false, features: sanitizePNFeatures(item.features) });
         });
         return [...defaults.map(def => savedBuiltins.get(def.id) || def), ...savedCustom];
     } catch (error) {
@@ -1116,8 +1147,31 @@ function getPNProfileRoleLabels(profile: PNProfile | null): string[] {
   const roles = getPNProfileRoles(profile);
   return PN_ROLES.filter(role => roles.includes(role.id)).map(role => role.label);
 }
+function getDefaultGradeFeatures(def: PNGradeDef): PNFeatureId[] {
+    const list: PNFeatureId[] = [];
+    if (def.roles.includes("formateur")) list.push("corriges");
+    if (def.manager) list.push("codes", ...PN_STAFF_FEATURE_IDS);
+    return list;
+}
+function getGradeFeatures(def: PNGradeDef | null): PNFeatureId[] {
+    if (!def) return [];
+    return def.features ? [...def.features] : getDefaultGradeFeatures(def);
+}
+function getPNProfileFeatures(profile: PNProfile | null = currentPNProfile): PNFeatureId[] {
+    if (!profile) return [];
+    if (profile.isAdmin) return PN_FEATURES.map(feature => feature.id);
+    const def = getPNGradeForProfile(profile);
+    if (def) return getGradeFeatures(def);
+    const list: PNFeatureId[] = [];
+    if (getPNProfileRoles(profile).includes("formateur")) list.push("corriges");
+    if (profile.manager) list.push("codes", ...PN_STAFF_FEATURE_IDS);
+    return list;
+}
+function canUsePNFeature(id: PNFeatureId, profile: PNProfile | null = currentPNProfile): boolean {
+    return getPNProfileFeatures(profile).includes(id);
+}
 function canAccessPNCorriges(profile: PNProfile | null = currentPNProfile): boolean {
-  return !!profile && (profile.isAdmin === true || getPNProfileRoles(profile).includes("formateur"));
+  return !!profile && (profile.isAdmin === true || getPNProfileRoles(profile).includes("formateur") || canUsePNFeature("corriges", profile));
 }
 function buildPNProfileFromGrade(code: string, def: PNGradeDef): PNProfile {
   return {
@@ -4713,7 +4767,8 @@ function canManagePNCodes(profile: PNProfile | null = currentPNProfile): boolean
   if (!profile) return false;
   if (profile.isAdmin === true) return true;
   const def = getPNGradeForProfile(profile);
-  return def ? def.manager : profile.manager === true;
+  if (def) return def.manager || getGradeFeatures(def).includes("codes");
+  return profile.manager === true;
 }
 function savePNDynamicCodes(): boolean {
   try {
@@ -4877,7 +4932,7 @@ function populatePNGradeSelect(): void {
   PN_GRADES.forEach(def => {
     const option = document.createElement("option");
     option.value = def.id;
-    option.textContent = def.grade + (def.roles.length ? " — " + def.roles.map(id => PN_ROLES.find(role => role.id === id)?.label || id).join(" · ") : "");
+    option.textContent = def.grade;
     pnCodeRankSelect.appendChild(option);
   });
   if (PN_GRADES.some(def => def.id === previous))
@@ -5046,6 +5101,28 @@ function renderPNGradeEditor(): void {
     managerToggle.append(managerBox, el("span", null, "Gestion des codes"));
     rolesRow.appendChild(managerToggle);
 
+    const featuresRow = el("div", "pn-grade-features");
+    featuresRow.appendChild(el("span", "pn-grade-roles-label", "Fonctionnalités"));
+    const featureGrid = el("div", "pn-grade-chips pn-feature-grid");
+    PN_FEATURES.forEach(feature => {
+      const toggle = el("label", "pn-role-toggle pn-feature-toggle");
+      toggle.title = feature.description;
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = getGradeFeatures(def).includes(feature.id);
+      box.addEventListener("change", () => {
+        const next = new Set<PNFeatureId>(getGradeFeatures(def));
+        if (box.checked) next.add(feature.id);
+        else next.delete(feature.id);
+        def.features = PN_FEATURES.map(item => item.id).filter(id => next.has(id));
+        commitPNGrades(false, "Fonctionnalités du grade " + def.grade + " modifiées");
+      });
+      toggle.append(box, el("span", null, feature.label));
+      featureGrid.appendChild(toggle);
+    });
+    featuresRow.appendChild(featureGrid);
+    featuresRow.appendChild(el("small", "pn-grade-features-hint", "Cochez ce que ce grade peut faire dans le site. Les rôles restent indépendants."));
+
     const foot = el("div", "pn-grade-foot");
     const state = el("span", "pn-grade-state", def.builtin ? "Grade de service" : "Grade ajouté");
     foot.appendChild(state);
@@ -5053,7 +5130,8 @@ function renderPNGradeEditor(): void {
     removeButton.type = "button";
     const defaultDef = PN_DEFAULT_GRADES.find(item => item.id === def.id);
     if (def.builtin && defaultDef && defaultDef.grade === def.grade && defaultDef.corps === def.corps &&
-        defaultDef.manager === def.manager && sanitizePNRoles(defaultDef.roles).join(",") === def.roles.join(",")) {
+        defaultDef.manager === def.manager && sanitizePNRoles(defaultDef.roles).join(",") === def.roles.join(",") &&
+        JSON.stringify(getGradeFeatures(def)) === JSON.stringify(getDefaultGradeFeatures(defaultDef))) {
       removeButton.hidden = true;
     }
     removeButton.addEventListener("click", () => {
@@ -5084,7 +5162,7 @@ function renderPNGradeEditor(): void {
     });
     foot.appendChild(removeButton);
 
-    row.append(fields, rolesRow, foot);
+    row.append(fields, rolesRow, featuresRow, foot);
     pnGradeList.appendChild(row);
   });
 }
@@ -7123,12 +7201,12 @@ function parseStoredGrades(value: unknown): PNGradeDef[] | null {
         if (builtin) {
             const code = typeof item.code === "string" ? item.code.toUpperCase() : "";
             if (!defaultIds.has(code) || savedBuiltins.has(code)) return;
-            savedBuiltins.set(code, { id: code, code, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: true });
+            savedBuiltins.set(code, { id: code, code, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: true, features: sanitizePNFeatures(item.features) });
             return;
         }
         if (typeof item.id !== "string" || !/^custom-[a-z0-9-]{3,34}$/i.test(item.id) || seenIds.has(item.id)) return;
         seenIds.add(item.id);
-        savedCustom.push({ id: item.id, code: null, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: false });
+        savedCustom.push({ id: item.id, code: null, grade, corps, roles: sanitizePNRoles(item.roles), manager: item.manager === true, builtin: false, features: sanitizePNFeatures(item.features) });
     });
     return [...defaults.map(def => savedBuiltins.get(def.id) || def), ...savedCustom];
 }
@@ -7223,6 +7301,7 @@ let noteDraftTitle = "";
 let noteDraftBody = "";
 let dutyAuditQuery = "";
 let dutyDirectoryQuery = "";
+let staffOverviewQuery = "";
 let dutyProfileCode = "";
 
 function saveDutySessions(): void {
@@ -7515,8 +7594,8 @@ function endDutySession(): void {
 
 /* --- Consignes de service (staff) --- */
 function addConsigne(titleRaw: string, bodyRaw: string, pinned: boolean): boolean {
-    if (!canAccessStaffTools()) {
-        showToast("Publication réservée aux grades habilités « Gestion des codes ».", true);
+    if (!canUsePNFeature("consignes")) {
+        showToast("Publication réservée aux grades dotés de la fonctionnalité « Consignes ».", true);
         return false;
     }
     const profile = currentPNProfile;
@@ -7544,7 +7623,7 @@ function addConsigne(titleRaw: string, bodyRaw: string, pinned: boolean): boolea
     return true;
 }
 function deleteConsigne(id: string): void {
-    if (!canAccessStaffTools()) return;
+    if (!canUsePNFeature("consignes")) return;
     const consigne = PN_CONSIGNES.find(item => item.id === id);
     if (!consigne) return;
     PN_CONSIGNES = PN_CONSIGNES.filter(item => item.id !== id);
@@ -7565,7 +7644,7 @@ function addFactTemplate(scope: "team" | "personal", titleRaw: string, contentRa
         showToast("Renseigne un titre et un contenu pour le modèle.", true);
         return false;
     }
-    if (scope === "team" && !canAccessStaffTools()) {
+    if (scope === "team" && !canUsePNFeature("modeles_equipe")) {
         showToast("Les modèles d’équipe sont réservés aux grades habilités.", true);
         return false;
     }
@@ -7598,7 +7677,7 @@ function deleteFactTemplate(scope: "team" | "personal", id: string): void {
     const profile = currentPNProfile;
     if (!profile) return;
     if (scope === "team") {
-        if (!canAccessStaffTools()) return;
+        if (!canUsePNFeature("modeles_equipe")) return;
         const template = PN_TEAM_TEMPLATES.find(item => item.id === id);
         if (!template) return;
         PN_TEAM_TEMPLATES = PN_TEAM_TEMPLATES.filter(item => item.id !== id);
@@ -8065,7 +8144,7 @@ function initializeCloudSync(): void {
 
 /* --- Sauvegarde / restauration de la configuration (staff) --- */
 function canAccessStaffTools(profile: PNProfile | null = currentPNProfile): boolean {
-    return canManagePNCodes(profile);
+    return canManagePNCodes(profile) || PN_STAFF_FEATURE_IDS.some(id => canUsePNFeature(id, profile));
 }
 function buildStaffBackup(): Record<string, unknown> {
     return {
@@ -8083,7 +8162,7 @@ function buildStaffBackup(): Record<string, unknown> {
     };
 }
 function exportStaffBackup(): void {
-    if (!canAccessStaffTools()) {
+    if (!canUsePNFeature("sauvegarde")) {
         showToast("Sauvegarde réservée aux grades habilités.", true);
         return;
     }
@@ -8094,7 +8173,7 @@ function exportStaffBackup(): void {
     showToast("Sauvegarde de l’équipe exportée.", false);
 }
 function importStaffBackup(rawText: string): boolean {
-    if (!canAccessStaffTools()) {
+    if (!canUsePNFeature("sauvegarde")) {
         showToast("Restauration réservée aux grades habilités.", true);
         return false;
     }
@@ -8455,6 +8534,134 @@ function buildTeamStatsTable(): HTMLElement {
     return wrap;
 }
 
+/* --- Tableau général de l'équipe : tout voir en un seul tableau --- */
+interface StaffOverviewRow {
+    profile: PNProfile;
+    active: DutySession | null;
+    pv: number;
+    fine: number;
+    gav: number;
+    prison: number;
+    dutyMs: number;
+    visits: number;
+    lastSeenAt: string;
+    quizAttempts: number;
+    quizBest: string;
+    favorites: number;
+    notes: number;
+    lastAction: string;
+}
+function collectStaffOverviewRows(): StaffOverviewRow[] {
+    const lastEvents = new Map<string, AuditEvent>();
+    PN_AUDIT.forEach(event => {
+        const previous = lastEvents.get(event.code);
+        if (!previous || Date.parse(event.at) > Date.parse(previous.at)) lastEvents.set(event.code, event);
+    });
+    return getPNTeamProfiles().map(profile => {
+        const stats = getAgentReportStats(profile.code);
+        const quiz = PN_QUIZ_STATS[profile.code];
+        const visit = PN_VISITS[profile.code];
+        const event = lastEvents.get(profile.code);
+        return {
+            profile,
+            active: getActiveDutySession(profile.code),
+            pv: stats.count,
+            fine: stats.fine,
+            gav: stats.gav,
+            prison: stats.prison,
+            dutyMs: getTotalDutyMs(profile.code),
+            visits: visit?.visits || 0,
+            lastSeenAt: visit?.lastSeenAt || (event ? event.at : ""),
+            quizAttempts: quiz?.attempts || 0,
+            quizBest: quiz && quiz.bestTotal > 0 ? quiz.bestCorrect + "/" + quiz.bestTotal : "—",
+            favorites: (PN_FAVORITES[profile.code] || []).length,
+            notes: (PN_NOTES[profile.code] || []).length,
+            lastAction: event ? (AUDIT_LABELS[event.action] || event.action) : ""
+        };
+    }).sort((a, b) =>
+        Number(!!b.active) - Number(!!a.active)
+        || b.pv - a.pv
+        || b.fine - a.fine
+        || b.dutyMs - a.dutyMs
+        || getAgentDisplayLabel(a.profile).localeCompare(getAgentDisplayLabel(b.profile), "fr"));
+}
+function renderStaffOverviewInto(container: HTMLElement): void {
+    container.replaceChildren();
+    const query = normalizeText(staffOverviewQuery).trim();
+    const allRows = collectStaffOverviewRows();
+    const rows = allRows.filter(row => {
+        if (!query) return true;
+        const haystack = normalizeText([
+            getAgentDisplayLabel(row.profile), row.profile.code, row.profile.grade, row.profile.corps,
+            getPNProfileRoleLabels(row.profile).join(" "), row.active ? "en service" : "hors service",
+            row.lastAction, row.profile.isAdmin ? "administration admin" : ""
+        ].join(" "));
+        return haystack.includes(query);
+    });
+    const wrap = el("div", "duty-table-wrap is-tall");
+    const table = el("table", "duty-table duty-table--overview");
+    const thead = el("thead");
+    const headRow = el("tr");
+    ["Agent", "Code", "Grade", "Rôles", "Statut", "PV", "Amendes", "GAV", "Prison", "Service", "Visites", "Révision", "★", "Notes", "Dernière activité"]
+        .forEach(label => headRow.appendChild(el("th", null, label)));
+    thead.appendChild(headRow);
+    const tbody = el("tbody");
+    if (!rows.length) {
+        const tr = el("tr");
+        const td = el("td", "duty-table-empty", "Aucun agent ne correspond à cette recherche.");
+        td.colSpan = 15;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+    }
+    rows.forEach(row => {
+        const tr = el("tr", row.active ? "is-on-duty" : null);
+        const agent = el("td", "duty-td-agent");
+        agent.appendChild(el("strong", null, getAgentDisplayLabel(row.profile)));
+        if (row.profile.isAdmin) agent.appendChild(el("span", "duty-chip is-admin", "Admin"));
+        tr.appendChild(agent);
+        tr.appendChild(el("td", "duty-td-num", row.profile.code));
+        tr.appendChild(el("td", null, row.profile.grade));
+        const roleLabels = getPNProfileRoleLabels(row.profile);
+        tr.appendChild(el("td", "duty-td-roles", roleLabels.length ? roleLabels.join(" · ") : "—"));
+        const status = el("td");
+        status.appendChild(el("span", "duty-agent-status " + (row.active ? "is-on" : "is-off"), row.active ? "En service" : "Hors service"));
+        tr.appendChild(status);
+        tr.appendChild(el("td", "duty-td-num", String(row.pv)));
+        tr.appendChild(el("td", "duty-td-num", formatCurrency(row.fine)));
+        tr.appendChild(el("td", "duty-td-num", row.gav + " h"));
+        tr.appendChild(el("td", "duty-td-num", row.prison + " j"));
+        tr.appendChild(el("td", "duty-td-num", formatDurationLong(row.dutyMs)));
+        tr.appendChild(el("td", "duty-td-num", String(row.visits)));
+        tr.appendChild(el("td", "duty-td-num", row.quizAttempts ? row.quizAttempts + " · " + row.quizBest : "—"));
+        tr.appendChild(el("td", "duty-td-num", String(row.favorites)));
+        tr.appendChild(el("td", "duty-td-num", String(row.notes)));
+        tr.appendChild(el("td", "duty-td-date", (row.lastSeenAt ? formatStampFr(row.lastSeenAt) : "—") + (row.lastAction ? " · " + row.lastAction : "")));
+        tbody.appendChild(tr);
+    });
+    const tfoot = el("tfoot");
+    const footRow = el("tr");
+    const sum = (pick: (row: StaffOverviewRow) => number): number => allRows.reduce((total, row) => total + pick(row), 0);
+    footRow.appendChild(el("td", "duty-td-agent", allRows.length + " agents"));
+    footRow.appendChild(el("td", "duty-td-num", allRows.filter(row => row.active).length + " en service"));
+    footRow.appendChild(el("td", null, "Totaux"));
+    footRow.appendChild(el("td", null, "—"));
+    footRow.appendChild(el("td", null, "—"));
+    footRow.appendChild(el("td", "duty-td-num", String(sum(row => row.pv))));
+    footRow.appendChild(el("td", "duty-td-num", formatCurrency(sum(row => row.fine))));
+    footRow.appendChild(el("td", "duty-td-num", sum(row => row.gav) + " h"));
+    footRow.appendChild(el("td", "duty-td-num", sum(row => row.prison) + " j"));
+    footRow.appendChild(el("td", "duty-td-num", formatDurationLong(sum(row => row.dutyMs))));
+    footRow.appendChild(el("td", "duty-td-num", String(sum(row => row.visits))));
+    footRow.appendChild(el("td", "duty-td-num", "—"));
+    footRow.appendChild(el("td", "duty-td-num", String(sum(row => row.favorites))));
+    footRow.appendChild(el("td", "duty-td-num", String(sum(row => row.notes))));
+    footRow.appendChild(el("td", null, "—"));
+    tfoot.appendChild(footRow);
+    table.append(thead, tbody, tfoot);
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+}
+
 /* --- Rendu principal du Quart --- */
 function renderDutyView(): void {
     const profile = currentPNProfile;
@@ -8467,7 +8674,6 @@ function renderDutyView(): void {
     }
     const isStaff = canAccessStaffTools(profile);
     const holder = getPNHolderName(profile);
-    const roleLabels = getPNProfileRoleLabels(profile);
     const activeSession = getActiveDutySession(profile.code);
     const reportStats = getAgentReportStats(profile.code);
     const totalDutyMs = getTotalDutyMs(profile.code);
@@ -8490,7 +8696,7 @@ function renderDutyView(): void {
     heroMain.appendChild(el("p", "duty-kicker", "Poste de quart · Imperivm PV"));
     heroMain.appendChild(el("h2", "duty-title", "Quart"));
     heroMain.appendChild(el("p", "duty-sub",
-        (holder ? holder + " · " : "") + profile.grade + " · " + profile.corps + (roleLabels.length ? " · " + roleLabels.join(" · ") : "")));
+        (holder ? holder + " · " : "") + profile.grade + " · " + profile.corps));
     heroMain.appendChild(el("span", "duty-status-pill " + (activeSession ? "is-on" : "is-off"), activeSession ? "En service" : "Hors service"));
     hero.appendChild(heroMain);
 
@@ -8552,7 +8758,7 @@ function renderDutyView(): void {
                 const row = el("div", "duty-session-row");
                 row.appendChild(el("span", null, formatStampFr(session.startAt)));
                 const duration = session.endAt ? formatDurationLong(getDutyDurationMs(session)) : "En cours";
-                row.appendChild(el("strong", session.endAt ? duration : "En service", session.endAt ? "duty-session-duration" : "duty-session-duration is-on"));
+                row.appendChild(el("strong", session.endAt ? "duty-session-duration" : "duty-session-duration is-on", session.endAt ? duration : "En service"));
                 list.appendChild(row);
             });
             body.appendChild(list);
@@ -8808,14 +9014,14 @@ function renderDutyView(): void {
         const staffHead = el("div", "staff-zone-head");
         staffHead.appendChild(el("p", "duty-kicker", "Commandement"));
         staffHead.appendChild(el("h3", "staff-zone-title", "Pilotage d’équipe"));
-        staffHead.appendChild(el("p", "duty-muted", "Outils réservés aux responsables : consignes, service, statistiques, audit, modèles d’équipe, sauvegarde et cloud."));
+        staffHead.appendChild(el("p", "duty-muted", "Outils réservés aux grades habilités : chaque carte dépend des fonctionnalités attribuées au grade (consignes, tableau, statistiques, audit, modèles, sauvegarde, cloud)."));
         staff.appendChild(staffHead);
         const staffGrid = el("div", "staff-grid");
         staff.appendChild(staffGrid);
         shell.appendChild(staff);
 
         /* 9bis. Publier / gérer les consignes */
-        {
+        if (canUsePNFeature("consignes")) {
             const { card, head, body } = dutyCard("Consignes", "Publier une consigne de service");
             staffGrid.appendChild(card);
             head.appendChild(el("span", "duty-card-count", PN_CONSIGNES.length + " " + plural(PN_CONSIGNES.length, "consigne", "consignes")));
@@ -8863,8 +9069,25 @@ function renderDutyView(): void {
             }
         }
 
+        /* 10 bis. Tableau général de l'équipe */
+        if (canUsePNFeature("tableau_equipe")) {
+            const { card, head, body } = dutyCard("Vue d’ensemble", "Tableau général de l’équipe", "is-wide");
+            staffGrid.appendChild(card);
+            head.appendChild(el("span", "duty-card-count", getPNTeamProfiles().length + " agents"));
+            body.appendChild(el("p", "duty-muted", "Tout l’effectif en un tableau : code, grade, rôles, présence, PV, amendes, GAV, prison, service, visites, révision, favoris, notes et dernière activité."));
+            const query = dutyInput("Filtrer par nom, code, grade, rôle…", 80, staffOverviewQuery);
+            query.setAttribute("aria-label", "Filtrer le tableau général de l’équipe");
+            const holder = el("div", "duty-overview");
+            query.addEventListener("input", () => {
+                staffOverviewQuery = query.value;
+                renderStaffOverviewInto(holder);
+            });
+            body.append(query, holder);
+            renderStaffOverviewInto(holder);
+        }
+
         /* 11. Statistiques équipe */
-        {
+        if (canUsePNFeature("stats_equipe")) {
             const totalFine = PN_REPORTS.reduce((sum, report) => sum + getReportMetrics(report).fine, 0);
             const totalGav = PN_REPORTS.reduce((sum, report) => sum + getReportMetrics(report).gav, 0);
             const gradeCounts = new Map<string, number>();
@@ -8898,7 +9121,7 @@ function renderDutyView(): void {
         }
 
         /* 12. Journal d'audit */
-        {
+        if (canUsePNFeature("audit")) {
             const { card, head, body } = dutyCard("Traçabilité", "Journal d’audit");
             staffGrid.appendChild(card);
             head.appendChild(el("span", "duty-card-count", PN_AUDIT.length + " " + plural(PN_AUDIT.length, "événement", "événements")));
@@ -8914,7 +9137,7 @@ function renderDutyView(): void {
         }
 
         /* 13. Modèles d'équipe (CRUD staff) */
-        {
+        if (canUsePNFeature("modeles_equipe")) {
             const { card, head, body } = dutyCard("Rédaction", "Modèles d’équipe");
             staffGrid.appendChild(card);
             head.appendChild(el("span", "duty-card-count", PN_TEAM_TEMPLATES.length + " " + plural(PN_TEAM_TEMPLATES.length, "modèle", "modèles")));
@@ -8949,7 +9172,7 @@ function renderDutyView(): void {
         }
 
         /* 14. Sauvegarde / restauration JSON */
-        {
+        if (canUsePNFeature("sauvegarde")) {
             const { card, body } = dutyCard("Continuité", "Sauvegarde & restauration");
             staffGrid.appendChild(card);
             body.appendChild(el("p", "duty-muted", "Exportez ou restaurez la configuration de l’équipe : grades, codes, PV archivés, consignes, modèles, services et journal d’audit."));
@@ -8974,7 +9197,7 @@ function renderDutyView(): void {
         }
 
         /* 15. Synchronisation Supabase */
-        {
+        if (canUsePNFeature("sync")) {
             const { card, body } = dutyCard("Cloud", "Synchronisation Supabase");
             staffGrid.appendChild(card);
             body.appendChild(el("p", "duty-cloud-text", cloudStatusLabel()));
