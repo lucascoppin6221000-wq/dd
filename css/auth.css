@@ -1,0 +1,448 @@
+@font-face {
+  font-family: Outfit;
+  src: url('/assets/outfit.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+[hidden] {display: none !important}
+.launch, .account-page button, .account-page input {font: inherit; color: inherit}
+.account-page button, .launch {cursor: pointer; border: 0; background: none; padding: 0}
+.account-page svg, .launch svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button.launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 39px;
+  border-radius: 30px;
+  padding: 0 20px;
+  background: linear-gradient(165deg, #fc4659, #d30d2c);
+  box-shadow: inset 0 1px 1px #ffffff57, 0 3px 22px #ed15312b;
+  color: #fff;
+  font: 550 14px Outfit, sans-serif;
+  transition: filter .2s, transform .2s;
+}
+.launch svg {width: 17px; height: 17px; stroke-width: 1.9}
+button.launch:hover, .account-submit:hover {transform: translateY(-2px); filter: brightness(1.13)}
+@media (min-width:761px) and (max-width:890px) {
+  #links {gap: 13px; left: 48%}
+  #links a {font-size: 14px}
+  #links .launch {padding-inline: 14px}
+  header .pill {padding-inline: 14px; gap: 10px}
+}
+@media (max-width:760px) {
+  #links .launch {margin-block: 4px 8px; min-height: 44px}
+}
+.account-page {
+  --line: #b7ceff20;
+  --secondary: #a4b3ce;
+  --blue: #76baff;
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 50% 25%, #0c1932, transparent 70%), #060911;
+  color: #f5f8ff;
+  font: 400 16px/1.45 Outfit, Arial, sans-serif;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.account-page *, .account-page *::before, .account-page *::after {box-sizing: border-box}
+.account-page :is(h1,h2,p) {margin: 0}
+.account-page a {color: inherit; text-decoration: none}
+.account-page :focus-visible {outline: 2px solid #82c1ff; outline-offset: 4px}
+.wrap {width: min(1120px, 89%); margin-inline: auto}
+.account-header {border-bottom: 1px solid var(--line); background: #070b15cc}
+.topbar, .account-brand, .member-nav, .member-nav a, .identity, #logout, .account-footer, .account-footer a, .back-home {
+  display: flex;
+  align-items: center;
+}
+.topbar {min-height: 84px}
+.account-brand {font-size: 29px; font-weight: 740; letter-spacing: -.05em; gap: 7px}
+.account-brand img {width: 36px; transform: scale(1.62)}
+.member-nav {align-self: stretch; margin-left: clamp(32px, 5vw, 72px); gap: 28px}
+.member-nav a {
+  height: 100%;
+  position: relative;
+  gap: 9px;
+  font-weight: 500;
+  font-size: 15px;
+}
+.member-nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: #479fff;
+  box-shadow: 0 -1px 16px #2b88ffab;
+}
+.member-nav a svg, .today svg, .plan h2 svg {color: var(--blue)}
+.identity {margin-left: auto; gap: 11px; font-weight: 500; font-size: 15px}
+.account-name {max-width: min(15vw, 185px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+.avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #cfe7ff;
+  background: linear-gradient(140deg, #275cab, #112043);
+  border: 1px solid #6ca9ff55;
+}
+#logout {gap: 9px; color: var(--secondary); font-size: 14px; margin-left: 22px; min-height: 44px}
+#logout::before {content: ""; height: 22px; border-left: 1px solid var(--line); margin-right: 12px}
+#logout:hover, .account-footer a:hover, .account-page .back-home:hover {color: white}
+.account-footer {
+  justify-content: space-between;
+  color: #92a2bf;
+  font-size: 14px;
+  padding-block: 23px 26px;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+}
+.account-footer a {gap: 6px}
+.account-footer a svg {width: 15px}
+.online {display: inline-flex; gap: 10px; align-items: center}
+.online::before {content: ""; width: 7px; height: 7px; border-radius: 50%; background: #5de7b8; box-shadow: 0 0 12px #16eca692}
+
+/* Dashboard */
+.dashboard-layout {padding-block: clamp(30px, 5.2vh, 68px)}
+.welcome, .panel {
+  border-radius: 23px;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 #ffffff07, 0 16px 42px #0000001a;
+}
+.welcome {
+  display: flex;
+  align-items: center;
+  min-height: clamp(252px, 34vh, 360px);
+  padding: clamp(32px, 4vw, 62px);
+  background:
+    linear-gradient(90deg, #071127 0%, #071228eb 21%, #0512356b 50%, #03113600 78%),
+    url('/assets/storm.png') 50% 61% / cover no-repeat, #0b1c3e;
+  border-color: #6bafff42;
+}
+.welcome-copy {min-width: 0; width: 68%}
+.today {display: flex; gap: 10px; align-items: center; color: #bfd2f3; font-size: 15px}
+.today svg {width: 17px}
+.welcome h1 {
+  margin-top: 19px;
+  font-size: clamp(44px, 4.8vw, 68px);
+  font-weight: 540;
+  line-height: 1.04;
+  letter-spacing: -.046em;
+  overflow-wrap: anywhere;
+}
+#member-name {display: block; color: #85caff; font-weight: 630}
+.welcome h1:has(#member-name:not(:empty)) .salutation::after {content: ","}
+#member-name.long-name {font-size: .65em; margin-top: 6px}
+#member-name.long-name, #member-plan.long-plan {letter-spacing: -.02em}
+#member-plan.long-plan {font-size: clamp(24px, 2.45vw, 36px); text-wrap: balance}
+#member-name:not(:empty)::after {content: "."}
+.dashboard-panels {display: grid; grid-template-columns: 1.18fr 1fr; gap: 24px; margin-top: 24px}
+.panel {background: linear-gradient(115deg, #101b30, #0a111f); padding: 30px 34px}
+.panel h2 {display: flex; gap: 12px; align-items: center; font-size: 21px; font-weight: 540; letter-spacing: -.02em}
+.plan {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: radial-gradient(ellipse at 93% 83%, #105cd39e, transparent 56%), linear-gradient(135deg, #101d37, #071536 80%);
+  min-width: 0;
+}
+.plan h2 svg {width: 24px; height: 24px}
+.plan svg.waves {position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; stroke-width: .8}
+.plan-mark {
+  position: absolute;
+  width: min(41%, 194px);
+  right: 5%;
+  top: 59%;
+  transform: translateY(-50%) rotate(5deg);
+  filter: drop-shadow(0 10px 24px #0049fa66);
+  z-index: -1;
+}
+#member-plan {
+  max-width: 62%;
+  margin: 25px 0 32px;
+  overflow-wrap: anywhere;
+  font-size: clamp(34px, 3.4vw, 52px);
+  font-weight: 590;
+  line-height: 1.13;
+  letter-spacing: -.04em;
+}
+.account-page .prices {
+  display: inline-flex;
+  gap: 15px;
+  align-items: center;
+  border: 1px solid #86baff47;
+  background: #426fc126;
+  padding: 11px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 30px;
+  margin-top: auto;
+  transition: background .2s;
+}
+.prices:hover {background: #2161b5a6}
+.prices svg, .shortcuts a > svg {width: 16px; height: 16px}
+.shortcuts {padding-block: 29px 17px; display: flex; flex-direction: column}
+.shortcuts h2 {margin-bottom: 12px}
+.shortcuts a {display: flex; align-items: center; gap: 15px; flex: 1; min-height: 64px; color: #dce8f9}
+.shortcuts a + a {border-top: 1px solid var(--line)}
+.link-icon {display: grid; place-items: center; border-radius: 10px; background: #3e89fe1c; width: 36px; height: 36px; color: var(--blue)}
+.shortcuts a > svg {margin-left: auto; color: #93a6c4; transition: transform .24s}
+.shortcuts a:hover > svg {transform: translate(2px,-2px); color: white}
+.shortcuts a:hover {color: white}
+.shortcuts a:hover .link-icon {background: #255ed6; color: white}
+#auth-message:not(:empty) {margin-top: 17px; color: #ffabb7; font-size: 14px}
+
+/* Sign-in */
+.account-page.login {
+  background: linear-gradient(180deg, #03091cbd, #040b201f 52%, #010715c9), url('/assets/storm.png') center / cover no-repeat, #060d20;
+}
+.login .account-header {background: none; border: 0}
+.login .account-footer {border: none; color: #b6c8e9}
+.account-page .back-home {margin-left: auto; gap: 9px; color: #c8d7f0; font-size: 15px; min-height: 44px}
+.login-layout {flex: 1; display: grid; place-items: center; padding-block: 36px}
+.login-panel {
+  width: min(440px, 100%);
+  padding: 32px 40px 42px;
+  background: linear-gradient(130deg, #101d37ee, #050c1ee8 70%);
+  border-color: #9dc9ff40;
+  box-shadow: inset 0 1px 0 #ffffff0f, 0 32px 100px #00092788;
+  backdrop-filter: blur(24px);
+  text-align: center;
+}
+.login-logo {margin: 0 auto 10px; width: 84px}
+.login-logo img {width: 100%; display: block; filter: drop-shadow(0 6px 16px #066aff55)}
+.login-panel h1 {font-weight: 580; font-size: 37px; letter-spacing: -.04em; line-height: 1.15}
+.login-panel > p {color: var(--secondary); margin-top: 9px; font-size: 15px}
+#login-form {text-align: left; margin-top: 32px}
+#login-form label {display: block; font-size: 14px; font-weight: 490; margin: 20px 0 8px}
+.field {position: relative; display: flex; align-items: center; color: #8d9eba}
+.field > svg {position: absolute; left: 16px; pointer-events: none}
+.account-page .field input {
+  width: 100%;
+  height: 52px;
+  border: 1px solid #334463;
+  border-radius: 12px;
+  padding: 0 16px 0 47px;
+  background: #040918a8;
+  color: #f7fbff;
+  transition: box-shadow .22s, border-color .22s;
+}
+.field input::placeholder {color: #8393b0; font-size: 15px}
+.field input:focus {border-color: #449fff; box-shadow: 0 0 0 3px #1c86ff26; outline: 0}
+.field:focus-within > svg {color: var(--blue)}
+#password {padding-right: 50px}
+#show-password {position: absolute; right: 3px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px}
+#show-password:hover {color: white}
+#show-password[aria-pressed=false] .slash {display: none}
+button.account-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: linear-gradient(115deg, #197afd, #244df2);
+  box-shadow: inset 0 1px 2px #ffffff57, 0 7px 30px #005dff38;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 28px;
+  border-radius: 12px;
+  font-weight: 560;
+  transition: transform .18s, filter .18s;
+}
+.account-submit:disabled {opacity: .68; cursor: wait}
+
+@media (max-width: 930px) {
+  .member-nav {margin-left: 32px; gap: 18px}
+  .dashboard-panels {gap: 16px; margin-top: 16px}
+  .dashboard .panel {padding-inline: 24px}
+  .account-name {max-width: 105px}
+  .plan-mark {right: 2%}
+}
+@media (max-width: 800px) {
+  .account-name, #logout span, #logout::before {display: none}
+  #logout {margin-left: 10px; width: 38px; justify-content: center}
+  .dashboard-panels {grid-template-columns: 1fr}
+  .plan-mark {width: min(41%, 160px); right: 5%}
+  .welcome-copy {width: 85%}
+  .today {font-size: 14px}
+}
+@media (max-width: 620px) {
+  .wrap {width: 91%}
+  .topbar {min-height: 70px}
+  .account-brand {font-size: 24px; gap: 5px}
+  .account-brand img {width: 29px}
+  .dashboard .topbar {display: grid; grid-template-columns: 1fr auto auto; padding-top: 13px}
+  .member-nav {grid-row: 2; grid-column: 1 / -1; margin: 0; justify-content: space-between; height: 62px}
+  .member-nav a {font-size: 14px}
+  .dashboard button.launch {min-height: 36px; padding-inline: 16px}
+  .dashboard-layout {padding-block: 23px}
+  .welcome {
+    min-height: 212px;
+    padding: 24px;
+    background-position: 70% 57%;
+    background-image: linear-gradient(90deg, #061129f2, #03113499 61%, #03113622), url('/assets/storm.png');
+  }
+  .welcome h1, .today {text-shadow: 0 1px 5px #010924}
+  .welcome h1 {font-size: clamp(32px, 8.5vw, 44px); margin-top: 14px}
+  .welcome-copy {width: 100%}
+  .welcome, .panel {border-radius: 18px}
+  .dashboard .panel {padding: 22px 24px}
+  .plan-mark {width: min(40%, 137px); right: 3%}
+  .panel h2 {font-size: 19px}
+  #member-plan {margin: 20px 0 25px}
+  #member-plan.long-plan {font-size: clamp(20px, 5.8vw, 26px); max-width: 64%}
+  .dashboard .shortcuts {padding-bottom: 10px}
+  .shortcuts a {min-height: 59px}
+  .shortcuts h2 {margin-bottom: 7px}
+  .account-footer {font-size: 13px; padding-block: 20px}
+  .account-page .back-home {font-size: 14px}
+  .login-layout {padding-block: 22px}
+  .login-panel {padding: 26px 24px 32px}
+  .login-panel h1 {font-size: 32px}
+  .login-logo {width: 73px}
+  .account-page.login {background-position: 70% center}
+}
+@media (max-width: 365px) {
+  .today {font-size: 12px; gap: 7px}
+  .welcome h1 {font-size: 30px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-page *, button.launch {transition: none}
+}
+
+/* Login uses the homepage scene; keep the form above its decorative layers. */
+.account-page.login {background: #020a22; isolation: isolate}
+.login > .world {z-index: -1}
+.login .sky {opacity: .42}
+.login.process #space {opacity: .9}
+.login.process .shade {background: linear-gradient(180deg, #01071980, #01071924 42%, #010719b3)}
+.login .login-layout {
+  position: relative;
+  min-height: 100svh;
+  padding-block: clamp(72px, 10svh, 104px);
+}
+.login .login-panel {
+  height: auto;
+  background: linear-gradient(145deg, #102441b8, #050d20d9 72%);
+  border-color: #9dc9ff45;
+  box-shadow: inset 0 1px 0 #ffffff17, 0 28px 90px #00092780, 0 0 65px #176dff12;
+  backdrop-filter: blur(26px);
+  animation: login-arrive .8s cubic-bezier(.16,.76,.25,1) both;
+}
+.login .login-panel h1 {width: auto; aspect-ratio: auto; margin: 0; filter: none}
+.login .login-logo {animation: login-logo-glow 5s ease-in-out infinite}
+.login .field input {background: #030b1c8c}
+.login .field input:focus {border-color: #8bc8ff; box-shadow: 0 0 0 3px #58aaff1c, 0 0 22px #187aff16}
+.login > .account-footer {
+  width: auto;
+  padding: 0;
+  min-height: 44px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.login #paint {width: 44px; height: 44px; display: grid; place-items: center}
+.login #panel {text-align: left; color: #e9f2ff}
+@keyframes login-arrive {
+  from {opacity: 0; transform: translateY(22px)}
+  to {opacity: 1; transform: translateY(0)}
+}
+@keyframes login-logo-glow {
+  0%, 100% {filter: drop-shadow(0 0 8px #237bff24)}
+  50% {filter: drop-shadow(0 0 18px #3b9eff65); transform: translateY(-4px)}
+}
+@media (max-width: 760px) {
+  .login .login-layout {padding-block: 80px}
+  .login .login-panel {width: min(440px, 100%)}
+  .login > .account-footer {font-size: 11px}
+  .login .account-footer .back-home {font-size: 12px; gap: 5px}
+  .login .account-footer .tools {gap: 4px}
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.login-motion-on) .login .login-panel, html:not(.login-motion-on) .login .login-logo {animation: none}
+}
+
+/* Cosmetic login card and input interactions. */
+.login .login-motion-wrap {
+  width: min(440px, 100%);
+  transform: perspective(1100px) rotateX(var(--login-tilt-x, 0deg)) rotateY(var(--login-tilt-y, 0deg));
+  transition: transform .32s ease-out;
+}
+.login .login-motion-wrap .login-panel {width: 100%; position: relative; isolation: isolate}
+.login .login-motion-wrap .login-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(340px circle at var(--login-glow-x, 50%) var(--login-glow-y, 35%), #70baff15, transparent 75%);
+  pointer-events: none;
+}
+.login #login-form > :is(label, .field, .account-submit) {
+  animation: login-field-enter .5s ease-out backwards;
+}
+.login #login-form > label:nth-of-type(1) {animation-delay: .12s}
+.login #login-form > .field:nth-of-type(1) {animation-delay: .18s}
+.login #login-form > label:nth-of-type(2) {animation-delay: .24s}
+.login #login-form > .field:nth-of-type(2) {animation-delay: .3s}
+.login #login-form > .account-submit {animation-delay: .36s}
+.login #login-form label {transition: color .2s, transform .2s}
+.login #login-form label:has(+ .field:focus-within) {color: #a4d6ff; transform: translateX(3px)}
+.login .field > svg {transition: color .2s, filter .2s}
+.login .field:focus-within > svg {filter: drop-shadow(0 0 5px #57aaff75)}
+.login #auth-message:not(:empty) {animation: login-field-enter .24s ease-out}
+@keyframes login-field-enter {
+  from {opacity: 0; transform: translateY(9px)}
+  to {opacity: 1; transform: translateY(0)}
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.login-motion-on) .login .login-motion-wrap {transform: none; transition: none}
+  html:not(.login-motion-on) .login #login-form > :is(label, .field, .account-submit),
+  html:not(.login-motion-on) .login #auth-message:not(:empty) {animation: none}
+  html:not(.login-motion-on) .login #login-form label, html:not(.login-motion-on) .login .field > svg {transition: none}
+  html:not(.login-motion-on) .login #login-form label:has(+ .field:focus-within) {transform: none}
+}
+
+/* Login scene motion stays enabled without an interface toggle. */
+.login-motion-on .login > .world {
+  transform: translate3d(var(--login-bg-x, 0px), var(--login-bg-y, 0px), 0) scale(1.07);
+  transition: transform .45s ease-out;
+}
+.login-motion-on .login .login-motion-wrap {transition: transform .24s ease-out}
+.login .field.is-typing input {border-color: #9bd6ff; box-shadow: 0 0 0 3px #58aaff28, 0 0 28px #187aff38}
+.login .field.is-typing > svg {color: #c4e7ff; filter: drop-shadow(0 0 8px #57aaff)}
+html.still .login *, html.still .login *::before, html.still .login *::after {animation: none !important; transition: none !important}
+
+/* Each newly entered glyph fades in; the real value/caret stay native. */
+.login .field input, .login .login-input-letters {font-kerning: none; font-variant-ligatures: none}
+.login .login-input-letters {
+  display: none; position: absolute; top: 0; bottom: 0; left: 47px; right: 16px;
+  align-items: center; overflow: hidden; pointer-events: none; z-index: 1;
+  color: #f7fbff; font: inherit; letter-spacing: normal;
+}
+.login .field:has(#password) .login-input-letters {right: 50px}
+.login .login-input-letters > span {display: inline-block; flex: none; white-space: pre}
+.login .has-letter-motion .login-input-letters {display: flex}
+.login .has-letter-motion input {
+  color: transparent !important; -webkit-text-fill-color: transparent !important;
+  caret-color: #f7fbff; text-shadow: none;
+}
+.login .login-input-letter {display: inline-block; white-space: pre}
+.login .login-input-letter.is-new-letter {animation: login-character-enter .28s cubic-bezier(.16,.76,.25,1) both}
+@keyframes login-character-enter {
+  from {opacity: 0; transform: translateY(5px); filter: blur(1.5px)}
+  to {opacity: 1; transform: translateY(0); filter: blur(0)}
+}

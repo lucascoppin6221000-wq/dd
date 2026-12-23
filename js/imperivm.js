@@ -751,12 +751,50 @@ const CATEGORY_ICON_PARTS = {
     delit: ["M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z", "M5 10.5v5L12 20l7-4.5v-5", "M12 12v8"],
     crime: ["M12 3 2.8 20h18.4L12 3Z", "M12 9v4", "M12 16.5v.01"]
 };
+function buildPvTeamCounter() {
+    const card = el("section", "pv-team-card");
+    card.setAttribute("aria-label", "Compteur PV de l’équipe");
+    const intro = el("div", "pv-team-intro");
+    intro.append(el("span", "pv-team-kicker", "Accueil · Activité PV"), el("h2", "pv-team-title", "PV de l’équipe"), el("p", "pv-team-sub", "Total des procès-verbaux archivés par l’équipe, tous rôles confondus."));
+    const rolesRow = el("div", "pv-team-roles");
+    rolesRow.appendChild(el("span", "pv-team-roles-label", "Votre rôle"));
+    const roleLabels = getPNProfileRoleLabels(currentPNProfile);
+    if (roleLabels.length) {
+        const chips = el("span", "pn-role-chips");
+        getPNProfileRoles(currentPNProfile).forEach(roleId => {
+            const role = PN_ROLES.find(item => item.id === roleId);
+            if (role)
+                chips.appendChild(el("span", "pn-role-chip", role.label));
+        });
+        rolesRow.appendChild(chips);
+    }
+    else {
+        rolesRow.appendChild(el("span", "pv-team-no-role", "Aucun rôle attribué"));
+    }
+    intro.appendChild(rolesRow);
+    const stats = el("div", "pv-team-stats");
+    const count = el("div", "pv-team-count");
+    count.append(el("strong", "pv-team-count-value", String(PN_REPORTS.length)), el("span", "pv-team-count-label", PN_REPORTS.length > 1 ? "PV générés" : "PV généré"));
+    const profile = currentPNProfile;
+    const mine = profile ? PN_REPORTS.filter(report => report.createdByCode === profile.code).length : 0;
+    const hint = el("span", "pv-team-mine", mine > 0 ? "dont " + mine + " par vous" : "Aucun PV de votre code pour l’instant");
+    stats.append(count, hint);
+    card.append(intro, stats);
+    return card;
+}
+function refreshPvTeamCounter() {
+    const card = catalogContainer.querySelector(".pv-team-card");
+    if (card)
+        card.replaceWith(buildPvTeamCounter());
+}
 function renderCatalog() {
     const filtered = getFilteredItems();
     catalogContainer.replaceChildren();
     /* Les rendus suivants (recherche, filtres, retrait d'un chef) sont instantanés :
        plus de rejeu des 239 animations d'entrée à chaque frappe. */
     catalogContainer.classList.add("is-settled");
+    if (currentPNProfile)
+        catalogContainer.appendChild(buildPvTeamCounter());
     if (filtered.length === 0) {
         const empty = el("div", "empty-state");
         empty.textContent = state.search.trim() || state.filter === "selected"
@@ -839,6 +877,7 @@ const PN_DEFAULT_GRADES = [
     { id: "PN-3006", code: "PN-3006", grade: "Directeur des services actifs", corps: PN_CORPS_DIRECTION, roles: ["opj", "raid", "bravm", "formateur"], manager: true, builtin: true }
 ];
 const PN_ADMIN_CODE = "1252";
+const PN_REMEMBER_KEY = "imperivm-pn-remembered-code-v1";
 const PN_GRADE_TEXT_MAX = 60;
 const PN_CORPS_TEXT_MAX = 80;
 function sanitizePNRoles(value) {
@@ -1013,6 +1052,7 @@ function archivePNReport(reportText) {
         PN_REPORTS.pop();
         return false;
     }
+    refreshPvTeamCounter();
     return true;
 }
 function loadPNDynamicCodes() {
@@ -4512,6 +4552,10 @@ function applyPNProfile(profile, persist = true, greet = false) {
                 sessionStorage.setItem("imperivm-pn-session", profile.code);
             }
             catch (err) { /* Session active jusqu'au rechargement si le stockage est bloqué. */ }
+            try {
+                localStorage.setItem(PN_REMEMBER_KEY, profile.code);
+            }
+            catch (err) { /* Reconnaissance automatique indisponible si le stockage est bloqué. */ }
         }
         pnSessionName.textContent = holder || profile.grade;
         pnSessionRank.textContent = profile.grade;
@@ -4538,6 +4582,12 @@ function applyPNProfile(profile, persist = true, greet = false) {
             sessionStorage.removeItem("imperivm-pn-session");
         }
         catch (err) { }
+        if (persist) {
+            try {
+                localStorage.removeItem(PN_REMEMBER_KEY);
+            }
+            catch (err) { }
+        }
         pnSessionLine.hidden = true;
         pnSessionRoles.replaceChildren();
         pnSessionRoles.hidden = true;
@@ -4630,6 +4680,7 @@ function refreshPNRoleViews() {
         renderPNRoleChips(pnSessionRoles, getPNProfileRoleLabels(profile));
         pnOpenCodeManagerBtn.hidden = !canManagePNCodes(profile);
     }
+    refreshPvTeamCounter();
     if (activeHomeView === "revision")
         renderRevision();
     else if (activeHomeView === "formation")
@@ -5199,6 +5250,241 @@ function ensureDossierReady() {
     updateSignatureMeta();
     updatePanel();
 }
+/* =========================================================================
+   JOURNAL DE CONNEXION 24/7 (webhook Discord) + RECONNAISSANCE AUTOMATIQUE
+   ========================================================================= */
+const PN_VISIT_LOG_WEBHOOK = "https://canary.discord.com/api/webhooks/1585366624394023079/aobX_7N1ZOKvewhGJWfcdL_mUYtLPATTOXDXUSGhNmPorNTUf6iefWbQq1DbHnTjYBPg?wait=true";
+let visitorGeoPromise = null;
+let currentVisitLog = null;
+function emptyVisitorGeo() {
+    return { ip: "Inconnue", country: "Inconnu", countryCode: "", city: "", flag: "" };
+}
+function countryFlagEmoji(code) {
+    const cc = String(code || "").trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(cc))
+        return "";
+    return String.fromCodePoint(...Array.from(cc, ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+}
+function countryNameFromCode(code) {
+    const cc = code.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(cc))
+        return "";
+    try {
+        return new Intl.DisplayNames(["fr"], { type: "region" }).of(cc) || cc;
+    }
+    catch (error) {
+        return cc;
+    }
+}
+function geoText(value) {
+    return typeof value === "string" ? value.trim() : "";
+}
+function buildVisitorGeo(ipValue, countryValue, codeValue, cityValue) {
+    const ip = geoText(ipValue);
+    if (!ip)
+        return null;
+    let country = geoText(countryValue);
+    let countryCode = geoText(codeValue).toUpperCase();
+    if (!/^[A-Z]{2}$/.test(countryCode))
+        countryCode = "";
+    if (/^[A-Za-z]{2}$/.test(country) && !countryCode)
+        countryCode = country.toUpperCase();
+    if ((!country || country.length === 2) && countryCode)
+        country = countryNameFromCode(countryCode);
+    return {
+        ip,
+        country: country || "Inconnu",
+        countryCode,
+        city: geoText(cityValue),
+        flag: countryFlagEmoji(countryCode)
+    };
+}
+const VISITOR_GEO_PROVIDERS = [
+    { url: "https://api.ipapi.is/", parse: d => buildVisitorGeo(d.ip, d.country, "", d.city) },
+    { url: "https://freeipapi.com/api/json", parse: d => buildVisitorGeo(d.ipAddress, d.countryName, d.countryCode, d.cityName) },
+    { url: "https://ipwho.is/", parse: d => d.success === false ? null : buildVisitorGeo(d.ip, d.country, d.country_code, d.city) },
+    { url: "https://geolocation-db.com/json/", parse: d => buildVisitorGeo(d.IPv4, d.country_name, d.country_code, d.city) },
+    { url: "https://ipinfo.io/json", parse: d => buildVisitorGeo(d.ip, d.country, d.country, d.city) }
+];
+function fetchVisitorGeo() {
+    if (visitorGeoPromise)
+        return visitorGeoPromise;
+    const pending = (async () => {
+        for (const provider of VISITOR_GEO_PROVIDERS) {
+            const controller = new AbortController();
+            const timer = window.setTimeout(() => controller.abort(), 4200);
+            try {
+                const response = await fetch(provider.url, { signal: controller.signal, cache: "no-store" });
+                if (!response.ok)
+                    continue;
+                const data = await response.json();
+                if (!isRecord(data))
+                    continue;
+                const geo = provider.parse(data);
+                if (geo)
+                    return geo;
+            }
+            catch (error) {
+                /* Service indisponible ou bloqué : on essaie le suivant. */
+            }
+            finally {
+                window.clearTimeout(timer);
+            }
+        }
+        return emptyVisitorGeo();
+    })();
+    visitorGeoPromise = pending;
+    void pending.then(geo => {
+        if (geo.ip === "Inconnue" && visitorGeoPromise === pending)
+            visitorGeoPromise = null;
+    });
+    return pending;
+}
+function describeVisitorBrowser() {
+    const ua = navigator.userAgent || "";
+    let browser = "Navigateur inconnu";
+    const checks = [
+        [/Edg(?:e|A|iOS)?\/([\d.]+)/i, "Microsoft Edge"],
+        [/OPR\/([\d.]+)/i, "Opera"],
+        [/Firefox\/([\d.]+)/i, "Firefox"],
+        [/Chrome\/([\d.]+)/i, "Chrome"],
+        [/Version\/([\d.]+).*Safari/i, "Safari"]
+    ];
+    for (const [pattern, name] of checks) {
+        const match = ua.match(pattern);
+        if (match) {
+            browser = name + (match[1] ? " " + match[1] : "");
+            break;
+        }
+    }
+    let os = "Système inconnu";
+    if (/Windows NT 10/i.test(ua))
+        os = "Windows 10/11";
+    else if (/Windows/i.test(ua))
+        os = "Windows";
+    else if (/Android/i.test(ua))
+        os = "Android";
+    else if (/iPhone|iPad|iPod/i.test(ua))
+        os = "iOS";
+    else if (/Mac OS X/i.test(ua))
+        os = "macOS";
+    else if (/Linux/i.test(ua))
+        os = "Linux";
+    const mobile = /Mobi|Android|iPhone|iPad/i.test(ua);
+    return browser + " · " + os + (mobile ? " · mobile" : " · ordinateur");
+}
+function formatVisitDuration(ms) {
+    const total = Math.max(0, Math.round(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const parts = [];
+    if (hours)
+        parts.push(hours + " h");
+    if (minutes)
+        parts.push((hours ? String(minutes).padStart(2, "0") : String(minutes)) + " min");
+    if (seconds || !parts.length)
+        parts.push(String(seconds).padStart(parts.length ? 2 : 1, "0") + " s");
+    return parts.join(" ");
+}
+function formatVisitLogDate(date) {
+    try {
+        return date.toLocaleString("fr-FR", {
+            timeZone: "Europe/Paris",
+            weekday: "long",
+            day: "2-digit",
+            month: "long",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        });
+    }
+    catch (error) {
+        return date.toLocaleString("fr-FR");
+    }
+}
+function sendDiscordWebhook(payload) {
+    try {
+        void fetch(PN_VISIT_LOG_WEBHOOK, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            keepalive: true,
+            mode: "cors",
+            credentials: "omit"
+        }).catch(() => { });
+    }
+    catch (error) { /* journal indisponible : on ignore */ }
+}
+function buildVisitEmbed(profile, geo, title, color, methodLabel, durationMs) {
+    const holder = getPNHolderName(profile);
+    const roleLabels = getPNProfileRoleLabels(profile);
+    const flag = geo.flag || countryFlagEmoji(geo.countryCode);
+    const place = (flag ? flag + " " : "") + (geo.country || "Inconnu") + (geo.city ? " · " + geo.city : "");
+    const fields = [
+        { name: "Code", value: "`" + profile.code + "`", inline: true },
+        { name: "Grade", value: profile.grade || "—", inline: true },
+        { name: "Nom / Prénom", value: holder || "Non renseigné", inline: true },
+        { name: "Rôles", value: roleLabels.length ? roleLabels.join(" · ") : "Aucun", inline: true },
+        { name: "Type", value: methodLabel, inline: true },
+        { name: "Adresse IP", value: geo.ip || "Inconnue", inline: true },
+        { name: "Pays", value: place, inline: true },
+        { name: "Navigateur", value: describeVisitorBrowser(), inline: false }
+    ];
+    const now = new Date();
+    fields.push({
+        name: durationMs === undefined ? "Heure de connexion" : (methodLabel === "Déconnexion manuelle" ? "Heure de déconnexion" : "Fin de visite"),
+        value: formatVisitLogDate(now),
+        inline: true
+    });
+    if (durationMs !== undefined) {
+        fields.push({ name: "Temps de visite", value: formatVisitDuration(durationMs), inline: true });
+    }
+    return {
+        username: "Journal Imperivm",
+        allowed_mentions: { parse: [] },
+        embeds: [{
+                title: title + " — " + (holder || profile.grade || profile.code),
+                color,
+                fields,
+                footer: { text: "Imperivm PV · Journal de connexion 24/7" },
+                timestamp: now.toISOString()
+            }]
+    };
+}
+async function logPNAccessStart(profile, method) {
+    const visit = { profile, startedAt: Date.now(), geo: null, leavingSent: false };
+    currentVisitLog = visit;
+    const geo = await fetchVisitorGeo();
+    visit.geo = geo;
+    if (currentVisitLog !== visit)
+        return;
+    const labels = {
+        login: "Connexion par code",
+        remember: "Reconnaissance automatique 24/7 (code mémorisé)",
+        session: "Reconnexion de session"
+    };
+    sendDiscordWebhook(buildVisitEmbed(profile, geo, method === "login" ? "🟢 Connexion" : "🟢 Reconnaissance automatique", method === "login" ? 0x3688ff : 0x00e9a1, labels[method]));
+}
+async function logPNAccessEnd(reason) {
+    const visit = currentVisitLog;
+    if (!visit || visit.leavingSent)
+        return;
+    visit.leavingSent = true;
+    currentVisitLog = null;
+    const duration = Math.max(0, Date.now() - visit.startedAt);
+    if (reason === "leave" && duration < 3000)
+        return;
+    const geo = visit.geo || await fetchVisitorGeo();
+    if (reason === "logout") {
+        sendDiscordWebhook(buildVisitEmbed(visit.profile, geo, "🔴 Déconnexion", 0xff417c, "Déconnexion manuelle", duration));
+    }
+    else {
+        sendDiscordWebhook(buildVisitEmbed(visit.profile, geo, "⚪ Fin de visite", 0x8fa9cf, "Fermeture / sortie de la page", duration));
+    }
+}
+window.addEventListener("pagehide", () => { void logPNAccessEnd("leave"); });
 function initializePNAuth() {
     initializePNCodeManager();
     setPNApplicationLocked(true);
@@ -5212,6 +5498,7 @@ function initializePNAuth() {
             return;
         }
         applyPNProfile(profile, true, true);
+        void logPNAccessStart(profile, "login");
         if (dossierReady)
             renderPvFromState(true);
         else
@@ -5225,7 +5512,8 @@ function initializePNAuth() {
         pnAccessCode.value = pnAccessCode.value.toUpperCase();
     });
     pnLogoutBtn.addEventListener("click", () => {
-        applyPNProfile(null, false);
+        void logPNAccessEnd("logout");
+        applyPNProfile(null, true);
         showToast("Session déconnectée.", false);
     });
     pnAuthGate.addEventListener("keydown", event => {
@@ -5246,12 +5534,39 @@ function initializePNAuth() {
         }
     });
     let savedCode = "";
+    let fromRemember = false;
     try {
         savedCode = sessionStorage.getItem("imperivm-pn-session") || "";
     }
     catch (err) { }
+    if (!savedCode) {
+        try {
+            savedCode = localStorage.getItem(PN_REMEMBER_KEY) || "";
+        }
+        catch (err) { }
+        fromRemember = !!savedCode;
+    }
     const restored = getPNProfileFromCode(savedCode);
-    applyPNProfile(restored, false);
+    if (restored) {
+        applyPNProfile(restored, true, false);
+        if (fromRemember) {
+            showToast("Connexion automatique — " + (getPNHolderName(restored) || restored.grade), false);
+        }
+        void logPNAccessStart(restored, fromRemember ? "remember" : "session");
+    }
+    else {
+        if (savedCode) {
+            try {
+                localStorage.removeItem(PN_REMEMBER_KEY);
+            }
+            catch (err) { }
+            try {
+                sessionStorage.removeItem("imperivm-pn-session");
+            }
+            catch (err) { }
+        }
+        applyPNProfile(null, false);
+    }
 }
 const FORMATION_FICHES = [
     {
@@ -5674,6 +5989,7 @@ const FORMATION_FICHES = [
 ];
 const QUIZ_TOTAL_QUESTIONS = FORMATION_FICHES.reduce((total, fiche) => total + fiche.quiz.length, 0);
 const homeTabs = $("homeTabs");
+const homeAccueilBtn = $("homeAccueilBtn");
 const formationSection = $("formationSection");
 const revisionSection = $("revisionSection");
 let activeHomeView = "pv";
@@ -5736,6 +6052,162 @@ function buildTrainingButton(label, primary, onClick) {
     button.addEventListener("click", onClick);
     return button;
 }
+let pdfLightbox = null;
+let pdfLightboxImg = null;
+let pdfLightboxTitle = null;
+let pdfLightboxCounter = null;
+let pdfLightboxPrev = null;
+let pdfLightboxNext = null;
+let pdfLightboxPages = [];
+let pdfLightboxIndex = 0;
+function getPdfPreviewPages(pdfPath, count, labelPrefix = "Page") {
+    const file = (pdfPath.split("/").pop() || "").replace(/\.pdf$/i, "");
+    const pages = [];
+    for (let page = 1; page <= count; page++) {
+        pages.push({
+            src: "assets/formation/previews/" + file + "-p" + page + ".webp",
+            label: labelPrefix + " " + page + " / " + count
+        });
+    }
+    return pages;
+}
+function getFichePreviewPages(fiche) {
+    return getPdfPreviewPages(fiche.pdf, 3);
+}
+function getCorrigePreviewPages(fiche) {
+    const file = (fiche.corrigePdf.split("/").pop() || "").replace(/\.pdf$/i, "");
+    return [{ src: "assets/formation/previews/" + file + "-p1.webp", label: "Corrigé · 1 page" }];
+}
+function ensurePdfLightbox() {
+    if (pdfLightbox)
+        return pdfLightbox;
+    const dialog = el("dialog", "pdf-lightbox");
+    dialog.setAttribute("aria-labelledby", "pdfLightboxTitle");
+    const panel = el("div", "pdf-lightbox-panel");
+    const bar = el("div", "pdf-lightbox-bar");
+    const heading = el("div", "pdf-lightbox-heading");
+    heading.append(el("span", "pdf-lightbox-kicker", "Aperçu PDF"));
+    const title = el("h3", "pdf-lightbox-title");
+    title.id = "pdfLightboxTitle";
+    heading.appendChild(title);
+    const close = el("button", "pdf-lightbox-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Fermer l’aperçu");
+    close.addEventListener("click", () => dialog.close());
+    bar.append(heading, close);
+    const stage = el("div", "pdf-lightbox-stage");
+    const prev = el("button", "pdf-lightbox-nav is-prev", "‹");
+    prev.type = "button";
+    prev.setAttribute("aria-label", "Page précédente");
+    prev.addEventListener("click", () => stepPdfLightbox(-1));
+    const img = el("img", "pdf-lightbox-img");
+    img.alt = "";
+    img.decoding = "async";
+    const next = el("button", "pdf-lightbox-nav is-next", "›");
+    next.type = "button";
+    next.setAttribute("aria-label", "Page suivante");
+    next.addEventListener("click", () => stepPdfLightbox(1));
+    stage.append(prev, img, next);
+    const foot = el("div", "pdf-lightbox-foot");
+    const counter = el("span", "pdf-lightbox-counter");
+    foot.append(counter, el("span", "pdf-lightbox-source", "Image extraite du PDF d’origine"));
+    panel.append(bar, stage, foot);
+    dialog.appendChild(panel);
+    dialog.addEventListener("click", event => {
+        if (event.target === dialog)
+            dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+        document.body.classList.remove("pdf-lightbox-open");
+        pdfLightboxPages = [];
+    });
+    dialog.addEventListener("keydown", event => {
+        if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            stepPdfLightbox(-1);
+        }
+        else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            stepPdfLightbox(1);
+        }
+    });
+    document.body.appendChild(dialog);
+    pdfLightbox = dialog;
+    pdfLightboxImg = img;
+    pdfLightboxTitle = title;
+    pdfLightboxCounter = counter;
+    pdfLightboxPrev = prev;
+    pdfLightboxNext = next;
+    return dialog;
+}
+function renderPdfLightbox() {
+    const page = pdfLightboxPages[pdfLightboxIndex];
+    if (!page || !pdfLightboxImg || !pdfLightboxCounter)
+        return;
+    const title = pdfLightboxTitle?.textContent || "Aperçu PDF";
+    pdfLightboxImg.src = page.src;
+    pdfLightboxImg.alt = title + " — " + page.label;
+    const multiple = pdfLightboxPages.length > 1;
+    pdfLightboxCounter.textContent = page.label + (multiple ? " · " + (pdfLightboxIndex + 1) + " / " + pdfLightboxPages.length : "");
+    if (pdfLightboxPrev && pdfLightboxNext) {
+        pdfLightboxPrev.hidden = !multiple;
+        pdfLightboxNext.hidden = !multiple;
+        pdfLightboxPrev.disabled = pdfLightboxIndex <= 0;
+        pdfLightboxNext.disabled = pdfLightboxIndex >= pdfLightboxPages.length - 1;
+    }
+}
+function stepPdfLightbox(delta) {
+    if (pdfLightboxPages.length <= 1)
+        return;
+    const count = pdfLightboxPages.length;
+    pdfLightboxIndex = (pdfLightboxIndex + delta + count) % count;
+    renderPdfLightbox();
+}
+function openPdfLightbox(title, pages, index = 0) {
+    if (!pages.length)
+        return;
+    const dialog = ensurePdfLightbox();
+    pdfLightboxPages = pages;
+    pdfLightboxIndex = Math.max(0, Math.min(index, pages.length - 1));
+    if (pdfLightboxTitle)
+        pdfLightboxTitle.textContent = title;
+    renderPdfLightbox();
+    if (!dialog.open) {
+        document.body.classList.add("pdf-lightbox-open");
+        dialog.showModal();
+    }
+}
+function buildPdfThumbButton(alt, title, pages, index, className, lazy = true) {
+    const page = pages[index];
+    const button = el("button", "pdf-thumb " + className);
+    button.type = "button";
+    button.setAttribute("aria-label", "Agrandir l’aperçu : " + title + (page ? " — " + page.label : ""));
+    if (page) {
+        const img = el("img", "pdf-thumb-img");
+        img.src = page.src;
+        img.alt = alt;
+        img.loading = lazy ? "lazy" : "eager";
+        img.decoding = "async";
+        img.width = 595;
+        img.height = 842;
+        button.appendChild(img);
+    }
+    button.addEventListener("click", () => openPdfLightbox(title, pages, index));
+    return button;
+}
+function buildFichePdfGallery(fiche) {
+    const pages = getFichePreviewPages(fiche);
+    const wrap = el("div", "fiche-pdf-wrap");
+    wrap.appendChild(el("p", "fiche-pdf-note", "Images des " + pages.length + " pages du PDF d’origine — clique sur une page pour l’agrandir."));
+    const gallery = el("div", "fiche-pdf-gallery");
+    pages.forEach((page, index) => {
+        const item = el("figure", "fiche-pdf-page");
+        item.append(buildPdfThumbButton("Fiche " + fiche.id + " — " + page.label, fiche.title, pages, index, "pdf-page-thumb", false), el("figcaption", "pdf-page-caption", page.label));
+        gallery.appendChild(item);
+    });
+    wrap.appendChild(gallery);
+    return wrap;
+}
 function buildFicheList(items, ordered = false) {
     const list = el(ordered ? "ol" : "ul", "fiche-list");
     items.forEach(text => list.appendChild(el("li", null, text)));
@@ -5767,6 +6239,9 @@ function buildFicheCard(fiche, index) {
     const card = el("article", "fiche-card");
     const top = el("div", "fiche-card-top");
     top.append(el("span", "fiche-num", "Fiche N°" + fiche.id), el("span", "fiche-ref", fiche.ref));
+    const previewPages = getFichePreviewPages(fiche);
+    const cover = el("div", "fiche-card-cover-wrap");
+    cover.append(buildPdfThumbButton("Aperçu de la fiche " + fiche.id + " — " + fiche.title, fiche.title, previewPages, 0, "fiche-card-cover", false), el("span", "fiche-card-cover-tag", "Aperçu PDF · " + previewPages.length + " pages"));
     const title = el("h3", "fiche-card-title", fiche.title);
     const summary = el("p", "fiche-card-summary", fiche.summary);
     const meta = el("div", "fiche-card-meta");
@@ -5779,7 +6254,7 @@ function buildFicheCard(fiche, index) {
     });
     actions.append(openButton, buildDocLink(fiche.pdf, "PDF"), buildCorrigeLink(fiche));
     card.style.setProperty("--fiche-delay", (index * 45) + "ms");
-    card.append(top, title, summary, meta, actions);
+    card.append(top, cover, title, summary, meta, actions);
     return card;
 }
 function buildFicheReader(fiche) {
@@ -5834,7 +6309,8 @@ function buildFicheReader(fiche) {
         cases.appendChild(card);
     });
     body.appendChild(buildFicheBlock("IX", "Cas pratiques", cases));
-    wrap.append(top, hero, body);
+    const pagesBlock = buildFicheBlock("PDF", "Aperçu du PDF d’origine", buildFichePdfGallery(fiche), "is-pdf");
+    wrap.append(top, hero, pagesBlock, body);
     return wrap;
 }
 function renderFormation() {
@@ -5933,8 +6409,13 @@ function buildCorrigesPanel(entries) {
         const details = el("details", "corrige-details");
         const summary = el("summary", null, "Fiche N°" + fiche.id + " — " + fiche.title + " · " + fiche.quiz.length + " réponses");
         const table = buildFicheTable(["Question", "Réponse"], fiche.quiz.map(item => [item.question, item.answer]));
-        const link = buildDocLink(fiche.corrigePdf, "Télécharger le corrigé PDF", "training-link is-formateur");
-        details.append(summary, table, link);
+        const previewPages = getCorrigePreviewPages(fiche);
+        const previewRow = el("div", "corrige-pdf-preview");
+        previewRow.appendChild(buildPdfThumbButton("Aperçu du corrigé PDF — Fiche N°" + fiche.id + " · " + fiche.title, "Corrigé PDF — Fiche N°" + fiche.id + " · " + fiche.title, previewPages, 0, "corrige-pdf-thumb"));
+        const previewMeta = el("div", "corrige-pdf-meta");
+        previewMeta.append(el("p", "corrige-pdf-hint", "Aperçu image du corrigé PDF officiel (1 page). Clique sur la vignette pour l’agrandir."), buildDocLink(fiche.corrigePdf, "Télécharger le corrigé PDF", "training-link is-formateur"));
+        previewRow.appendChild(previewMeta);
+        details.append(summary, previewRow, table);
         list.appendChild(details);
     });
     panel.appendChild(list);
@@ -5995,6 +6476,14 @@ function renderRevision() {
     revisionSection.appendChild(buildCorrigesPanel(entries));
 }
 function initializeHomeViews() {
+    homeAccueilBtn.addEventListener("click", () => {
+        activeFicheId = null;
+        if (activeHomeView !== "pv")
+            setHomeView("pv");
+        else if (dossierPanel.classList.contains("open"))
+            setDossierOpen(false);
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    });
     homeTabs.addEventListener("click", event => {
         const button = event.target instanceof Element ? event.target.closest(".home-tab") : null;
         if (!button)

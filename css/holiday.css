@@ -1,0 +1,81 @@
+/* Scale the decoration with the supplied artwork, including the header crop. */
+.winter-mark {position: relative; display: block; flex-shrink: 0; aspect-ratio: 1}
+.winter-mark img {display: block; width: 100%; transform: none}
+header .winter-mark {width: 36px; transform: translateY(3px) scale(1.34)}
+.light-mode header .winter-mark {transform: translateY(6px) scale(1.3)}
+header .winter-mark img {transform: none}
+.winter-mark.plan-mark {position: absolute}
+svg.holiday-trim {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.hero .holiday-trim {transition: opacity .16s}
+.hero .separating .holiday-trim {opacity: 0; transition-duration: .06s}
+.holiday-trim .santa-hat {
+  transform-origin: 118px 127px;
+  animation: hat-sway 4.8s ease-in-out infinite;
+  filter: drop-shadow(0 5px 5px #00092788);
+}
+.holiday-trim .hat-pom {transform-origin: 23px 65px; animation: pom-swing 2.4s ease-in-out infinite}
+.holiday-trim .wire, .holiday-trim .thread {fill: none; stroke: #08142b; stroke-width: 6px}
+.holiday-trim .thread {stroke: #8598ac; stroke-width: 1.5px}
+.holiday-trim .strand > g {color: #ffc545}
+.holiday-trim .strand > g:nth-child(4n) {color: #ff2448; animation-delay: -.6s}
+.holiday-trim .strand > g:nth-child(4n + 1) {color: #00e9a1; animation-delay: -1.2s}
+.holiday-trim .strand > g:nth-child(4n + 2) {color: #70dcff; animation-delay: -1.8s}
+.holiday-trim .lamp {animation: bob 2.4s ease-in-out infinite; animation-delay: inherit}
+.holiday-trim .glass {
+  filter: drop-shadow(0 0 7px currentColor) drop-shadow(0 0 18px currentColor);
+  animation: shimmer 2.4s ease-in-out infinite;
+  animation-delay: inherit;
+}
+.holiday-trim .glint {
+  transform-origin: 0 0;
+  filter: drop-shadow(0 0 5px #92deff);
+  animation: glint 4.8s ease-in-out infinite;
+}
+.holiday-trim > g:nth-child(2n) .glint {animation-delay: -1.2s}
+.holiday-trim > g:nth-child(3n) .glint {animation-delay: -2.4s}
+.holiday-trim > g:nth-child(5n) .glint {animation-delay: -3.6s}
+@keyframes hat-sway {
+  0%, 100% {transform: rotate(-3deg)}
+  50% {transform: translateY(-4px) rotate(3deg)}
+}
+@keyframes pom-swing {
+  0%, 100% {transform: rotate(12deg)}
+  50% {transform: rotate(-16deg) translateY(3px)}
+}
+@keyframes bob {
+  0%, 100% {transform: rotate(-9deg)}
+  50% {transform: rotate(10deg)}
+}
+@keyframes shimmer {
+  0%, 100% {opacity: .98}
+  43% {opacity: .45}
+  72% {opacity: 1}
+}
+@keyframes glint {
+  0%, 45%, 100% {opacity: 0; transform: scale(.2) rotate(0)}
+  21% {opacity: 1; transform: scale(1.2) rotate(90deg)}
+}
+@media (max-width:760px) {
+  header .winter-mark {width: 28px; transform: translateY(3px) scale(1.34)}
+  .light-mode header .winter-mark {transform: translateY(4px) scale(1.27)}
+}
+@media (min-width:761px) and (max-height:780px) {
+  .light-mode header {top: 36px}
+}
+@media (max-height:540px) {
+  .light-mode header {top: 19px}
+  .light-mode header .winter-mark {width: 28px; transform: translateY(3px) scale(1.26)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .holiday-trim * {animation: none !important}
+  .hero .holiday-trim {transition: none}
+}

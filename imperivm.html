@@ -188,12 +188,14 @@
 
 </div>
 <div class="nav-row">
-<nav aria-label="Catégorie Accueil" class="home-tabs" id="homeTabs" role="tablist">
-<span aria-hidden="true" class="home-tabs-label"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10v9.5h13V10M9.5 19.5v-5h5v5"></path></svg>Accueil</span>
+<div aria-label="Accueil et catégories" class="home-tabs" role="group">
+<button aria-label="Retour à l’accueil — PV + GAV" class="home-tabs-label home-accueil-btn" id="homeAccueilBtn" title="Retour à l’accueil (PV + GAV)" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10v9.5h13V10M9.5 19.5v-5h5v5"></path></svg>Accueil</button>
+<nav aria-label="Catégorie Accueil" class="home-tab-list" id="homeTabs" role="tablist">
 <button aria-selected="true" class="home-tab is-active" data-home-tab="pv" role="tab" type="button">PV + GAV</button>
 <button aria-selected="false" class="home-tab" data-home-tab="formation" role="tab" type="button">Formation</button>
 <button aria-selected="false" class="home-tab" data-home-tab="revision" role="tab" type="button">Révision</button>
 </nav>
+</div>
 <div aria-label="Filtres par catégorie" class="filter-bar" id="filterBar" role="tablist">
 <button aria-selected="true" class="tab-btn active" data-filter="all" role="tab" type="button">Tout <span class="tab-count" id="countAll">0</span></button>
 <button aria-selected="false" class="tab-btn" data-filter="contravention" role="tab" type="button">I. Contraventions <span class="tab-count" id="countContra">0</span></button>
